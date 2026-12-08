@@ -15,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { OfferSummary } from '@/features/offers/offer-summary'
 
 import { DashboardChart } from './dashboard-chart'
-import { formatNumber, getAnalytics, percent, periods, rangeLabel, rubles, sum, type Period, type Preset } from './dashboard-data'
+import { formatNumber, getAnalytics, percent, periods, rangeLabel, rubles, sum, today, type Period, type Preset } from './dashboard-data'
 import { RefusalSummary } from './refusal-summary'
 
 const metrics = {
@@ -28,12 +28,13 @@ const metricKeys = Object.keys(metrics) as Metric[]
 const signed = new Intl.NumberFormat('ru-RU', { signDisplay: 'always', useGrouping: 'min2' })
 const rangeFields = [{ name: 'from', label: 'С' }, { name: 'to', label: 'По' }] as const
 const minPeriodDate = new Date(1900, 0, 1)
-const maxPeriodDate = new Date(2099, 11, 31)
+const getMaxPeriodDate = () => new Date(`${today()}T00:00:00`)
 
 function PeriodPicker({ period, onChange }: { period: Period; onChange: (value: Period) => void }) {
   const [open, setOpen] = useState(false)
   const [errors, setErrors] = useState<string[]>([])
   const id = useId()
+  const maxPeriodDate = getMaxPeriodDate()
 
   return (
     <div className="dashboard-stat-filters">
@@ -53,9 +54,10 @@ function PeriodPicker({ period, onChange }: { period: Period; onChange: (value: 
             <form className="grid gap-4" noValidate onSubmit={(event) => {
               event.preventDefault()
               const fields = rangeFields.map(({ name }) => event.currentTarget.elements.namedItem(name) as HTMLInputElement)
+              const latestDate = getMaxPeriodDate()
               const invalid = fields.filter(({ value }) => {
                 const date = parseDateInput(value)
-                return !date || date < minPeriodDate || date > maxPeriodDate
+                return !date || date < minPeriodDate || date > latestDate
               })
               setErrors(invalid.map(({ name }) => name))
               if (invalid.length) {
@@ -84,7 +86,7 @@ function PeriodPicker({ period, onChange }: { period: Period; onChange: (value: 
                   </Field>
                 ))}
               </FieldGroup>
-              {errors.length > 0 && <FieldError id={`${id}-date-error`}>Укажите даты в формате ДД.ММ.ГГГГ с 1900 по 2099 год</FieldError>}
+              {errors.length > 0 && <FieldError id={`${id}-date-error`}>Укажите даты в формате ДД.ММ.ГГГГ с 1900 года по сегодня</FieldError>}
               <div className="flex flex-wrap justify-end gap-(--space-8)">
                 <PopoverClose render={<Button size="sm" variant="secondary" />}>Отмена</PopoverClose>
                 <Button type="submit" size="sm">Применить</Button>

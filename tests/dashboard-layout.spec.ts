@@ -217,6 +217,36 @@ test('Выбор периода и показателя на мобильном'
   await expect(page.getByRole('button', { name: 'График: Начислено' })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('Свой период ограничен сегодняшним днём по Москве', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-07T21:30:00Z'))
+  await page.goto('./preview/dashboard')
+  await page.getByRole('button', { name: 'Свой период' }).tap()
+
+  const period = page.getByRole('dialog', { name: 'Выберите период' })
+  const from = period.getByRole('textbox', { name: 'С', exact: true })
+  const to = period.getByRole('textbox', { name: 'По', exact: true })
+  await from.fill('09.12.2026')
+  await to.fill('09.12.2026')
+  const apply = period.getByRole('button', { name: 'Применить' })
+  await apply.tap()
+  await expect(period.getByRole('alert')).toContainText('по сегодня')
+  await expect(from).toHaveAttribute('aria-invalid', 'true')
+  await expect(to).toHaveAttribute('aria-invalid', 'true')
+
+  const calendar = page.getByRole('dialog', { name: 'Выбор даты' })
+  for (const trigger of await period.getByRole('button', { name: 'Открыть календарь' }).all()) {
+    await trigger.tap()
+    await expect(calendar.locator('[data-day="2026-12-09"] button')).toBeDisabled()
+    await expect(calendar.locator('.calendar-arrow').last()).toBeDisabled()
+    await calendar.locator('[data-day="2026-12-08"] button').tap()
+  }
+  await expect(from).toHaveValue('08.12.2026')
+  await expect(to).toHaveValue('08.12.2026')
+  await apply.tap()
+  await expect(period).toBeHidden()
+  await expect(page.getByRole('button', { name: '08.12 — 08.12', exact: true })).toBeVisible()
+})
+
 test('Подтверждение выплаты на узком экране', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 852 })
   await page.goto('./preview/dashboard')
