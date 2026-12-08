@@ -91,6 +91,37 @@ for (const state of states) {
   })
 }
 
+test('Боковое меню и выделение текущего раздела на мобильном', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 })
+  await page.goto('./preview/dashboard')
+
+  const trigger = page.getByRole('button', { name: 'Открыть меню' })
+  const menu = page.getByRole('dialog', { name: 'Меню кабинета' })
+  await trigger.tap()
+  await expect(menu).toBeVisible()
+  await expect(menu).toHaveAttribute('data-side', 'left')
+  expect((await menu.boundingBox())!.width).toBeLessThan(393)
+
+  const active = menu.getByRole('link', { name: 'Дашборд', exact: true })
+  await expect(active).toHaveAttribute('aria-current', 'page')
+  await expect(active).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await menu.getByRole('link', { name: 'Потоки', exact: true }).tap()
+  await expect(menu).toBeHidden()
+  await expect(page.getByRole('heading', { name: 'Потоки' })).toBeVisible()
+
+  await trigger.tap()
+  await expect(menu.getByRole('link', { name: 'Потоки', exact: true })).toHaveAttribute('aria-current', 'page')
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeHidden()
+  await expect(trigger).toBeFocused()
+
+  await trigger.tap()
+  await expect(menu).toBeVisible()
+  await page.setViewportSize({ width: 1280, height: 852 })
+  await expect(menu).toBeHidden()
+  await expect(page.locator('.preview-sidebar').getByRole('link', { name: 'Потоки', exact: true })).toHaveAttribute('aria-current', 'page')
+})
+
 test('Выбор периода и показателя на мобильном', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 })
   await page.goto('./preview/dashboard')

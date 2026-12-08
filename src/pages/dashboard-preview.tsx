@@ -3,7 +3,7 @@ import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { FixlyBrand } from '@/components/fixly-brand'
 import { MenuIcon, SidebarIcon } from '@/components/fixly-icon'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { IconButton } from '@/components/ui/icon-button'
 import { NavigationItem } from '@/components/ui/navigation-item'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
@@ -89,6 +89,17 @@ export function DashboardPreview() {
   const moderation = state === 'moderation'
 
   useEffect(() => {
+    if (!menuOpen) return
+    const desktop = window.matchMedia('(width >= 1280px)')
+    const closeOnDesktop = () => {
+      if (desktop.matches) setMenuOpen(false)
+    }
+    desktop.addEventListener('change', closeOnDesktop)
+    closeOnDesktop()
+    return () => desktop.removeEventListener('change', closeOnDesktop)
+  }, [menuOpen])
+
+  useEffect(() => {
     const sync = () => {
       setSection(readSection())
       setState(readState())
@@ -143,17 +154,17 @@ export function DashboardPreview() {
         <header className="preview-header" data-scrolled={scrolled}>
           <div className="preview-top">
             <div className="preview-heading">
-              <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
-                <DialogTrigger render={<IconButton className="preview-menu-trigger" />} aria-label="Открыть меню"><MenuIcon /></DialogTrigger>
-                <DialogContent className="preview-mobile-menu">
-                  <DialogHeader>
-                    <DialogTitle className="sr-only">Меню кабинета</DialogTitle>
+              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+                <SheetTrigger render={<IconButton className="preview-menu-trigger" />} aria-label="Открыть меню"><MenuIcon /></SheetTrigger>
+                <SheetContent side="left" className="preview-mobile-menu">
+                  <SheetHeader>
+                    <SheetTitle className="sr-only">Меню кабинета</SheetTitle>
                     <a className="preview-mobile-brand" href={sectionHref('dashboard', state)} aria-label="Fixly, главная" onClick={navigate}><FixlyBrand /></a>
-                  </DialogHeader>
+                  </SheetHeader>
                   <DashboardLinks section={section} state={state} unreadTickets={inbox.unreadTickets} onNavigate={navigate} />
                   <ManagerContact onSend={inbox.addTicket} />
-                </DialogContent>
-              </Dialog>
+                </SheetContent>
+              </Sheet>
               {isDashboard && <h1 className="sr-only">Главная</h1>}
               <div className="preview-desktop-manager"><ManagerContact onSend={inbox.addTicket} /></div>
             </div>

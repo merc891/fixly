@@ -53,24 +53,18 @@ html:has(.preview-header) { scroll-padding-top: calc(var(--size-64) + var(--size
 .preview-section-content { display: grid; justify-items: start; gap: var(--space-16); }
 .preview-section-content h1 { color: var(--heading); font: var(--type-24); }
 .preview-section-content p { color: var(--muted-foreground); }
-.preview-mobile-menu [data-slot="dialog-close"] [data-fixly-icon] { color: var(--icon-navigation-color); }
+.preview-mobile-menu [data-slot="sheet-close"] [data-fixly-icon] { color: var(--icon-navigation-color); }
 .preview-navigation [data-slot="separator"] { height: 1px; margin-block: var(--space-4); }
-/* The fullscreen menu also covers the gutter reserved by the dialog's scroll lock. */
-html:has(.preview-mobile-menu) { scrollbar-width: none; }
 .preview-mobile-menu {
-  inset: 0;
-  display: flex;
-  width: 100%;
-  max-width: none;
+  width: min(var(--dashboard-sidebar-width), 85%);
   height: 100dvh;
-  max-height: none;
-  flex-direction: column;
-  padding: 0;
-  border-radius: 0;
-  translate: none;
+  gap: var(--space-12);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--muted);
 }
 .preview-mobile-menu .preview-navigation { margin: 0 var(--space-16); }
-.preview-mobile-menu [data-slot="dialog-header"] { padding: var(--space-24) var(--space-16) 0 var(--sidebar-logo-inset); }
+.preview-mobile-menu [data-slot="sheet-header"] { padding: var(--space-24) var(--space-16) 0 var(--sidebar-logo-inset); }
 .preview-mobile-brand { width: fit-content; }
 .preview-desktop-manager { display: none; }
 .dashboard-header-controls, .dashboard-manager { display: flex; align-items: center; gap: var(--space-8); }
