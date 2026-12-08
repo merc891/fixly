@@ -61,6 +61,13 @@ body {
   background: currentColor;
 }
 .carousel-pagination button[aria-current="true"] { color: var(--primary); }
+@media (width < 1280px) {
+  .dashboard-setup .mobile-carousel-pagination,
+  .preview-analytics .offer-pagination {
+    /* Measure the panel inset from the visible dot, inside its taller hit area. */
+    margin-block-end: calc((var(--size-4) - var(--control-small)) / 2);
+  }
+}
 @media (width >= 1280px) {
   .carousel-pagination.mobile-carousel-pagination { display: none; }
 }

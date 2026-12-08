@@ -42,6 +42,15 @@ for (const state of states) {
         expect(trackStart).toBeCloseTo(20, 1)
         expect(trackEnd).toBeCloseTo(0, 1)
 
+        const pagination = page.locator(state === 'moderation' ? '.dashboard-setup .carousel-pagination' : '.preview-analytics .offer-pagination')
+        const dotInset = await pagination.locator('button').first().evaluate((button) => {
+          const hitArea = button.getBoundingClientRect()
+          const dotHeight = Number.parseFloat(getComputedStyle(button, '::after').height)
+          const dotBottom = hitArea.top + (hitArea.height + dotHeight) / 2
+          return button.closest('.dashboard-setup, .preview-analytics')!.getBoundingClientRect().bottom - dotBottom
+        })
+        expect(dotInset).toBeCloseTo(20, 1)
+
         if (state !== 'moderation') {
           expect(card.buttonWidth).toBeCloseTo(card.cardWidth - 32, 1)
           const tabs = await page.locator('.dashboard-periods button').evaluateAll((buttons) =>
