@@ -34,6 +34,14 @@ for (const state of states) {
         expect(card.bottomGap).toBeCloseTo(16, 1)
         expect(card.overflow).toBe(false)
 
+        const [trackStart, trackEnd] = await page.locator(state === 'moderation' ? '.dashboard-setup-track' : '.offer-list').evaluate((track) => {
+          const viewport = track.getBoundingClientRect()
+          const panel = track.closest('.dashboard-setup, .preview-analytics')!.getBoundingClientRect()
+          return [viewport.left - panel.left, panel.right - viewport.right]
+        })
+        expect(trackStart).toBeCloseTo(20, 1)
+        expect(trackEnd).toBeCloseTo(0, 1)
+
         if (state !== 'moderation') {
           expect(card.buttonWidth).toBeCloseTo(card.cardWidth - 32, 1)
           const tabs = await page.locator('.dashboard-periods button').evaluateAll((buttons) =>
@@ -100,6 +108,8 @@ test('Боковое меню и выделение текущего разде�
   await trigger.tap()
   await expect(menu).toBeVisible()
   await expect(menu).toHaveAttribute('data-side', 'left')
+  await expect(menu).toHaveCSS('border-right-width', '0px')
+  await expect(menu.getByRole('button', { name: 'Написать личному менеджеру Дмитрию' })).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   expect((await menu.boundingBox())!.width).toBeLessThan(393)
 
   const active = menu.getByRole('link', { name: 'Дашборд', exact: true })

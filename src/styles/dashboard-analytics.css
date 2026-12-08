@@ -232,7 +232,10 @@
     padding-block: var(--space-4);
     margin-block: calc(-1 * var(--space-4));
   }
-  .dashboard-setup-track { grid-auto-columns: min(78%, 260px); }
+  .dashboard-setup-track {
+    grid-auto-columns: min(78%, 260px);
+    margin-inline-end: calc(-1 * var(--panel-padding-inline));
+  }
   .dashboard-setup-track > li { display: flex; }
   .dashboard-setup-card { width: 100%; block-size: auto; }
   .dashboard-setup-card h3 { block-size: auto; }

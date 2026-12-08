@@ -86,7 +86,7 @@ body {
 
 [data-icon-surface] {
   --fixly-icon-size: var(--icon-large);
-  background: var(--muted);
+  background: var(--icon-button-surface, var(--muted));
   color: var(--icon-navigation-color);
 }
 [data-slot="icon-button"] { position: relative; border: 0; }
