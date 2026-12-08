@@ -244,27 +244,63 @@
 .catalog-button-matrix thead th:not(:first-child) { padding-inline-start: var(--space-4); }
 .catalog-button-matrix tbody :is(th, td) { padding-block: var(--space-4); border-top: 1px solid var(--border); }
 .catalog-button-matrix tbody td { vertical-align: middle; }
-.catalog-button-matrix th:first-child { width: var(--size-120); }
+.catalog-button-matrix thead th:first-child { width: 200px; }
+.catalog-button-matrix thead th:nth-child(2),
+.catalog-button-matrix thead th:nth-child(3) { width: 176px; }
 .catalog-button-preview[data-variant="white"] { border-radius: var(--radius-card); background: var(--secondary); }
 .catalog-button-state-label { display: none; white-space: nowrap; flex: none; }
 .catalog-button-anatomy { display: grid; gap: var(--space-12); border-top: 1px solid var(--border); padding-top: var(--space-16); }
 .catalog-button-anatomy h3 { font: var(--type-14-semibold); }
 .catalog-button-anatomy p, .catalog-button-anatomy figcaption { color: var(--muted-foreground); font: var(--type-12); }
-.catalog-button-padding {
-  --diagram-padding: var(--size-48);
-  --diagram-height: var(--control-default);
+.catalog-button-anatomy .catalog-button-padding {
+  --diagram-padding: var(--space-16);
   display: grid;
-  grid-template-columns: var(--diagram-padding) var(--size-64) var(--diagram-padding);
-  height: var(--diagram-height);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-pill);
+  grid-template-columns: var(--diagram-padding) auto var(--diagram-padding);
+  padding-inline: var(--space-16);
   text-align: center;
+}
+.catalog-button-padding[data-size="32"] { --diagram-padding: var(--space-12); }
+.catalog-button-padding-outline {
+  grid-column: 1 / -1;
+  display: grid;
+  place-items: center;
+  height: var(--control-default);
+  padding-inline: var(--diagram-padding);
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font: var(--type-14-semibold);
+}
+.catalog-button-padding[data-size="32"] .catalog-button-padding-outline {
+  height: var(--control-small);
   font: var(--type-12);
 }
-.catalog-button-padding[data-size="32"] { --diagram-padding: var(--size-36); --diagram-height: var(--control-small); }
-.catalog-button-padding > span { display: grid; place-items: center; }
-.catalog-button-padding > span:not(:nth-child(2)) { background: var(--accent); color: var(--accent-foreground); }
+.catalog-button-dimension {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  min-width: 0;
+  padding-bottom: var(--space-16);
+  color: var(--muted-foreground);
+  font: var(--type-12);
+  white-space: nowrap;
+}
+.catalog-button-dimension + .catalog-button-dimension { grid-column: 3; }
+.catalog-button-dimension::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--space-12);
+  border-inline: 1px solid var(--icon-subtle);
+}
+.catalog-button-dimension::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 var(--space-8);
+  height: 6px;
+  background: currentColor;
+  clip-path: polygon(0 50%, 4px 0, 4px 42%, calc(100% - 4px) 42%, calc(100% - 4px) 0, 100% 50%, calc(100% - 4px) 100%, calc(100% - 4px) 58%, 4px 58%, 4px 100%);
+}
 
 @container button-matrix (width < 680px) {
   .catalog-button-matrix :is(table, tbody) { display: block; }

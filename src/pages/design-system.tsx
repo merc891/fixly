@@ -606,7 +606,9 @@ export function DesignSystem() {
                     <figure className="catalog-sample" key={height}>
                       <figcaption>{height} px</figcaption>
                       <div className="catalog-button-padding" data-size={height} role="img" aria-label={`Горизонтальные отступы по ${padding} пикселей`}>
-                        <span>{padding} px</span><span>Текст</span><span>{padding} px</span>
+                        <span className="catalog-button-dimension">{padding} px</span>
+                        <span className="catalog-button-dimension">{padding} px</span>
+                        <span className="catalog-button-padding-outline">Текст</span>
                       </div>
                     </figure>
                   ))}
