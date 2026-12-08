@@ -21,8 +21,11 @@ export const dashboardSectionGroups = [
 
 export type DashboardSection = typeof dashboardSectionGroups[number][number]
 export const dashboardSections = dashboardSectionGroups.flatMap((group): readonly DashboardSection[] => group)
+export const mobileTypographyPreviewFile = 'fixly-mobile-typography-preview.html'
+export const mobileTypographyPreviewPath = `/${mobileTypographyPreviewFile}` as const
 
 export function getDashboardSection(pathname: string) {
   const path = pathname.replace(/\/$/, '')
+  if (path === mobileTypographyPreviewPath) return dashboardSectionGroups[0][0]
   return dashboardSections.find(({ id }) => path === `/preview/${id}`)
 }

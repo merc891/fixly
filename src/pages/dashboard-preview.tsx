@@ -9,7 +9,7 @@ import { NavigationItem } from '@/components/ui/navigation-item'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Separator } from '@/components/ui/separator'
 import { DashboardAnalytics } from '@/features/dashboard/dashboard-analytics'
-import { dashboardSectionGroups, getDashboardSection, type DashboardSection } from '@/features/dashboard/dashboard-sections'
+import { dashboardSectionGroups, getDashboardSection, mobileTypographyPreviewPath, type DashboardSection } from '@/features/dashboard/dashboard-sections'
 import { DashboardHeaderControls, ManagerContact } from '@/features/dashboard/dashboard-header-controls'
 import { DashboardSetupDialog, DashboardSetupSteps, type SetupAction, type SetupProgress } from '@/features/dashboard/dashboard-setup'
 import { EventsDialog, EventsPanel, useDashboardEvents } from '@/features/dashboard/events-panel'
@@ -26,7 +26,10 @@ const states = {
 type DashboardState = keyof typeof states
 
 function sectionHref(id: DashboardSection['id'], state: DashboardState) {
-  return sitePath(`/preview/${id}${state === 'ok' ? '' : `?state=${state}`}`)
+  const path = id === 'dashboard' && document.documentElement.hasAttribute('data-mobile-typography-preview')
+    ? mobileTypographyPreviewPath
+    : `/preview/${id}` as const
+  return sitePath(`${path}${state === 'ok' ? '' : `?state=${state}`}`)
 }
 
 function DashboardLinks({ section, state, unreadTickets, onNavigate }: {
