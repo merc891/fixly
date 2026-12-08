@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:layout": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -18,6 +19,8 @@
     "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
+    "@playwright/cli": "^0.1.25",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.1.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",

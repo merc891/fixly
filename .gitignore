@@ -4,3 +4,6 @@
 .DS_Store
 /fixly-server.zip
 /fixly-server-flows.zip
+/test-results/
+/playwright-report/
+/.playwright-cli/

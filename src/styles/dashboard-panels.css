@@ -256,7 +256,19 @@ button.dashboard-event:hover .dashboard-event-heading i { background: var(--prim
 }
 @media (width < 1280px) {
   .dashboard-finance { height: auto; }
-  .dashboard-balance { flex: none; min-height: min-content; aspect-ratio: 3 / 2; }
+  .dashboard-finance-content { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .dashboard-balance {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    padding: 0;
+  }
+  .dashboard-balance > :not(.dashboard-balance-art) { margin-inline: var(--space-16); }
+  .dashboard-balance > :is(h3, .dashboard-balance-value) { margin-block-start: var(--space-16); }
+  .dashboard-balance > :is(button, .dashboard-payout-controls) { grid-row: 3; margin-block-end: var(--space-16); }
   .dashboard-payout-status-desktop { display: none; }
 }
 .dashboard-balance > button { width: fit-content; }

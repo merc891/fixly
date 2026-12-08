@@ -1,0 +1,91 @@
+import { expect, test } from '@playwright/test'
+
+const mobileWidths = [320, 375, 393, 430, 640, 1279]
+const states = ['ok', 'moderation', 'zero_payout'] as const
+
+for (const state of states) {
+  test(`Главная в состоянии ${state}`, async ({ page }) => {
+    await page.goto(`./preview/dashboard?state=${state}`)
+    const balance = page.locator('.dashboard-balance')
+    await expect(balance).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+
+    for (const width of mobileWidths) {
+      await test.step(`Ширина ${width} px`, async () => {
+        await page.setViewportSize({ width, height: 900 })
+        const card = await balance.evaluate((element) => {
+          const box = element.getBoundingClientRect()
+          const button = element.querySelector('button')!.getBoundingClientRect()
+          return {
+            ratio: box.width / box.height,
+            bottomGap: box.bottom - button.bottom,
+            buttonWidth: button.width,
+            cardWidth: box.width,
+            overflow: document.documentElement.scrollWidth > window.innerWidth,
+          }
+        })
+        expect(card.ratio).toBeCloseTo(1.5, 2)
+        expect(card.bottomGap).toBeCloseTo(16, 1)
+        expect(card.overflow).toBe(false)
+
+        if (state !== 'moderation') {
+          expect(card.buttonWidth).toBeCloseTo(card.cardWidth - 32, 1)
+          const tabs = await page.locator('.dashboard-periods button').evaluateAll((buttons) =>
+            buttons.map((button) => ({
+              top: Math.round(button.getBoundingClientRect().top),
+              clipped: button.scrollWidth > button.clientWidth,
+            })),
+          )
+          expect(tabs).toHaveLength(4)
+          expect(new Set(tabs.map(({ top }) => top)).size).toBe(1)
+          expect(tabs.some(({ clipped }) => clipped)).toBe(false)
+          await expect(page.locator('.dashboard-metric-select[aria-pressed="true"]')).toHaveCSS('border-bottom-width', '1px')
+        }
+      })
+    }
+
+    await page.setViewportSize({ width: 1280, height: 900 })
+    for (const label of ['Свернуть меню', 'Развернуть меню']) {
+      await expect(page.locator('#finance')).toHaveCSS('height', '380px')
+      await page.getByRole('button', { name: label }).tap()
+    }
+  })
+}
+
+test('Выбор периода и показателя на мобильном', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 })
+  await page.goto('./preview/dashboard')
+
+  const week = page.getByRole('button', { name: '7 дней', exact: true })
+  await week.tap()
+  await expect(week).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByRole('button', { name: 'Свой период' }).tap()
+  await page.getByLabel('С', { exact: true }).fill('2026-11-18')
+  await page.getByLabel('По', { exact: true }).fill('2026-11-23')
+  await page.getByRole('button', { name: 'Применить' }).tap()
+  await expect(page.locator('.dashboard-periods [data-custom="true"]')).toContainText('18')
+
+  await page.getByRole('button', { name: 'График: Лидов пришло' }).tap()
+  const selected = page.getByRole('button', { name: 'График: Лидов пришло' })
+  await expect(selected).toHaveAttribute('aria-pressed', 'true')
+  await expect(selected).toHaveCSS('border-bottom-width', '1px')
+  await expect(selected).toHaveCSS('box-shadow', 'none')
+})
+
+test('Подтверждение выплаты на узком экране', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 852 })
+  await page.goto('./preview/dashboard')
+
+  await page.getByRole('button', { name: 'Вывести', exact: true }).tap()
+  await page.getByRole('button', { name: 'Подтвердить в демо', exact: true }).tap()
+  const mobileStatus = page.locator('.dashboard-payout-status-mobile')
+  await expect(mobileStatus).toBeVisible()
+
+  const card = (await page.locator('.dashboard-balance').boundingBox())!
+  const payout = (await page.getByRole('button', { name: 'Вывести', exact: true }).boundingBox())!
+  const status = (await mobileStatus.boundingBox())!
+  expect(card.width / card.height).toBeCloseTo(1.5, 2)
+  expect(card.y + card.height - payout.y - payout.height).toBeCloseTo(16, 1)
+  expect(status.y).toBeGreaterThan(card.y + card.height)
+})

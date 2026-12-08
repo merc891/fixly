@@ -33,4 +33,4 @@ React-предпросмотр охватывает шапку, навигаци
 | `impeccable` → `extract` | Выделение токенов, вариантов и повторяемых элементов из текущей главной | Уже доступен. `~/.codex/skills/impeccable/SKILL.md`, инструкция в `reference/extract.md`. [Описание](https://www.skills.sh/pbakaus/impeccable/extract) |
 | `design-system` | Архитектура токенов и спецификации компонентов | Установлен в проект. [SKILL.md](.agents/skills/design-system/SKILL.md) |
 | `shadcn` | Поиск и добавление исходников компонентов, настройка темы и работа с вариантами | Установлен в проект. [SKILL.md](.agents/skills/shadcn/SKILL.md) · [Официальная инструкция](https://ui.shadcn.com/docs/skills) |
-| `playwright-cli` | Проверка взаимодействий и измерение живой вёрстки в браузере | Кандидат на установку. [Навык Microsoft](https://www.skills.sh/microsoft/playwright-cli/playwright-cli) |
+| `playwright-cli` | Проверка взаимодействий и измерение живой вёрстки в браузере | CLI входит в зависимости проекта, запускается через `npm exec playwright-cli`. Мобильные проверки в WebKit и Chromium — `npm run test:layout`. [Навык Microsoft](https://www.skills.sh/microsoft/playwright-cli/playwright-cli) |
