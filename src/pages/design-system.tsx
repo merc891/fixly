@@ -613,7 +613,6 @@ export function DesignSystem() {
                     </figure>
                   ))}
                 </div>
-                <p>Промежуток между иконкой и текстом — 8 px.</p>
               </div>
             </div>
             <div className="catalog-component-row">
