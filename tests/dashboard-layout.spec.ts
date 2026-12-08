@@ -39,7 +39,20 @@ for (const state of states) {
           expect(tabs).toHaveLength(4)
           expect(new Set(tabs.map(({ top }) => top)).size).toBe(1)
           expect(tabs.some(({ clipped }) => clipped)).toBe(false)
-          await expect(page.locator('.dashboard-metric-select[aria-pressed="true"]')).toHaveCSS('border-bottom-width', '1px')
+          const track = await page.locator('.dashboard-metrics').evaluate((element) => {
+            const viewport = element.getBoundingClientRect()
+            const panel = element.closest('.preview-analytics')!.getBoundingClientRect()
+            const activeCard = element.querySelector('.dashboard-metric:has([aria-pressed="true"])')!
+            const card = activeCard.getBoundingClientRect()
+            return {
+              rightExtension: viewport.right - panel.right,
+              bottomClearance: viewport.bottom - card.bottom,
+              border: getComputedStyle(activeCard, '::after').borderBottomWidth,
+            }
+          })
+          expect(track.rightExtension).toBeCloseTo(16, 1)
+          expect(track.bottomClearance).toBeCloseTo(4, 1)
+          expect(track.border).toBe('1px')
         }
       })
     }
@@ -69,8 +82,13 @@ test('Выбор периода и показателя на мобильном'
   await page.getByRole('button', { name: 'График: Лидов пришло' }).tap()
   const selected = page.getByRole('button', { name: 'График: Лидов пришло' })
   await expect(selected).toHaveAttribute('aria-pressed', 'true')
-  await expect(selected).toHaveCSS('border-bottom-width', '1px')
   await expect(selected).toHaveCSS('box-shadow', 'none')
+
+  const pagination = page.getByRole('group', { name: 'Переключение показателей' })
+  await pagination.getByRole('button', { name: 'Подтверждено', exact: true }).tap()
+  await expect(page.getByRole('button', { name: 'График: Подтверждено' })).toHaveAttribute('aria-pressed', 'true')
+  await pagination.getByRole('button', { name: 'Начислено', exact: true }).tap()
+  await expect(page.getByRole('button', { name: 'График: Начислено' })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('Подтверждение выплаты на узком экране', async ({ page }) => {
