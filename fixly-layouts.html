@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fixly — компоновки дашборда</title>
+  <style>
+    @font-face {
+      font-family: Akt;
+      src: url("assets/fonts/Akt-Variable.ttf") format("truetype");
+      font-weight: 100 900;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: light;
+      --ink: #354362;
+      --muted: #687694;
+      --line: #e6e9f1;
+      --surface: #fff;
+      --page: #fff;
+      --plate: #f3f4f8;
+      --brand: #6246e1;
+      --brand-soft: #eeebfc;
+      --previous: #b6a8ee;
+      --growth-bg: #ddf8bc;
+      --growth-text: #386822;
+      --radius: 18px;
+      --gap: 18px;
+      font: 14px/1.45 Akt, Arial, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scrollbar-gutter: stable; }
+    body { margin: 0; background: var(--page); color: var(--ink); }
+    button { font: inherit; color: inherit; }
+    :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+    ::selection { background: var(--brand-soft); color: var(--ink); }
+    h1, h2, h3, p, dl, dd, figure { margin: 0; }
+    h1, h2, h3 { line-height: 1.2; }
+    h1 { font-size: clamp(24px, 3vw, 37px); font-weight: 650; letter-spacing: -.035em; }
+    h2 { font-size: 16px; font-weight: 700; }
+    h3 { font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+    small, dt { color: var(--muted); font-size: 12px; }
+    strong, dd { font-weight: 650; }
+    .number { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .shell { width: min(100% - 64px, 1240px); margin-inline: auto; }
+    .page-head { padding-block: 36px 22px; }
+    .date { margin-block-start: 6px; color: var(--muted); font-size: 13px; }
+    .layout-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 0 28px; }
+    .layout-choice {
+      display: inline-flex; align-items: center; gap: 9px; min-height: 40px;
+      padding: 8px 15px; border: 0; border-radius: 999px;
+      background: var(--plate); cursor: pointer; font-weight: 600;
+    }
+    .layout-choice:hover { background: var(--brand-soft); color: var(--brand); }
+    .layout-choice[aria-pressed="true"] { background: var(--brand); color: #fff; }
+    .layout-choice svg { display: block; width: 18px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1; }
+
+    .dashboard { display: grid; align-items: start; gap: 24px var(--gap); padding-block-end: 40px; }
+    .dashboard[data-layout="row"] {
+      grid-template-columns: minmax(0, 1.65fr) repeat(2, minmax(0, 1fr));
+      grid-template-areas: "summary projects flows";
+    }
+    .dashboard[data-layout="summary"] {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: "summary summary" "projects flows";
+    }
+    .dashboard[data-layout="flows"] {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      grid-template-areas: "summary projects" "flows flows";
+    }
+
+    .region {
+      min-width: 0; padding: clamp(12px, 1.4vw, 20px);
+      border-radius: var(--radius); background: var(--plate); container-type: inline-size;
+    }
+    .region-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-block-end: 14px; }
+    .region-header small { padding: 3px 8px; border-radius: 999px; background: var(--surface); }
+    .summary { grid-area: summary; }
+    .projects { grid-area: projects; }
+    .flows { grid-area: flows; }
+    .project-list, .flow-list { display: grid; gap: 9px; }
+    .surface { border-radius: 16px; background: var(--surface); }
+    .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .metric {
+      display: grid; justify-items: start; align-content: start; gap: 3px; min-width: 0;
+      padding: 11px 9px; border: 1px solid transparent; border-radius: 14px;
+      background: var(--surface); text-align: left; cursor: pointer;
+    }
+    .metric:hover { border-color: var(--previous); }
+    .metric[aria-pressed="true"] { border-color: var(--brand); }
+    .metric-value { font-size: clamp(16px, 5cqi, 32px); line-height: 1.15; letter-spacing: -.03em; }
+    .metric-name { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .metric[aria-pressed="true"] .metric-name { color: var(--ink); }
+    .metric-change {
+      margin-block-start: 3px; padding: 2px 6px; border-radius: 999px;
+      background: var(--growth-bg); color: var(--growth-text); font-size: 10px; font-weight: 600;
+    }
+    .metric-change.down { background: #fce8ec; color: #a12547; }
+    .chart-frame { margin-block-start: 12px; padding: 13px 10px 12px; }
+    .plot { min-width: 0; }
+    .plot svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .plot .axis { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .plot .grid { stroke: var(--line); }
+    .plot .rail { fill: var(--plate); }
+    .plot .current { fill: var(--brand); }
+    .plot .previous { fill: var(--previous); }
+    .plot .current:hover { fill: #5034cd; }
+    .plot .previous:hover { fill: #927ddc; }
+    .legend { display: flex; flex-wrap: wrap; gap: 5px 16px; margin-block-start: 10px; color: var(--muted); font-size: 12px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend span::before { content: ""; width: 10px; height: 7px; border-radius: 3px; background: var(--brand); }
+    .legend .previous-key::before { background: var(--previous); }
+
+    .project-card, .flow-card { min-width: 0; padding: 13px 14px; }
+    .project-card { display: grid; gap: 11px; }
+    .project-name { display: grid; justify-items: start; gap: 5px; }
+    .project-code { padding: 2px 6px; border-radius: 999px; font-size: 10px; font-weight: 650; white-space: nowrap; }
+    .project-code[data-project="rbt"] { background: #fcebe4; color: #9c411d; }
+    .project-code[data-project="dez"] { background: #e1f3f5; color: #176a76; }
+    .project-amount { display: grid; gap: 1px; }
+    .project-amount .number { font-size: 26px; letter-spacing: -.025em; line-height: 1.2; }
+    .project-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    .project-facts dt { font-size: 11px; }
+    .project-facts dd { font-size: 16px; }
+
+    .flow-card { display: grid; gap: 7px; }
+    .flow-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+    .flow-head small { flex: none; }
+    .flow-graph { display: grid; gap: 4px; }
+    .flow-counts, .flow-earnings { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 8px; flex-wrap: wrap; }
+    .flow-counts { color: var(--muted); font-size: 11.5px; }
+    .flow-counts strong { color: var(--ink); }
+    .flow-bar { display: block; height: 6px; overflow: hidden; border-radius: 5px; background: var(--brand-soft); }
+    .flow-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--brand); }
+    .flow-earnings { font-size: 12px; }
+    .flow-earnings strong { margin-inline-end: 3px; }
+
+    @container (width >= 490px) {
+      .dashboard[data-layout="summary"] :is(.project-list, .flow-list) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @container (width >= 520px) {
+      .dashboard[data-layout="flows"] .flow-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @container (width >= 980px) {
+      .dashboard[data-layout="flows"] .flow-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 960px) {
+      .dashboard[data-layout="row"], .dashboard[data-layout="flows"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-areas: "summary summary" "projects flows";
+      }
+      .dashboard[data-layout="flows"] .flow-list { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 610px) {
+      .shell { width: calc(100% - 28px); }
+      .page-head { padding-block: 24px 16px; }
+      .layout-choices { margin-block-end: 21px; }
+      .dashboard[data-layout] {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "summary" "projects" "flows";
+      }
+      .metric { padding-inline: 5px; }
+      .project-facts dt { overflow-wrap: anywhere; }
+    }
+
+    .summary .region-header { flex-wrap: wrap; gap: 12px; }
+    .summary-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-left:auto; }
+    .segment { display:flex; padding:4px; background:white; border-radius:999px; }
+    .segment button { border:0; background:transparent; padding:6px 12px; border-radius:999px; cursor:pointer; }
+    .segment button[aria-pressed="true"] { background:var(--plate); font-weight:650; }
+    select, input { font:inherit; color:var(--ink); background:white; border:0; border-radius:12px; padding:10px; min-width:0; }
+    .custom-range { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+    .custom-range[hidden] { display:none; }
+    .custom-range label { display:grid; gap:4px; color:var(--muted); font-size:12px; flex:1; min-width:120px; }
+    .custom-range button { border:0; border-radius:12px; background:var(--brand); color:white; padding:8px 14px; cursor:pointer; }
+    .metric { padding:16px 12px; gap:6px; position:relative; }
+    .metric-value { font-size:clamp(20px,4.6cqi,36px); }
+    .metric-name { font-size:14px; }
+    .metric-details { display:grid; gap:8px; width:100%; margin-top:20px; font-size:12px; color:var(--muted); }
+    .metric-detail { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 6px; justify-content:space-between; }
+    .metric-detail strong { color:var(--ink); white-space:nowrap; }
+    .metric-detail:last-child { min-height:18px; }
+    .chart-frame { margin-top:32px; }
+    .project-card { padding:18px; gap:18px; }
+    .project-name { min-height:52px; }
+    .project-visual { position:relative; }
+    .project-visual svg { display:block; width:100%; max-height:142px; }
+    .project-visual text { font-family:Akt,Arial,sans-serif; fill:var(--ink); }
+    .project-visual .gauge-label { fill:var(--muted); font-size:12px; }
+    .project-amount .number { font-size:28px; }
+    .project-amount { gap:3px; }
+    .project-dynamics { display:grid; gap:8px; }
+    .project-dynamics svg { width:100%; height:64px; display:block; }
+    .graph-caption { display:flex; justify-content:space-between; color:var(--muted); font-size:11px; }
+    .project-facts { grid-template-columns:repeat(2,minmax(0,1fr)); padding-top:12px; border-top:1px solid var(--line); }
+    .project-facts dd { font-size:24px; }
+    .project-facts dt { font-size:12px; }
+    .project-share { margin-bottom:14px; }
+    .share-rail { display:flex; gap:4px; height:12px; margin:9px 0; }
+    .share-rail span { border-radius:4px; background:var(--brand); }
+    .share-rail span+span { background:var(--previous); }
+    .share-caption { display:flex; justify-content:space-between; color:var(--muted); font-size:12px; }
+    @container (width < 420px) {
+      .metrics { grid-template-columns:1fr; }
+      .metric { grid-template-columns:1fr auto; gap:4px 12px; }
+      .metric-value { font-size:28px; }
+      .metric-name { grid-row:2; }
+      .metric-change { grid-column:2; grid-row:1 / 3; align-self:center; font-size:12px; }
+      .metric-details { grid-column:1 / -1; margin-top:12px; gap:5px; }
+      .metric-detail:empty { display:none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell page-head">
+    <h1>Компоновки дашборда</h1>
+    <p class="date">18–24 ноября 2026 · данные прототипа</p>
+  </header>
+
+  <nav class="shell layout-choices" aria-label="Варианты компоновки">
+    <button class="layout-choice" type="button" data-layout="row" aria-pressed="true" aria-controls="dashboard">
+      <svg viewBox="0 0 18 15" aria-hidden="true"><rect x=".5" y=".5" width="7" height="14"/><rect x="9.5" y=".5" width="3" height="14"/><rect x="14.5" y=".5" width="3" height="14"/></svg>
+      Три блока в ряд
+    </button>
+    <button class="layout-choice" type="button" data-layout="summary" aria-pressed="false" aria-controls="dashboard">
+      <svg viewBox="0 0 18 15" aria-hidden="true"><rect x=".5" y=".5" width="17" height="6"/><rect x=".5" y="8.5" width="7" height="6"/><rect x="9.5" y="8.5" width="8" height="6"/></svg>
+      Широкая сводка
+    </button>
+    <button class="layout-choice" type="button" data-layout="flows" aria-pressed="false" aria-controls="dashboard">
+      <svg viewBox="0 0 18 15" aria-hidden="true"><rect x=".5" y=".5" width="11" height="7"/><rect x="13.5" y=".5" width="4" height="7"/><rect x=".5" y="9.5" width="17" height="5"/></svg>
+      Потоки отдельной полосой
+    </button>
+  </nav>
+
+  <main class="shell dashboard" id="dashboard" data-layout="row">
+    <section class="region summary" aria-labelledby="summary-heading">
+      <header class="region-header"><h2 id="summary-heading">Сводка</h2>
+        <div class="summary-controls"><div class="segment" role="group" aria-label="Проект сводки">
+          <button type="button" data-project-filter="all" aria-pressed="true">Все</button><button type="button" data-project-filter="rbt" aria-pressed="false">РБТ</button><button type="button" data-project-filter="dez" aria-pressed="false">ДЕЗ</button>
+        </div><select id="period" aria-label="Период сводки и проектов"><option value="1">Сегодня</option><option value="7" selected>7 дней</option><option value="30">30 дней</option><option value="custom">Свой период</option></select></div></header>
+        <form class="custom-range" id="custom-range" hidden><label>С<input type="date" id="date-from" value="2026-11-18" required></label><label>По<input type="date" id="date-to" value="2026-11-24" required></label><button type="submit">Применить</button></form>
+      <div>
+        <div class="metrics" role="group" aria-label="Показатель графика">
+          <button type="button" class="metric" data-metric="money" aria-pressed="true" aria-controls="plot">
+            <strong class="metric-value number" id="total-money"></strong><span class="metric-name">Начислено</span><span class="metric-change"></span><span class="metric-details"></span>
+          </button>
+          <button type="button" class="metric" data-metric="leads" aria-pressed="false" aria-controls="plot">
+            <strong class="metric-value number" id="total-leads"></strong><span class="metric-name">Лидов пришло</span><span class="metric-change"></span><span class="metric-details"></span>
+          </button>
+          <button type="button" class="metric" data-metric="confirmed" aria-pressed="false" aria-controls="plot">
+            <strong class="metric-value number" id="total-confirmed"></strong><span class="metric-name">Подтверждено</span><span class="metric-change"></span><span class="metric-details"></span>
+          </button>
+        </div>
+        <figure class="surface chart-frame">
+          <div class="plot" id="plot"></div>
+          <figcaption class="legend"><span>Текущие 7 дней</span><span class="previous-key">Прошлые 7 дней</span></figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="region projects" aria-labelledby="projects-heading">
+      <header class="region-header"><h2 id="projects-heading">Проекты</h2></header>
+      <div class="project-share" id="project-share"></div><div class="project-list" id="projects"></div>
+    </section>
+    <section class="region flows" aria-labelledby="flows-heading">
+      <header class="region-header"><h2 id="flows-heading">Потоки</h2><small id="flow-count"></small></header>
+      <div class="flow-list" id="flows"></div>
+    </section>
+  </main>
+
+  <script>
+    // Weekly series and flow figures from fixly-home-v2.html.
+    const projects = [
+      { id: 'rbt', code: 'РБТ', name: 'Ремонт бытовой техники', rate: 1450,
+        leads: [31,34,29,38,43,36,32], confirmed: [15,17,15,19,21,18,16],
+        priorLeads: [28,31,30,33,37,34,31], priorConfirmed: [14,15,14,16,18,17,15] },
+      { id: 'dez', code: 'ДЕЗ', name: 'Дезинсекция, дезинфекция и дератизация', rate: 1800,
+        leads: [14,15,13,18,20,19,17], confirmed: [7,7,6,9,10,8,7],
+        priorLeads: [13,14,12,15,17,16,15], priorConfirmed: [6,6,5,7,8,8,7] }
+    ];
+    const flows = [
+      { name: 'Директ · клопы МСК', project: 'dez', leads: 31, confirmed: 17, daily: 6 },
+      { name: 'Авито · тараканы СПб', project: 'dez', leads: 22, confirmed: 12, daily: 4 },
+      { name: 'SEO · холодильники', project: 'rbt', leads: 27, confirmed: 14, daily: 5 },
+      { name: 'Авито · стиралки', project: 'rbt', leads: 19, confirmed: 10, daily: 3 }
+    ];
+    let days = ['18.11', '19.11', '20.11', '21.11', '22.11', '23.11', '24.11'];
+    const metricNames = { money: 'Начислено', leads: 'Лидов пришло', confirmed: 'Подтверждено' };
+    const numberFormat = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+    const axisFormat = new Intl.NumberFormat('ru-RU', { notation: 'compact', maximumFractionDigits: 1 });
+    const format = value => numberFormat.format(value);
+    const rub = amount => format(amount) + '\u00a0₽';
+    const total = values => values.reduce((sum, value) => sum + value, 0);
+    const percent = (part, whole) => Math.round(100 * part / whole);
+    const byId = id => document.getElementById(id);
+    let activeProject = 'all', period = 7, dayCount = 7;
+    let metrics = {};
+    const baseDays = ['18.11','19.11','20.11','21.11','22.11','23.11','24.11'];
+    const scale = values => {
+      if (period === 7) return [...values];
+      if (period === 1) return [values.at(-1)];
+      if (period === 30) return [.86,.94,.91,1.02,.96,1.08,1.04,1].map((m,i)=>Math.round(values[i%7]*m*3.8));
+      const mul=[.91,1.04,.95,1.09,1.02,.96,1.05];
+      return days.map((_,i)=>Math.max(1,Math.round(values[i%7]*mul[i%7]*dayCount/days.length)));
+    };
+    function updateSummary() {
+      const selected=projects.filter(p=>activeProject==='all'||p.id===activeProject);
+      const aggregate=(key,money=false)=>days.map((_,i)=>selected.reduce((sum,p)=>sum+scale(p[key])[i]*(money?p.rate:1),0));
+      metrics={
+        money:{values:aggregate('confirmed',true),previous:aggregate('priorConfirmed',true),format:rub},
+        leads:{values:aggregate('leads'),previous:aggregate('priorLeads'),format},
+        confirmed:{values:aggregate('confirmed'),previous:aggregate('priorConfirmed'),format}
+      };
+      for(const [key,data] of Object.entries(metrics)) {
+        const current=total(data.values), previous=total(data.previous);
+        const value=byId('total-'+key), card=value.parentElement;
+        value.textContent=data.format(current);
+        const growth=percent(current-previous,previous), badge=card.querySelector('.metric-change');
+        badge.textContent=(growth>=0?'+':'−')+Math.abs(growth)+'%';
+        badge.classList.toggle('down',growth<0);
+        badge.title='К прошлому периоду';
+        card.querySelector('.metric-details').innerHTML=`
+          <span class="metric-detail"><span>Прошлый период</span><strong>${data.format(previous)}</strong></span>
+          <span class="metric-detail"><span>В среднем</span><strong>${data.format(current/dayCount)} / день</strong></span>
+          <span class="metric-detail">${key==='confirmed'?`<span title="Подтверждённые лиды ÷ все лиды">Конверсия</span><strong>${percent(current,total(metrics.leads.values))}%</strong>`:''}</span>`;
+      }
+      document.querySelector('.legend').innerHTML=`<span>${period===1?'Сегодня':'Текущий период'}</span><span class="previous-key">${period===1?'Вчера':'Прошлый период'}</span>`;
+      renderProjects();
+      drawChart();
+    }
+    function gauge(confirmed,leads) {
+      const ratio=confirmed/leads;
+      const arcs=Array.from({length:20},(_,i)=>{
+        const start=Math.PI+(i+.12)*Math.PI/20, end=Math.PI+(i+.88)*Math.PI/20;
+        const point=a=>`${120+93*Math.cos(a)},${110+93*Math.sin(a)}`;
+        return `<path d="M${point(start)} A93 93 0 0 1 ${point(end)}" fill="none" stroke="${i/20<ratio?'var(--brand)':'var(--brand-soft)'}" stroke-width="19" stroke-linecap="butt"/>`;
+      }).join('');
+      return `<svg viewBox="0 0 240 136" role="img" aria-label="Конверсия ${percent(confirmed,leads)} процентов. Подтверждено ${confirmed} из ${leads} лидов">${arcs}<text x="120" y="91" text-anchor="middle" font-size="34" font-weight="650">${percent(confirmed,leads)}%</text><text x="120" y="113" text-anchor="middle" class="gauge-label">конверсия в оплату</text></svg>`;
+    }
+    function renderProjects() {
+      const amounts=projects.map(p=>total(scale(p.confirmed))*p.rate), all=total(amounts);
+      byId('project-share').innerHTML=`<small>Доля в начислениях</small><div class="share-rail" role="img" aria-label="РБТ ${percent(amounts[0],all)}%, ДЕЗ ${percent(amounts[1],all)}%">${amounts.map(n=>`<span style="width:${100*n/all}%"></span>`).join('')}</div><div class="share-caption"><span>РБТ · ${percent(amounts[0],all)}%</span><span>ДЕЗ · ${percent(amounts[1],all)}%</span></div>`;
+      byId('projects').innerHTML=projects.map(p=>{
+        const leads=total(scale(p.leads)), confirmed=total(scale(p.confirmed));
+        const revenue=scale(p.confirmed).map(n=>n*p.rate), max=Math.max(...revenue);
+        const bars=revenue.map((n,i)=>`<rect x="${i*240/revenue.length+2}" y="${60-n/max*56}" width="${240/revenue.length-5}" height="${n/max*56}" rx="4" fill="var(--brand)"><title>${days[i]} · ${rub(n)}</title></rect>`).join('');
+        return `<article class="surface project-card">
+          <header class="project-name"><small class="project-code" data-project="${p.id}">${p.code}</small><h3>${p.name}</h3></header>
+          <div class="project-visual">${gauge(confirmed,leads)}</div>
+          <div class="project-dynamics"><p class="project-amount"><strong class="number">${rub(confirmed*p.rate)}</strong><small>Начислено</small></p>
+          <svg viewBox="0 0 240 64" preserveAspectRatio="none" role="img" aria-label="Начисления по датам">${bars}</svg><div class="graph-caption"><span>${days[0]}</span><span>${days.at(-1)}</span></div></div>
+          <dl class="project-facts"><div><dd>${format(leads)}</dd><dt>Лидов пришло</dt></div><div><dd>${format(confirmed)}</dd><dt>Подтверждено</dt></div></dl>
+        </article>`;
+      }).join('');
+    }
+
+    byId('flows').innerHTML = flows.map(flow => {
+      const project = projects.find(project => project.id === flow.project);
+      const conversion = percent(flow.confirmed, flow.leads);
+      return `<article class="surface flow-card">
+        <header class="flow-head"><h3>${flow.name}</h3><small class="project-code" data-project="${project.id}">${project.code}</small></header>
+        <div class="flow-graph">
+          <div class="flow-counts"><span>Подтверждено ${flow.confirmed} из ${flow.leads}</span><strong class="number">${conversion}%</strong></div>
+          <span class="flow-bar" aria-hidden="true"><span style="width:${conversion}%"></span></span>
+        </div>
+        <p class="flow-earnings"><span><strong class="number">${rub(flow.confirmed * project.rate)}</strong> <small>начислено</small></span><small class="number">+${flow.daily} за день</small></p>
+      </article>`;
+    }).join('');
+    byId('flow-count').textContent = String(flows.length);
+
+    const plot = byId('plot');
+    let activeMetric = 'money';
+    function drawChart() {
+      const data = metrics[activeMetric];
+      const width = Math.max(220, Math.round(plot.clientWidth));
+      const height = width >= 850 ? 234 : 218;
+      const left = 44, right = 18, top = 12, bottom = height - 23;
+      const rawStep = Math.max(...data.values, ...data.previous) / 4;
+      const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+      const step = [1, 2, 2.5, 5, 10].find(factor => factor * magnitude >= rawStep) * magnitude;
+      const band = (width - left - right) / days.length;
+      const barWidth = Math.min(24, Math.max(7, band * .23));
+      const barOffset = barWidth / 2 + Math.min(4, band * .06);
+      const railWidth = Math.min(band - 2, barOffset * 2 + barWidth + 8);
+      const x = index => left + (index + .5) * band;
+      const y = value => bottom - value * (bottom - top) / (step * 4);
+      const grids = Array.from({ length: 5 }, (_, i) => {
+        const value = i * step;
+        const label = axisFormat.format(value);
+        return `<line class="grid" x1="${left}" y1="${y(value)}" x2="${width - right}" y2="${y(value)}"/>
+          <text class="axis" x="0" y="${y(value) + 4}">${label}</text>`;
+      }).join('');
+      const labels = days.map((day, i) => width < 300 && i % 2 ? '' :
+        `<text class="axis" x="${x(i)}" y="${height - 4}" text-anchor="middle">${day}</text>`).join('');
+      const bar = (value, center, style, caption) =>
+        `<rect class="${style}" x="${center - barWidth / 2}" y="${y(value)}" width="${barWidth}" height="${bottom - y(value)}" rx="${Math.min(4, barWidth / 3)}"><title>${caption} · ${data.format(value)}</title></rect>`;
+      const bars = days.map((day, i) =>
+        `<rect class="rail" x="${x(i) - railWidth / 2}" y="${top}" width="${railWidth}" height="${bottom - top}" rx="7"/>
+         ${bar(data.values[i], x(i) - barOffset, 'current', day)}
+         ${bar(data.previous[i], x(i) + barOffset, 'previous', day + ' · неделей ранее')}`).join('');
+
+      plot.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="${metricNames[activeMetric]} за текущий и прошлый период">
+        ${grids}${bars}${labels}
+      </svg>`;
+    }
+
+    const layoutButtons = [...document.querySelectorAll('.layout-choice')];
+    for (const button of layoutButtons) {
+      button.addEventListener('click', () => {
+        byId('dashboard').dataset.layout = button.dataset.layout;
+        for (const choice of layoutButtons) choice.setAttribute('aria-pressed', String(choice === button));
+      });
+    }
+    const metricButtons = [...document.querySelectorAll('.metric')];
+    for (const button of metricButtons) {
+      button.addEventListener('click', () => {
+        activeMetric = button.dataset.metric;
+        for (const choice of metricButtons) choice.setAttribute('aria-pressed', String(choice === button));
+        drawChart();
+      });
+    }
+
+    document.querySelectorAll('[data-project-filter]').forEach(button=>button.addEventListener('click',()=>{
+      activeProject=button.dataset.projectFilter;
+      document.querySelectorAll('[data-project-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      updateSummary();
+    }));
+    byId('period').addEventListener('change',()=>{
+      const selected=byId('period').value;
+      byId('custom-range').hidden=selected!=='custom';
+      if(selected==='custom') return;
+      period=Number(selected); dayCount=period;
+      days=period===7?[...baseDays]:period===1?['24.11']:['26.10','30.10','03.11','07.11','11.11','15.11','19.11','24.11'];
+      updateSummary();
+    });
+    byId('custom-range').addEventListener('submit',event=>{
+      event.preventDefault();
+      const from=new Date(byId('date-from').value), to=new Date(byId('date-to').value);
+      if(to<from) { byId('date-to').setCustomValidity('Конец периода должен быть не раньше начала'); byId('date-to').reportValidity(); return; }
+      period='custom'; dayCount=Math.round((to-from)/86400000)+1;
+      const points=Math.min(dayCount,8);
+      days=Array.from({length:points},(_,i)=>new Date(+from+Math.round(i*(dayCount-1)/Math.max(1,points-1))*86400000).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',timeZone:'UTC'}));
+      updateSummary();
+    });
+    byId('date-to').addEventListener('input',()=>byId('date-to').setCustomValidity(''));
+    byId('date-from').addEventListener('input',()=>byId('date-to').setCustomValidity(''));
+    new ResizeObserver(drawChart).observe(plot);
+    updateSummary();
+  </script>
+</body>
+</html>

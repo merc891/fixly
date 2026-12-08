@@ -1,0 +1,28 @@
+import type { IconName } from '@/components/fixly-icon'
+
+export const dashboardSectionGroups = [
+  [
+    { id: 'dashboard', label: 'Дашборд', icon: 'grid' },
+    { id: 'offers', label: 'Офферы', icon: 'tag' },
+    { id: 'flows', label: 'Потоки', icon: 'branch' },
+    { id: 'avito', label: 'Авито', icon: 'bag' },
+    { id: 'telephony', label: 'Телефония', icon: 'phone' },
+  ],
+  [
+    { id: 'leads', label: 'Лиды', icon: 'users' },
+    { id: 'statistics', label: 'Статистика', icon: 'stats' },
+  ],
+  [
+    { id: 'finance', label: 'Финансы', icon: 'wallet' },
+    { id: 'referrals', label: 'Рефералы', icon: 'referrals' },
+  ],
+  [{ id: 'tickets', label: 'Тикеты', icon: 'chat' }],
+] as const satisfies readonly (readonly { id: string; label: string; icon: IconName }[])[]
+
+export type DashboardSection = typeof dashboardSectionGroups[number][number]
+export const dashboardSections = dashboardSectionGroups.flatMap((group): readonly DashboardSection[] => group)
+
+export function getDashboardSection(pathname: string) {
+  const path = pathname.replace(/\/$/, '')
+  return dashboardSections.find(({ id }) => path === `/preview/${id}`)
+}

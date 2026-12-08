@@ -1,0 +1,73 @@
+import { useRef, useState, type ReactNode } from 'react'
+
+import { DashboardSetupDialog, DashboardSetupSteps, type SetupAction, type SetupProgress } from '@/features/dashboard/dashboard-setup'
+import { NewsCarousel } from '@/features/dashboard/news-carousel'
+import { AlertDialogExample, DialogExample, SheetExample } from './component-examples'
+import { sitePath } from '@/lib/site-path'
+
+export function ViewportExamples({ desktop, mobile }: { desktop: ReactNode; mobile: ReactNode }) {
+  return (
+    <div className="catalog-viewport-examples">
+      <section className="catalog-viewport-demo">
+        <h2>Десктопный вариант</h2>
+        {desktop}
+      </section>
+      <section className="catalog-viewport-demo">
+        <h2>Мобильный вариант</h2>
+        {mobile}
+      </section>
+    </div>
+  )
+}
+
+export function SetupStepsExample() {
+  const [action, setAction] = useState<SetupAction | null>(null)
+  const [progress, setProgress] = useState<SetupProgress>({})
+  const trigger = useRef<HTMLElement>(null)
+
+  return (
+    <div className="catalog-setup-steps">
+      <DashboardSetupSteps progress={progress} onAction={(next, element) => {
+        trigger.current = element
+        setAction(next)
+      }} />
+      <DashboardSetupDialog
+        action={action}
+        progress={progress}
+        onSave={(value) => setProgress((previous) => ({ ...previous, ...value }))}
+        onClose={() => setAction(null)}
+        finalFocus={trigger}
+      />
+    </div>
+  )
+}
+
+const mobileExamples = {
+  carousel: { label: 'Carousel', height: 380, render: () => <NewsCarousel basePath={sitePath('/preview/dashboard')} /> },
+  'setup-steps': { label: 'Первые шаги', height: 360, render: () => <SetupStepsExample /> },
+  dialog: { label: 'Dialog', height: 340, render: () => <DialogExample defaultOpen /> },
+  'alert-dialog': { label: 'AlertDialog', height: 340, render: () => <AlertDialogExample defaultOpen /> },
+  sheet: { label: 'Sheet', height: 320, render: () => <SheetExample defaultOpen /> },
+} as const
+
+type MobileExample = keyof typeof mobileExamples
+
+export function MobileExampleFrame({ name }: { name: MobileExample }) {
+  const { label, height } = mobileExamples[name]
+  return (
+    <iframe
+      className="catalog-mobile-frame"
+      title={`${label} · мобильный вариант`}
+      src={sitePath(`/design-system/preview?example=${name}`)}
+      width={390}
+      height={height}
+      loading="lazy"
+    />
+  )
+}
+
+export function CatalogMobilePreview() {
+  const name = new URLSearchParams(location.search).get('example') ?? ''
+  const example = Object.hasOwn(mobileExamples, name) ? mobileExamples[name as MobileExample] : undefined
+  return <main>{example?.render()}</main>
+}

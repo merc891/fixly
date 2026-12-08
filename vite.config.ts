@@ -1,0 +1,51 @@
+import { copyFile, cp, mkdir, readdir } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import tailwindcss from '@tailwindcss/vite'
+import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite'
+import { dashboardSections } from './src/features/dashboard/dashboard-sections'
+
+const root = fileURLToPath(new URL('.', import.meta.url))
+const appPages = [
+  'design-system',
+  'design-system/preview',
+  ...dashboardSections.map(({ id }) => `preview/${id}`),
+]
+
+export default defineConfig({
+  base: `${(process.env.FIXLY_BASE_PATH ?? '').replace(/\/+$/, '')}/`,
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: 'publish-static-pages',
+      apply: 'build',
+      async writeBundle({ dir }) {
+        if (!dir) return
+        const index = resolve(dir, 'index.html')
+        const prototypes = (await readdir(root)).filter((file) => /^fixly-[\w-]+\.html$/.test(file))
+
+        await Promise.all([
+          // The HTML prototypes use their original relative asset URLs.
+          cp(resolve(root, 'assets'), resolve(dir, 'assets'), {
+            recursive: true,
+            filter: (source) => !source.endsWith('/.DS_Store'),
+          }),
+          ...prototypes.map((file) => copyFile(resolve(root, file), resolve(dir, file))),
+          // Pages serves directory indexes for direct links and refreshes.
+          ...appPages.map(async (page) => {
+            const folder = resolve(dir, page)
+            await mkdir(folder, { recursive: true })
+            await copyFile(index, resolve(folder, 'index.html'))
+          }),
+        ])
+      },
+    },
+  ],
+  optimizeDeps: { entries: ['index.html'] },
+  server: { host: '127.0.0.1', port: 4173 },
+  resolve: {
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
+})

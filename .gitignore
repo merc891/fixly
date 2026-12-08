@@ -1,0 +1,6 @@
+/node_modules/
+/dist/
+*.tsbuildinfo
+.DS_Store
+/fixly-server.zip
+/fixly-server-flows.zip

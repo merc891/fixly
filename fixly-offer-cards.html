@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Fixly: карточки офферов</title>
+<link rel="stylesheet" href="assets/fixly-dashboard.css">
+</head>
+<body>
+<main class="main">
+  <a href="fixly-dashboard.html">← На главную</a>
+  <section class="home-offers" aria-labelledby="offersTitle">
+    <h2 id="offersTitle">Офферы</h2>
+    <ul class="offers-grid" id="offers" role="list"></ul>
+  </section>
+</main>
+<script src="assets/fixly-offer-cards.js"></script>
+<script>fixlyOfferCards.render(document.getElementById('offers'));</script>
+</body>
+</html>

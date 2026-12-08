@@ -1,0 +1,6 @@
+Tool: built-in image_gen.imagegen
+Transparent background: true
+Edit target: assets/events/notification-empty-bell.png
+Style reference: assets/disinfection-sprayer.png
+
+undefined

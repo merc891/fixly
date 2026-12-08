@@ -1,0 +1,188 @@
+@font-face {
+  font-family: 'Golos Text';
+  src: url('../../assets/fonts/GolosText-Variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+
+  /* Значения Fixly. */
+  --fixly-white: #ffffff;
+  --fixly-ink: #191b3c;
+  --fixly-slate: #354362;
+  --fixly-slate-muted: #545f7a;
+  --fixly-caption: #687694;
+  --fixly-gray: #f3f4f8;
+  --fixly-line: #e6e6e6;
+  --fixly-stroke: #d4d5dc;
+  --fixly-violet: #6246e1;
+  --fixly-lavender: #eae7f9;
+  --fixly-lavender-strong: #b299ff;
+  --fixly-lavender-logo: #9c88fa;
+  --fixly-danger: #ad2e46;
+  --fixly-indigo-deep: #1a1d40;
+  --fixly-indigo-pale: #d2d4ec;
+  --fixly-purple: #7d4de5;
+  --fixly-purple-light: #925cf6;
+  --fixly-purple-pale: #f5eeff;
+  --fixly-black: #000000;
+  --fixly-gray-medium: #b8b8b8;
+  --fixly-coral-red: #df4059;
+  --fixly-slate-light: #8291af;
+  --fixly-peach: #f0a08c;
+  --fixly-teal: #75b9be;
+  --fixly-lime-pale: #d7f4ba;
+  --fixly-green-deep: #345b26;
+  --fixly-lime: #b8ea77;
+  --fixly-salmon: #ffac9a;
+  --fixly-turquoise: #76c3c5;
+  --fixly-slate-pale: #bec5d8;
+
+  --dimension-0: 0px;
+  --dimension-4: 4px;
+  --dimension-8: 8px;
+  --dimension-12: 12px;
+  --dimension-16: 16px;
+  --dimension-24: 24px;
+  --dimension-32: 32px;
+  --dimension-40: 40px;
+  --dimension-48: 48px;
+  --dimension-64: 64px;
+  --dimension-96: 96px;
+  --dimension-120: 120px;
+
+  --space-0: var(--dimension-0);
+  --space-4: var(--dimension-4);
+  --space-8: var(--dimension-8);
+  --space-12: var(--dimension-12);
+  --space-16: var(--dimension-16);
+  --space-24: var(--dimension-24);
+  --space-32: var(--dimension-32);
+  --space-40: var(--dimension-40);
+  --space-48: var(--dimension-48);
+  --space-64: var(--dimension-64);
+  --space-96: var(--dimension-96);
+  --space-120: var(--dimension-120);
+
+  --panel-padding-block-start: var(--space-24);
+  --panel-padding-block-end: var(--space-24);
+  --panel-padding-inline: var(--space-24);
+  --panel-heading-gap: var(--space-16);
+
+  --size-0: var(--dimension-0);
+  --size-4: var(--dimension-4);
+  --size-8: var(--dimension-8);
+  --size-12: var(--dimension-12);
+  --size-16: var(--dimension-16);
+  --size-24: var(--dimension-24);
+  --size-32: var(--dimension-32);
+  --size-36: 36px;
+  --size-40: var(--dimension-40);
+  --size-48: var(--dimension-48);
+  --size-64: var(--dimension-64);
+  --size-96: var(--dimension-96);
+  --size-120: var(--dimension-120);
+
+  --radius-card: var(--dimension-12);
+  --radius-panel: var(--dimension-16);
+  --radius-pill: 9999px;
+  --shadow-popover: 0 2px 6px rgba(20, 22, 43, .06), 0 20px 48px rgba(20, 22, 43, .16);
+
+  --font-ui: 'Golos Text', Arial, sans-serif;
+  --type-percent: 400 10px / 125% var(--font-ui);
+  --type-11: 400 11px / 125% var(--font-ui);
+  --type-12: 400 12px / 120% var(--font-ui);
+  --type-12-long: 400 12px / 140% var(--font-ui);
+  --type-14: 400 14px / 150% var(--font-ui);
+  --type-14-semibold: 600 14px / 120% var(--font-ui);
+  --type-16: 700 16px / 100% var(--font-ui);
+  --type-24: 600 24px / 125% var(--font-ui);
+  --type-32: 600 32px / 110% var(--font-ui);
+  --type-36: 700 36px / 125% var(--font-ui);
+
+  /* Семантические роли темы shadcn/ui. */
+  --background: var(--fixly-white);
+  --foreground: var(--fixly-slate);
+  --heading: var(--fixly-ink);
+  --card: var(--fixly-white);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--card-foreground);
+  --primary: var(--fixly-violet);
+  --link-hover: var(--fixly-purple);
+  --primary-foreground: var(--fixly-white);
+  --secondary: var(--fixly-gray);
+  --secondary-foreground: var(--heading);
+  --muted: var(--fixly-gray);
+  --placeholder-surface: var(--muted);
+  --placeholder-gradient: linear-gradient(90deg, var(--placeholder-surface), var(--card));
+  --placeholder-fade: linear-gradient(black 70%, transparent);
+  --placeholder-list-fade: linear-gradient(black, rgb(0 0 0 / 65%) 45%, transparent);
+  --placeholder-line-compact: 10px;
+  --muted-foreground: var(--fixly-slate-muted);
+  --accent: var(--fixly-lavender);
+  --accent-foreground: var(--heading);
+  --destructive: var(--fixly-danger);
+  --border: var(--fixly-line);
+  --input: var(--fixly-stroke);
+  --ring: var(--primary);
+  --card-hover-outline: color-mix(in srgb, var(--primary) 36%, transparent);
+  --progress: var(--fixly-lavender-strong);
+  --text-caption: var(--fixly-caption);
+  --balance-surface: var(--fixly-indigo-deep);
+  --balance-caption: var(--fixly-indigo-pale);
+  --news-surface: var(--fixly-purple);
+  --news-shape: var(--fixly-purple-light);
+  --news-caption: var(--fixly-purple-pale);
+  --on-light-control: var(--fixly-black);
+  --unread-indicator: var(--fixly-lavender);
+  --icon-attention: var(--fixly-coral-red);
+  --icon-subtle: var(--fixly-slate-light);
+  --icon-navigation-color: var(--text-caption);
+  --icon-navigation-active: var(--balance-surface);
+
+  /* Размеры общих элементов и оболочки. */
+  --control-small: var(--size-32);
+  --control-default: var(--size-40);
+  --icon-inline: var(--size-16);
+  --icon-large: 20px;
+  --icon-stroke-width: 1.5px;
+  --icon-stroke-width-inline: 1px;
+  --notification-count-size: 20px;
+  --event-dot-size: 6px;
+  --sidebar-logo-inset: 26px;
+  --dashboard-width: 1400px;
+  --dashboard-mobile-width: 640px;
+  --dashboard-sidebar-width: 268px;
+  --dashboard-sidebar-collapsed: 76px;
+}
+
+@theme inline {
+  --font-sans: var(--font-ui);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-heading: var(--heading);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-lg: var(--radius-card);
+  --radius-xl: var(--radius-panel);
+  --radius-3xl: var(--dimension-32);
+  --radius-4xl: var(--radius-pill);
+}

@@ -1,0 +1,1 @@
+Built-in image_gen edit. Remove only the two cartoon eyes and smiling mouth from bedbug-contrast.png; replace with a smooth lavender head surface. Preserve antennae, legs, segmented body, colors, pose, orientation, silhouette and transparent background. Placement adjusted separately in CSS.

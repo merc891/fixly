@@ -1,0 +1,34 @@
+/* Events extend the existing dashboard shell and card system. */
+html.events-page{scrollbar-gutter:stable}
+.events-main{padding-top:32px}
+.events-page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 auto 24px;max-width:720px}
+.events-page-title{display:flex;align-items:center;gap:14px;min-width:0}
+.events-page-title h1{font:600 32px/1.15 var(--f-d);letter-spacing:-.025em}
+.events-unread{font:400 12px/1.45 var(--f-b);color:var(--muted);white-space:nowrap}
+.events-mark-all{flex:none;border:0;background:transparent;padding:8px 0;font:400 12.5px/1.4 var(--f-b);color:#000;white-space:nowrap}
+.events-layout{display:flex;flex-direction:column;gap:12px;max-width:720px;margin-inline:auto;padding:16px;background:var(--plate);border-radius:16px}
+.events-feed{width:100%;overflow-anchor:none;padding:0;background:transparent;min-width:0}
+.events-date{padding:12px 0 10px;font:500 11px/1.4 var(--f-b);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.events-date:first-child{padding-top:6px}
+.events-date:not(:first-child){padding-top:24px}
+.events-feed .event-card+.event-card{margin-top:8px}
+.events-filters{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:100%;min-width:0}
+.events-filter-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-width:0}
+.events-filters .events-types{flex:0 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.events-types::-webkit-scrollbar{display:none}
+.events-types .events-type{flex:none}
+.events-unread-filter{display:inline-flex;flex:0 1 auto;align-items:center;gap:8px;padding:0 4px;white-space:nowrap;font-size:12px;color:var(--muted);cursor:pointer}
+.events-unread-filter input{width:15px;height:15px;margin:0;accent-color:var(--brand);cursor:pointer}
+.events-empty{padding:48px 20px;text-align:center}
+.events-empty h2{font:600 16px/1.4 var(--f-d);margin-bottom:8px}
+.events-empty p{font-size:13px;color:var(--muted);margin-bottom:16px}
+.events-empty button{border:0;background:var(--card);padding:10px 16px;font-size:13px}
+@media(max-width:760px){
+ .events-main{padding-top:24px}
+ .events-layout{padding:12px}
+ .events-page-head{margin-bottom:20px;align-items:flex-start;gap:12px}
+ .events-page-head .events-unread-filter{max-width:55%;white-space:normal;line-height:1.45;align-items:flex-start;padding-top:4px}
+ .events-unread-filter input{flex:none;margin-top:1px}
+ .events-page-title{align-items:flex-start;flex-direction:column;gap:6px}
+}
+

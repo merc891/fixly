@@ -1,0 +1,879 @@
+import { createContext, useContext, useLayoutEffect, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
+
+import { sitePath } from '@/lib/site-path'
+import { FixlyBrand } from '@/components/fixly-brand'
+import { BellIcon, HeaderWalletIcon, Chevron, FixlyIcon, type IconName, type IconSize } from '@/components/fixly-icon'
+import { ArrowButton } from '@/components/ui/arrow-button'
+import { Badge } from '@/components/ui/badge'
+import { PercentBadge } from '@/components/ui/percent-badge'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel'
+import { CarouselPagination } from '@/components/ui/carousel-pagination'
+import { IconButton, IconButtonSurface } from '@/components/ui/icon-button'
+import { NotificationCount } from '@/components/ui/notification-count'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { NativeSelect } from '@/components/ui/native-select'
+import { NavigationItem } from '@/components/ui/navigation-item'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { EventsPanel, EventsBellLink, useDashboardEvents } from '@/features/dashboard/events-panel'
+import { FinanceTotalCard, balances } from '@/features/dashboard/finance-panel'
+import { OfferTableExample } from '@/features/offers/offer-summary'
+import { NewsCarousel } from '@/features/dashboard/news-carousel'
+import { DashboardSetupDialog, SetupStepCard, setupSteps, type SetupProgress } from '@/features/dashboard/dashboard-setup'
+import { AlertDialogExample, AlertExamples, AvatarExample, CollapsibleExample, DialogExample, DropdownMenuExample, EmptyExample, FormExamples, InputExample, LabelExample, NativeSelectExample, PopoverExample, ProgressExample, SeparatorExample, SheetExample, SkeletonExample, TabsExample, TextareaExample, ToggleExample, ToggleGroupExample } from '@/features/design-system/component-examples'
+import { MobileExampleFrame, SetupStepsExample, ViewportExamples } from '@/features/design-system/viewport-examples'
+import { TypographySpecimens } from '@/features/design-system/typography'
+import tokenSource from '@/styles/tokens.css?raw'
+
+const tokenDeclarations = new Map(Array.from(
+  tokenSource.matchAll(/^  --([\w-]+): ([^;]+);$/gm),
+  ([, name, value]) => [name, value],
+))
+
+const colorPrimitives = [...tokenDeclarations.keys()].filter((name) => name.startsWith('fixly-'))
+const colorFamilies = [
+  { title: 'Нейтральные', shades: ['white', 'gray', 'line', 'stroke', 'gray-medium', 'black'] },
+  { title: 'Сине-серые и индиго', shades: ['indigo-pale', 'slate-pale', 'slate-light', 'caption', 'slate-muted', 'slate', 'indigo-deep', 'ink'] },
+  { title: 'Фиолетовые', shades: ['purple-pale', 'lavender', 'lavender-strong', 'lavender-logo', 'purple-light', 'purple', 'violet'] },
+  { title: 'Персиковые и красные', shades: ['salmon', 'peach', 'coral-red', 'danger'] },
+  { title: 'Зелёные', shades: ['lime-pale', 'lime', 'green-deep'] },
+  { title: 'Бирюзовые', shades: ['turquoise', 'teal'] },
+].map(({ title, shades }) => ({ title, names: shades.map(shade => `fixly-${shade}`) }))
+const ungroupedColors = colorPrimitives.filter(name => !colorFamilies.some(family => family.names.includes(name)))
+
+function colorPrimitive(name: string): string {
+  const reference = tokenDeclarations.get(name)?.match(/^var\(--([\w-]+)\)$/)
+  return reference ? colorPrimitive(reference[1]) : name
+}
+
+type SwatchColor = { name: string; hex?: string }
+
+function ColorSwatch({ name, hex, foreground }: SwatchColor & { foreground?: SwatchColor }) {
+  const [red, green, blue] = (hex?.match(/[\da-f]{2}/gi) ?? []).map((channel) => {
+    const srgb = parseInt(channel, 16) / 255
+    return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = red * 0.2126 + green * 0.7152 + blue * 0.0722
+  return (
+    <span
+      className="catalog-swatch"
+      data-white-swatch={colorPrimitive(name) === 'fixly-white' || undefined}
+      style={{ backgroundColor: `var(--${name})`, color: luminance < 0.179 ? 'var(--fixly-white)' : 'var(--fixly-black)' }}
+    >
+      {foreground && <span className="catalog-swatch-example" aria-hidden="true" style={{ color: `var(--${foreground.name})` }}>Аа</span>}
+      <span className="catalog-swatch-values">
+        <span>{foreground && <span className="sr-only">Фон </span>}{hex?.toUpperCase()}</span>
+        {foreground && <span><span className="sr-only">Текст </span>{foreground.hex?.toUpperCase()}</span>}
+      </span>
+    </span>
+  )
+}
+
+function ColorCard({ name, hex, label, foreground }: SwatchColor & { label?: string; foreground?: SwatchColor }) {
+  return (
+    <li className="catalog-color-card">
+      <ColorSwatch name={name} hex={hex} foreground={foreground} />
+      <span>
+        <code title={label ? `--${colorPrimitive(name)}` : undefined}>--{name}</code>
+        {foreground && <code title={`--${colorPrimitive(foreground.name)}`}>--{foreground.name}</code>}
+      </span>
+      {label && <span>{label}</span>}
+    </li>
+  )
+}
+
+const colorPairs = [
+  ['primary', 'primary-foreground', 'Основное действие'],
+  ['background', 'foreground', 'Страница и текст'],
+  ['secondary', 'secondary-foreground', 'Подложка и вторичное действие'],
+  ['card', 'card-foreground', 'Карточка'],
+  ['accent', 'accent-foreground', 'Фиолетовый акцент'],
+  ['muted', 'muted-foreground', 'Приглушённая подложка и второстепенный текст'],
+  ['news-surface', 'primary-foreground', 'Баннер новости'],
+  ['balance-surface', 'balance-caption', 'Баланс и подпись'],
+  ['popover', 'popover-foreground', 'Диалог и меню'],
+] as const
+
+const standaloneColorRoles = [
+  ['heading', 'Заголовки'],
+  ['text-caption', 'Подписи'],
+  ['border', 'Границы и разделители'],
+  ['input', 'Граница поля'],
+  ['ring', 'Контур фокуса'],
+  ['destructive', 'Ошибка и опасное действие'],
+  ['link-hover', 'Ссылка при наведении'],
+  ['progress', 'Заполнение индикатора прогресса'],
+  ['icon-navigation-color', 'Иконки меню'],
+  ['icon-navigation-active', 'Иконка выбранного пункта'],
+  ['icon-attention', 'Счётчик уведомлений'],
+  ['icon-subtle', 'Приглушённая иконка'],
+  ['unread-indicator', 'Точка непрочитанного события'],
+  ['on-light-control', 'Иконки и текст на светлой кнопке'],
+  ['news-shape', 'Фигура на баннере'],
+  ['news-caption', 'Подпись на баннере'],
+] as const
+
+const dimensionSteps = [0, 4, 8, 12, 16, 24, 32, 40, 48, 64, 96, 120]
+const spaces = dimensionSteps.map((step) => `space-${step}`)
+const elementSizes = [...dimensionSteps, 36].sort((a, b) => a - b).map((step) => `size-${step}`)
+const radii = [
+  ['radius-card', 'Карточка'],
+  ['radius-panel', 'Секция'],
+  ['radius-pill', 'Кнопка-капсула'],
+] as const
+
+const buttonStyles = ['default', 'secondary', 'white', 'dark', 'ghost', 'link'] as const
+const buttonStates = [
+  ['default', 'Обычное'],
+  ['hover', 'Наведение'],
+  ['disabled', 'Недоступна'],
+] as const
+
+const icons = [
+  ['help', 'Подсказка', 'inline'], ['check', 'Подтверждение', 'inline'], ['pin', 'Города', 'inline'],
+  ['zap', 'Быстрое действие', 'inline'], ['wallet', 'Баланс', 'inline'],
+  ['user', 'Профиль', 'inline'], ['bank', 'Реквизиты для выплат', 'inline'], ['key', 'Постбэки и API-ключ', 'inline'], ['logout', 'Выйти', 'inline'],
+  ['grid', 'Главная', 'large'], ['tag', 'Офферы', 'large'], ['branch', 'Потоки', 'large'],
+  ['bag', 'Авито', 'large'], ['phone', 'Телефония', 'large'], ['users', 'Лиды', 'large'],
+  ['stats', 'Статистика', 'large'], ['wallet', 'Финансы', 'large'],
+  ['referrals', 'Рефералы', 'large'], ['chat', 'Тикеты', 'large'],
+] as const satisfies readonly [IconName, string, IconSize][]
+
+const iconGroups = [
+  ['inline', 'Иконки без подложки и рядом с текстом'],
+  ['large', 'Иконки в меню и на круглых кнопках с подложкой'],
+] as const
+
+const dashboardLayouts = [
+  {
+    title: 'Меню на весь экран',
+    menu: 'mobile',
+    layout: 'stack',
+    description: 'До 1280 px новости, события и финансы идут друг под другом.',
+  },
+  {
+    title: 'Раскрытое меню',
+    menu: 'expanded',
+    layout: 'split',
+    description: 'От 1280 px, пока ширина контента меньше 1020 px. Новости занимают верхний ряд, события и финансы стоят рядом под ними.',
+  },
+  {
+    title: 'Свёрнутое меню',
+    menu: 'collapsed',
+    layout: 'row',
+    description: 'Уже на 1280 px новости, события и финансы стоят в одном ряду.',
+  },
+  {
+    title: 'Раскрытое меню на широком экране',
+    menu: 'expanded',
+    layout: 'row',
+    description: 'При ширине контента от 1020 px все три блока стоят в одном ряду и с раскрытым меню.',
+  },
+] as const
+
+const tokenNames = [
+  ...colorPrimitives, ...colorPairs.flatMap(([surface, ink]) => [surface, ink]), ...standaloneColorRoles.map(([name]) => name),
+  ...radii.map(([key]) => key), ...icons.map(([, , size]) => `icon-${size}`), 'icon-stroke-width', 'icon-stroke-width-inline', 'shadow-popover',
+]
+
+const sections = [
+  ['Токены', [['colors', 'Палитра'], ['type', 'Типографика'], ['icons', 'Иконки'], ['spacing', 'Отступы'], ['dimensions', 'Размеры и скругления'], ['shadows', 'Тени'], ['breakpoints', 'Брейкпоинты']]],
+  ['Компоненты', [
+    ['alert', 'Alert'],
+    ['alert-dialog', 'AlertDialog'],
+    ['feedback', 'Avatar'],
+    ['badges', 'Badge'],
+    ['buttons', 'Button'],
+    ['carousel', 'Carousel'],
+    ['carousel-pagination', 'CarouselPagination'],
+    ['collapsible', 'Collapsible'],
+    ['overlays', 'Dialog'],
+    ['dropdown-menu', 'DropdownMenu'],
+    ['empty', 'Empty'],
+    ['fields', 'Field'],
+    ['finance-total-card', 'FinanceTotalCard'],
+    ['input', 'Input'],
+    ['label', 'Label'],
+    ['native-select', 'NativeSelect'],
+    ['navigation-item', 'NavigationItem'],
+    ['notification-count', 'NotificationCount'],
+    ['percent-badge', 'PercentBadge'],
+    ['popover', 'Popover'],
+    ['progress', 'Progress'],
+    ['scroll-area', 'ScrollArea'],
+    ['separator', 'Separator'],
+    ['setup-step-card', 'SetupStepCard'],
+    ['sheet', 'Sheet'],
+    ['skeleton', 'Skeleton'],
+    ['table', 'Table'],
+    ['tabs', 'Tabs'],
+    ['textarea', 'Textarea'],
+    ['toggle', 'Toggle'],
+    ['selectors', 'ToggleGroup'],
+    ['tooltip', 'Tooltip'],
+  ]],
+] as const
+
+const CatalogPage = createContext('colors')
+
+const subsectionPages: Record<string, string> = {
+  'color-primitives': 'colors', 'semantic-colors': 'colors', 'color-pair-roles': 'colors', 'single-color-roles': 'colors',
+  'arrow-button': 'buttons', 'arrow-button-title': 'buttons', 'icon-button': 'buttons',
+  'icons-inline': 'icons', 'icons-large': 'icons', 'element-sizes': 'dimensions',
+  'spacing-guide-title': 'spacing', 'spacing-events-example': 'spacing', 'spacing-finance-title': 'spacing',
+  'spacing-offers-title': 'spacing', 'empty-state-rules': 'skeleton',
+}
+
+function catalogPage(hash: string) {
+  const id = hash.slice(1).replace(/-title$/, '')
+  const page = subsectionPages[hash.slice(1)] ?? id
+  return sections.some(([, links]) => links.some(([key]) => key === page)) ? page : 'colors'
+}
+
+function CatalogSection({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  const current = useContext(CatalogPage)
+  if (current !== id) return null
+  return (
+    <>
+      <header className="catalog-header">
+        <div>
+          <p>Дизайн-система · {sections[0][1].some(([key]) => key === id) ? 'Токены' : 'Компоненты'}</p>
+          <h1 id={`${id}-title`}>{title}</h1>
+        </div>
+        <a className={buttonVariants({ variant: 'secondary' })} href={sitePath('/preview/dashboard')}>Открыть главную <Chevron /></a>
+      </header>
+      <section className="catalog-section" id={id} aria-labelledby={`${id}-title`}>{children}</section>
+    </>
+  )
+}
+
+function DimensionList({ tokens, label }: { tokens: string[]; label: string }) {
+  return (
+    <ul className="catalog-dimension-list" aria-label={label} role="list">
+      {tokens.map(key => <li key={key}><code>--{key}</code><i aria-hidden="true" style={{ width: `var(--${key})` }} /></li>)}
+    </ul>
+  )
+}
+
+function DemoButton({ children, ...props }: ComponentProps<typeof Button>) {
+  return (
+    <Dialog>
+      <DialogTrigger render={<Button {...props} />}>{children}</DialogTrigger>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>Уничтожение клопов</DialogTitle>
+          <DialogDescription>1800 ₽ за подтверждённый лид</DialogDescription>
+        </DialogHeader>
+        <DialogFooter><DialogClose render={<Button variant="secondary" />}>Закрыть</DialogClose></DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ArrowDisclosureExample() {
+  const [open, setOpen] = useState(true)
+
+  return (
+    <Collapsible className="catalog-example" open={open} onOpenChange={setOpen}>
+      <div className="catalog-inline">
+        <strong>Первые шаги</strong>
+        <CollapsibleTrigger render={<ArrowButton direction={open ? 'up' : 'down'} aria-label={open ? 'Свернуть первые шаги' : 'Развернуть первые шаги'} />} />
+      </div>
+      <CollapsibleContent>Укажите реквизиты для выплат.</CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+function SetupStepCardExample() {
+  const [open, setOpen] = useState(false)
+  const [progress, setProgress] = useState<SetupProgress>({})
+  const trigger = useRef<HTMLElement>(null)
+
+  function openPayout(element: HTMLElement) {
+    trigger.current = element
+    setOpen(true)
+  }
+
+  return (
+    <>
+      <h2>Состояния</h2>
+      <dl className="catalog-control-states">
+        <div>
+          <dt>По умолчанию</dt>
+          <dd inert><SetupStepCard step={setupSteps[1]} number={2} complete={false} onActivate={openPayout} /></dd>
+        </div>
+        <div>
+          <dt>Наведение</dt>
+          <dd inert data-preview="hover"><SetupStepCard step={setupSteps[1]} number={2} complete={false} onActivate={openPayout} /></dd>
+        </div>
+        <div>
+          <dt>Выполнен</dt>
+          <dd inert><SetupStepCard step={setupSteps[0]} number={1} complete /></dd>
+        </div>
+      </dl>
+      <h2>Интерактивный пример</h2>
+      <div className="catalog-setup-cards">
+        <SetupStepCard step={setupSteps[0]} number={1} complete />
+        <SetupStepCard step={setupSteps[1]} number={2} complete={Boolean(progress.payoutTail)} onActivate={openPayout} />
+      </div>
+      <DashboardSetupDialog action={open ? 'payout' : null} progress={progress} onSave={setProgress} onClose={() => setOpen(false)} finalFocus={trigger} />
+    </>
+  )
+}
+
+function EventsBellLinkExamples() {
+  const inbox = useDashboardEvents()
+  return <><EventsBellLink controller={inbox} moderation /><EventsBellLink controller={inbox} /></>
+}
+
+function CarouselPaginationExample() {
+  const [active, setActive] = useState(0)
+
+  return <CarouselPagination label="Переключение слайдов" labels={['Слайд 1', 'Слайд 2', 'Слайд 3']} active={active} onSelect={setActive} />
+}
+
+function CatalogNavigation({ current }: { current: string }) {
+  const nav = useRef<HTMLElement>(null)
+
+  useLayoutEffect(() => {
+    const link = nav.current?.querySelector('[aria-current="page"]')
+    const viewport = nav.current?.closest('[data-slot="scroll-area-viewport"]')
+    if (!link || !viewport || !viewport.clientHeight) return
+    const item = link.getBoundingClientRect()
+    const bounds = viewport.getBoundingClientRect()
+    if (item.top < bounds.top) viewport.scrollTop += item.top - bounds.top
+    if (item.bottom > bounds.bottom) viewport.scrollTop += item.bottom - bounds.bottom
+  }, [current])
+
+  return (
+    <nav ref={nav} className="catalog-navigation" aria-label="Разделы дизайн-системы">
+      {sections.map(([title, links]) => (
+        <div className="catalog-nav-group" key={title}>
+          <p>{title}</p>
+          <ul>
+            {links.map(([id, label]) => (
+              <li key={id}>
+                <NavigationItem href={`#${id}`} label={label} aria-current={current === id ? 'page' : undefined} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}
+
+export function DesignSystem() {
+  const [hash, setHash] = useState(() => location.hash)
+  const current = catalogPage(hash)
+  useEffect(() => {
+    const update = () => {
+      if (location.hash !== '#main') setHash(location.hash)
+    }
+    window.addEventListener('hashchange', update)
+    return () => window.removeEventListener('hashchange', update)
+  }, [])
+
+  useLayoutEffect(() => {
+    const target = document.getElementById(hash.slice(1))
+    if (target && target.closest('.catalog-section') && target.id !== current) target.scrollIntoView()
+    else window.scrollTo(0, 0)
+    document.title = `${document.querySelector('.catalog-header h1')?.textContent} · Дизайн-система Fixly`
+  }, [hash, current])
+
+  const [values, setValues] = useState<Record<string, string>>({})
+
+  useEffect(() => {
+    const computed = getComputedStyle(document.documentElement)
+    setValues(Object.fromEntries(tokenNames.map((name) => [name, computed.getPropertyValue(`--${name}`).trim()])))
+  }, [])
+
+  return (
+    <CatalogPage.Provider value={current}>
+    <div className="catalog-shell">
+      <aside className="catalog-sidebar">
+        <a href={sitePath('/design-system')} className="catalog-brand" aria-label="Fixly, дизайн-система"><FixlyBrand /></a>
+        <ScrollArea className="catalog-nav-scroll"><CatalogNavigation current={current} /></ScrollArea>
+        <NativeSelect className="catalog-mobile-menu" aria-label="Раздел дизайн-системы" value={current} onChange={event => { location.hash = event.target.value }}>
+          {sections.map(([group, entries]) => <optgroup key={group} label={group}>
+            {entries.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </optgroup>)}
+        </NativeSelect>
+      </aside>
+      <main className="catalog-main" id="main" tabIndex={-1}>
+        <CatalogSection id="colors" title="Палитра">
+          <div className="catalog-color-group">
+            <h2 id="color-primitives">Примитивы</h2>
+            {[...colorFamilies, { title: 'Другие оттенки', names: ungroupedColors }].filter(({ names }) => names.length > 0).map(({ title, names }) => (
+              <div className="catalog-color-family" key={title}>
+                <h3>{title}</h3>
+                <ul className="catalog-palette-grid" role="list">
+                  {names.map((name) => (
+                    <ColorCard key={name} name={name} hex={values[name]} />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+          <div className="catalog-color-group">
+            <h2 id="semantic-colors">Семантические роли</h2>
+            <h3 id="color-pair-roles">Фон и текст</h3>
+            <ul className="catalog-palette-grid catalog-color-pairs" aria-labelledby="color-pair-roles" role="list">
+              {colorPairs.map(([surface, ink, label]) => (
+                <ColorCard key={surface} name={surface} hex={values[surface]} foreground={{ name: ink, hex: values[ink] }} label={label} />
+              ))}
+            </ul>
+            <h3 id="single-color-roles">Отдельные цветовые роли</h3>
+            <ul className="catalog-palette-grid" aria-labelledby="single-color-roles" role="list">
+              {standaloneColorRoles.map(([name, label]) => (
+                <ColorCard key={name} name={name} hex={values[name]} label={label} />
+              ))}
+            </ul>
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="type" title="Типографика">
+          <TypographySpecimens />
+        </CatalogSection>
+
+        <CatalogSection id="dimensions" title="Размеры и скругления">
+          <div className="catalog-dimensions">
+            <div>
+              <h2 id="element-sizes">Размеры элементов</h2>
+              <DimensionList tokens={elementSizes} label="Размеры элементов" />
+            </div>
+            <div>
+              <h2>Скругления</h2>
+              <div className="catalog-radii">
+                {radii.map(([key, label]) => (
+                  <div key={key}>
+                    <i aria-hidden="true" style={{ borderRadius: `var(--${key})` }} />
+                    <div>
+                      <strong>{label}</strong>
+                      <code>--{key}</code>
+                      <span>{key === 'radius-pill' ? 'Полное' : values[key]?.replace('px', ' px')}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="spacing" title="Отступы">
+          <div className="catalog-dimensions"><DimensionList tokens={spaces} label="Шкала отступов" /></div>
+          <section className="catalog-spacing-guide" aria-labelledby="spacing-guide-title">
+            <div className="catalog-spacing-rules">
+              <h2 id="spacing-guide-title">Как применять отступы</h2>
+              <ul role="list">
+                <li><strong>40 px</strong> по вертикали между основными блоками страницы.</li>
+                <li><strong>16 px</strong> по горизонтали между соседними секциями.</li>
+                <li><strong>24 px</strong> со всех сторон внутри секции.</li>
+                <li><strong>16 px</strong> между заголовком секции и её содержимым.</li>
+                <li>От секции к деталям шаг уменьшается в порядке 40, 24, 16, 12, 8 px.</li>
+              </ul>
+            </div>
+            <figure className="catalog-spacing-demo">
+              <figcaption>Пример на карточках дашборда</figcaption>
+              <div className="catalog-spacing-demo-row">
+                <EventsPanel id="spacing-events-example" />
+                <section className="dashboard-panel catalog-spacing-panel" aria-labelledby="spacing-finance-title">
+                  <h3 id="spacing-finance-title">Финансы</h3>
+                  <div className="dashboard-finance-totals">
+                    <FinanceTotalCard amount={balances.ok.tomorrow} label="Завтра станет доступно" />
+                    <FinanceTotalCard amount={balances.ok.held} label="В холде до подтверждения" />
+                  </div>
+                </section>
+              </div>
+              <section className="dashboard-panel catalog-spacing-panel" aria-labelledby="spacing-offers-title">
+                <h3 id="spacing-offers-title">Офферы</h3>
+                <OfferTableExample />
+              </section>
+            </figure>
+          </section>
+        </CatalogSection>
+
+        <CatalogSection id="breakpoints" title="Брейкпоинты">
+          <h2>Ширина окна дашборда</h2>
+          <div className="catalog-breakpoints">
+            {dashboardLayouts.map(({ title, menu, layout, description }) => (
+              <article key={title}>
+                <div className="catalog-layout-diagram" data-menu={menu} data-layout={layout} aria-hidden="true">
+                  <span className="catalog-layout-news" />
+                  <span className="catalog-layout-events" />
+                  <span className="catalog-layout-finance" />
+                </div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </article>
+            ))}
+          </div>
+          <h2>Ширина контейнера</h2>
+          <dl className="catalog-container-rules">
+            <div><dt>Офферы · от 800 px</dt><dd>Карточки с горизонтальной прокруткой переходят в строки таблицы.</dd></div>
+            <div>
+              <dt>Верхний ряд дашборда · от 1020 px внутри контейнера</dt>
+              <dd>Баннер «Новости и предложения» занимает две из четырёх колонок, события и финансы — по одной. При раскрытом меню это соответствует окну от 1352 px, плюс ширина полосы прокрутки, если она занимает место.</dd>
+            </div>
+          </dl>
+        </CatalogSection>
+
+        <CatalogSection id="shadows" title="Тени">
+          <div className="catalog-shadow">
+            <div className="catalog-shadow-sample" aria-hidden="true" />
+            <div><strong>Всплывающая панель</strong><code>--shadow-popover</code><span>{values['shadow-popover']}</span></div>
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="icons" title="Иконки">
+          <p className="catalog-font-name catalog-icon-rules"><a href="https://github.com/untitleduico/icons">Untitled UI Icons на GitHub</a></p>
+          {iconGroups.map(([size, description]) => (
+            <div className="catalog-icon-group" key={size}>
+              <h2 id={`icons-${size}`}>{values[`icon-${size}`]?.replace('px', ' px')}</h2>
+              <p>{description} · штрих {values[size === 'inline' ? 'icon-stroke-width-inline' : 'icon-stroke-width']?.replace('.', ',').replace('px', ' px')}</p>
+              <ul className="catalog-icons" aria-labelledby={`icons-${size}`} role="list">
+                {icons.filter(([, , iconSize]) => iconSize === size).map(([name, label]) => (
+                  <li key={name}>
+                    <FixlyIcon name={name} size={size} />
+                    <strong>{label}</strong>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </CatalogSection>
+
+        <CatalogSection id="alert" title="Alert">
+          <AlertExamples />
+        </CatalogSection>
+
+        <CatalogSection id="alert-dialog" title="AlertDialog">
+          <ViewportExamples desktop={<AlertDialogExample />} mobile={<MobileExampleFrame name="alert-dialog" />} />
+        </CatalogSection>
+
+        <CatalogSection id="feedback" title="Avatar">
+          <AvatarExample />
+        </CatalogSection>
+
+        <CatalogSection id="badges" title="Badge">
+          <div className="catalog-badges">
+            <div className="catalog-sample"><Badge>Активный</Badge><code>default</code></div>
+            <div className="catalog-sample"><Badge variant="secondary">На модерации</Badge><code>secondary</code></div>
+            <div className="catalog-sample"><Badge variant="outline">3 потока</Badge><code>outline</code></div>
+            <div className="catalog-sample"><Badge variant="destructive">Отклонено</Badge><code>destructive</code></div>
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="buttons" title="Button">
+          <div className="catalog-component-board catalog-button-board">
+            <div className="catalog-component-row catalog-button-state-section">
+              <h2>Состояния</h2>
+              <div className="catalog-button-matrix">
+                <table aria-label="Состояния кнопок">
+                  <thead>
+                    <tr><th scope="col">Вариант</th>{buttonStates.map(([state, label]) => <th key={state} scope="col">{state === 'disabled' ? 'Недоступно' : label}</th>)}</tr>
+                  </thead>
+                  <tbody>
+                    {buttonStyles.map((variant) => (
+                      <tr key={variant}>
+                        <th scope="row"><code>{variant}</code></th>
+                        {buttonStates.map(([state, label]) => (
+                          <td key={state}>
+                            <span className="catalog-button-state-label" aria-hidden="true">{state === 'disabled' ? 'Недоступно' : label}</span>
+                            <div inert className="catalog-button-preview catalog-button-state-pair" data-variant={variant}>
+                              {(['default', 'sm'] as const).map((size) => (
+                                <Button key={size} size={size} variant={variant} data-preview={state} disabled={state === 'disabled'}>
+                                  {variant === 'white' ? 'Добавить' : 'Открыть'}
+                                </Button>
+                              ))}
+                            </div>
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="catalog-button-anatomy">
+                <h3>Отступы</h3>
+                <div className="catalog-button-specimens">
+                  {[
+                    { height: 40, padding: 16 },
+                    { height: 32, padding: 12 },
+                  ].map(({ height, padding }) => (
+                    <figure className="catalog-sample" key={height}>
+                      <figcaption>{height} px</figcaption>
+                      <div className="catalog-button-padding" data-size={height} role="img" aria-label={`Горизонтальные отступы по ${padding} пикселей`}>
+                        <span>{padding} px</span><span>Текст</span><span>{padding} px</span>
+                      </div>
+                    </figure>
+                  ))}
+                </div>
+                <p>Промежуток между иконкой и текстом — 8 px.</p>
+              </div>
+            </div>
+            <div className="catalog-component-row">
+              <h2>Размеры</h2>
+              <div className="catalog-button-specimens">
+                <div className="catalog-sample"><div className="catalog-button-preview"><DemoButton size="sm">Подробнее</DemoButton></div><span>32 px · Type 12</span></div>
+                <div className="catalog-sample"><div className="catalog-button-preview"><DemoButton>Подробнее</DemoButton></div><span>40 px · Type 14 Semibold</span></div>
+                <div className="catalog-sample"><div className="catalog-button-preview"><DemoButton size="icon" aria-label="Подробнее"><FixlyIcon name="help" data-icon="inline-start" /></DemoButton></div><span>Иконка · 40 px</span></div>
+              </div>
+            </div>
+            <div className="catalog-component-row">
+              <h2>Интерактивные варианты</h2>
+              <div className="catalog-button-specimens">
+                {buttonStyles.map((variant) => (
+                  <div className="catalog-sample" key={variant}>
+                    <div className="catalog-button-preview" data-variant={variant}>
+                      <DemoButton variant={variant}>{variant === 'white' ? 'Добавить' : 'Открыть'}</DemoButton>
+                    </div>
+                    <code>{variant}</code>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+          <section className="catalog-button-subsection" id="arrow-button" aria-labelledby="arrow-button-title">
+            <h2 id="arrow-button-title">ArrowButton</h2>
+            <div className="catalog-component-board">
+              <div className="catalog-component-row catalog-button-state-section">
+                <h3>Состояния</h3>
+                <dl className="catalog-control-states">
+                  {[
+                    { state: 'default', label: 'Белая · обычное состояние' },
+                    { state: 'hover', label: 'Серая · наведение в карусели' },
+                    { state: 'hover', label: 'Светло-фиолетовая · наведение в «Первых шагах»', context: 'setup' },
+                    { state: 'disabled', label: 'Недоступна' },
+                  ].map(({ state, label, context }) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd className="catalog-arrow-preview" data-context={context} inert>
+                        <ArrowButton direction="left" aria-label="Предыдущий слайд" data-preview={state} disabled={state === 'disabled'} />
+                        <ArrowButton direction="right" aria-label="Следующий слайд" data-preview={state} disabled={state === 'disabled'} />
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div className="catalog-component-row catalog-button-state-section">
+                <h3>Интерактивные примеры</h3>
+                <div className="catalog-example-grid">
+                  <Carousel className="catalog-example" aria-label="Пример переключения слайдов">
+                    <CarouselContent>
+                      <CarouselItem>Новости</CarouselItem>
+                      <CarouselItem>Предложения</CarouselItem>
+                    </CarouselContent>
+                    <div className="catalog-arrow-preview">
+                      <CarouselPrevious className="static m-0" />
+                      <CarouselNext className="static m-0" />
+                    </div>
+                  </Carousel>
+                  <ArrowDisclosureExample />
+                </div>
+              </div>
+            </div>
+            <p>Кнопка 32 × 32 px, иконка 16 × 16 px.</p>
+          </section>
+          <div className="catalog-button-subsection" id="icon-button">
+            <h2>IconButton</h2>
+            <div className="catalog-component-board">
+              <div className="catalog-component-row catalog-button-state-section">
+                <h2>Состояния</h2>
+                <dl className="catalog-control-states">
+                  {buttonStates.map(([state, label]) => (
+                    <div key={state}>
+                      <dt>{label}</dt>
+                      <dd inert><IconButton data-preview={state} disabled={state === 'disabled'} aria-label="Уведомления"><BellIcon /></IconButton></dd>
+                    </div>
+                  ))}
+                  <div>
+                    <dt>С уведомлениями</dt>
+                    <dd inert><IconButton aria-label="Уведомления, новых 9"><BellIcon /><NotificationCount count={9} /></IconButton></dd>
+                  </div>
+                </dl>
+              </div>
+              <div className="catalog-component-row catalog-button-state-section">
+                <h2>Интерактивный пример</h2>
+                <div className="catalog-inline">
+                  <EventsBellLinkExamples />
+                  <a className={buttonVariants({ variant: 'ghost', size: 'icon' })} href={sitePath('/preview/dashboard#finance')} aria-label="Перейти к выплатам">
+                    <IconButtonSurface><HeaderWalletIcon /></IconButtonSurface>
+                  </a>
+                </div>
+              </div>
+            </div>
+            <p>Круглая серая подложка 40 px, иконка 20 px.</p>
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="carousel" title="Carousel">
+          <ViewportExamples
+            desktop={<div className="catalog-carousel"><NewsCarousel basePath={sitePath('/preview/dashboard')} /></div>}
+            mobile={<MobileExampleFrame name="carousel" />}
+          />
+        </CatalogSection>
+
+        <CatalogSection id="carousel-pagination" title="CarouselPagination">
+          <CarouselPaginationExample />
+        </CatalogSection>
+
+        <CatalogSection id="collapsible" title="Collapsible">
+          <CollapsibleExample />
+        </CatalogSection>
+
+        <CatalogSection id="overlays" title="Dialog">
+          <ViewportExamples desktop={<DialogExample />} mobile={<MobileExampleFrame name="dialog" />} />
+        </CatalogSection>
+
+        <CatalogSection id="dropdown-menu" title="DropdownMenu">
+          <DropdownMenuExample />
+        </CatalogSection>
+
+        <CatalogSection id="empty" title="Empty">
+          <EmptyExample />
+        </CatalogSection>
+
+        <CatalogSection id="fields" title="Field">
+          <FormExamples />
+        </CatalogSection>
+
+        <CatalogSection id="finance-total-card" title="FinanceTotalCard">
+          <div className="dashboard-finance-totals catalog-finance-totals">
+            <FinanceTotalCard amount={balances.ok.tomorrow} label="Завтра станет доступно" />
+            <FinanceTotalCard amount={balances.ok.held} label="В холде до подтверждения" />
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="input" title="Input">
+          <InputExample />
+        </CatalogSection>
+
+        <CatalogSection id="label" title="Label">
+          <LabelExample />
+        </CatalogSection>
+
+        <CatalogSection id="native-select" title="NativeSelect">
+          <NativeSelectExample />
+        </CatalogSection>
+
+        <CatalogSection id="navigation-item" title="NavigationItem">
+          <div className="catalog-component-board">
+            <div className="catalog-component-row catalog-button-state-section">
+              <h2>Состояния</h2>
+              <dl className="catalog-control-states">
+                <div><dt>По умолчанию</dt><dd inert><NavigationItem label="Офферы" icon="tag" /></dd></div>
+                <div><dt>Выбран</dt><dd inert><NavigationItem label="Офферы" icon="tag" aria-current="page" /></dd></div>
+                <div><dt>Наведение</dt><dd inert><NavigationItem label="Офферы" icon="tag" data-preview="hover" /></dd></div>
+                <div><dt>Непрочитанные тикеты</dt><dd inert><NavigationItem label="Тикеты" icon="chat" count={3} /></dd></div>
+              </dl>
+            </div>
+            <div className="catalog-component-row catalog-button-state-section">
+              <h2>Интерактивный пример</h2>
+              <nav className="catalog-navigation-sample" aria-label="Пример бокового меню">
+                <NavigationItem href={sitePath('/preview/offers')} label="Офферы" icon="tag" />
+                <NavigationItem href={sitePath('/preview/dashboard')} label="Дашборд" icon="grid" aria-current="page" />
+                <NavigationItem href={sitePath('/preview/finance')} label="Финансы" icon="wallet" />
+                <Dialog>
+                  <DialogTrigger render={<NavigationItem label="Потоки" icon="branch" />} />
+                  <DialogContent showCloseButton={false}>
+                    <DialogHeader><DialogTitle>Потоки</DialogTitle><DialogDescription>Здесь появятся созданные потоки.</DialogDescription></DialogHeader>
+                    <DialogFooter><DialogClose render={<Button variant="secondary" />}>Закрыть</DialogClose></DialogFooter>
+                  </DialogContent>
+                </Dialog>
+                <NavigationItem href={sitePath('/preview/tickets')} label="Тикеты" icon="chat" count={3} />
+              </nav>
+            </div>
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="notification-count" title="NotificationCount">
+          <div className="catalog-inline">
+            <NotificationCount count={9} />
+            <span>20 × 20 px · Type Percent</span>
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="percent-badge" title="PercentBadge">
+          <div className="catalog-inline">
+            <PercentBadge tone="positive">+7%</PercentBadge>
+            <PercentBadge tone="negative">−12%</PercentBadge>
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="popover" title="Popover">
+          <PopoverExample />
+        </CatalogSection>
+
+        <CatalogSection id="progress" title="Progress">
+          <ProgressExample />
+        </CatalogSection>
+
+        <CatalogSection id="scroll-area" title="ScrollArea">
+          <div className="catalog-scroll-area"><EventsPanel /></div>
+        </CatalogSection>
+
+        <CatalogSection id="separator" title="Separator">
+          <SeparatorExample />
+        </CatalogSection>
+
+        <CatalogSection id="setup-step-card" title="SetupStepCard">
+          <SetupStepCardExample />
+          <div className="catalog-setup-viewports">
+            <ViewportExamples desktop={<SetupStepsExample />} mobile={<MobileExampleFrame name="setup-steps" />} />
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="sheet" title="Sheet">
+          <ViewportExamples desktop={<SheetExample />} mobile={<MobileExampleFrame name="sheet" />} />
+        </CatalogSection>
+
+        <CatalogSection id="skeleton" title="Skeleton">
+          <SkeletonExample />
+          <div className="mt-4 grid gap-2">
+            <h2 id="empty-state-rules">Правила пустых состояний</h2>
+            <p>Сообщения в пустых состояниях выравниваются по центру и используют Type 14 (14 px / 150% / 400) и цвет <code>--text-caption</code>.</p>
+            <p>Заглушки повторяют расположение и отступы элементов рабочей карточки. Используйте <code>--placeholder-gradient</code> для элементов и плавно проявляйте фон секции у нижнего края.</p>
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="table" title="Table">
+          <ViewportExamples
+            desktop={<div className="catalog-table-viewport"><OfferTableExample showAll /></div>}
+            mobile={<div className="catalog-mobile-viewport"><OfferTableExample showAll /></div>}
+          />
+        </CatalogSection>
+
+        <CatalogSection id="tabs" title="Tabs">
+          <TabsExample />
+        </CatalogSection>
+
+        <CatalogSection id="textarea" title="Textarea">
+          <TextareaExample />
+        </CatalogSection>
+
+        <CatalogSection id="toggle" title="Toggle">
+          <ToggleExample />
+        </CatalogSection>
+
+        <CatalogSection id="selectors" title="ToggleGroup">
+          <ToggleGroupExample />
+        </CatalogSection>
+
+        <CatalogSection id="tooltip" title="Tooltip">
+          <div className="catalog-example">
+            <div>
+              <Tooltip>
+                <TooltipTrigger aria-describedby="approval-tooltip" render={<Button variant="secondary" />}><FixlyIcon name="help" /> О подтверждении</TooltipTrigger>
+                <TooltipContent id="approval-tooltip">Доля подтверждённых лидов за выбранный период</TooltipContent>
+              </Tooltip>
+            </div>
+          </div>
+        </CatalogSection>
+      </main>
+    </div>
+    </CatalogPage.Provider>
+  )
+}
