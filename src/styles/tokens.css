@@ -46,6 +46,7 @@
   --dimension-8: 8px;
   --dimension-12: 12px;
   --dimension-16: 16px;
+  --dimension-20: 20px;
   --dimension-24: 24px;
   --dimension-32: 32px;
   --dimension-40: 40px;
@@ -59,6 +60,7 @@
   --space-8: var(--dimension-8);
   --space-12: var(--dimension-12);
   --space-16: var(--dimension-16);
+  --space-20: var(--dimension-20);
   --space-24: var(--dimension-24);
   --space-32: var(--dimension-32);
   --space-40: var(--dimension-40);
@@ -78,6 +80,7 @@
   --size-8: var(--dimension-8);
   --size-12: var(--dimension-12);
   --size-16: var(--dimension-16);
+  --size-20: var(--dimension-20);
   --size-24: var(--dimension-24);
   --size-32: var(--dimension-32);
   --size-36: 36px;
@@ -162,7 +165,12 @@
 }
 
 @media (width < 1280px) {
-  :root { --dashboard-section-gap: var(--space-32); }
+  :root {
+    --dashboard-section-gap: var(--space-32);
+    --panel-padding-block-start: var(--space-20);
+    --panel-padding-block-end: var(--space-20);
+    --panel-padding-inline: var(--space-20);
+  }
 }
 
 @theme inline {

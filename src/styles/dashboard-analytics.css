@@ -28,6 +28,7 @@
   padding: var(--space-16);
   border-radius: var(--radius-panel);
   background: var(--card);
+  font: var(--type-12-long);
 }
 .dashboard-metric-select {
   position: absolute;
@@ -50,7 +51,8 @@
 .dashboard-metric-select:focus-visible { outline-offset: -2px; }
 .dashboard-metric-value { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
 .dashboard-metric-value strong { color: var(--foreground); font: var(--type-32); white-space: nowrap; }
-.dashboard-metric-details { display: grid; gap: var(--space-8); margin-top: auto; padding-top: var(--space-8); color: var(--text-caption); font: var(--type-12-long); }
+.dashboard-metric > .supporting-text { font: inherit; }
+.dashboard-metric-details { display: grid; gap: var(--space-8); margin-top: auto; padding-top: var(--space-8); color: var(--text-caption); }
 .dashboard-metric-details div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: baseline; }
 .dashboard-metric-details > div:not([data-placeholder])::after { content: ''; grid-area: 1 / 2; border-bottom: 1px dotted var(--input); }
 .dashboard-metric-details dt { grid-column: 1; }
@@ -185,11 +187,17 @@
 }
 
 @media (width < 1280px) {
+  :is(.dashboard-setup-header > div, .dashboard-setup-card .supporting-text,
+    .dashboard-metric, .dashboard-chart-legend,
+    .dashboard-gauge-caption, .dashboard-refusal-list) {
+    font: var(--type-14);
+  }
+
   .dashboard-periods.segmented-control { flex-wrap: nowrap; gap: var(--space-4); }
   .dashboard-periods > [data-slot="toggle-group"] { flex: none; gap: var(--space-4); }
   .preview-analytics .dashboard-periods.segmented-control :is([data-slot="toggle-group-item"], [data-custom]) {
     border-width: 0;
-    font-size: 12px;
+    font-size: 14px;
     line-height: 120%;
   }
   .dashboard-periods > [data-custom] {
@@ -199,10 +207,14 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  @container preview-main (width < 340px) {
-    .dashboard-periods.segmented-control, .dashboard-periods > [data-slot="toggle-group"] { gap: 0; }
-    .dashboard-periods.segmented-control { padding-inline: calc(var(--space-4) / 2); }
+  @container preview-main (width < 360px) {
     .dashboard-periods.segmented-control :is([data-slot="toggle-group-item"], [data-custom]) { padding-inline: var(--space-4); }
+  }
+  @container preview-main (width < 340px) {
+    .dashboard-periods.segmented-control, .dashboard-periods > [data-slot="toggle-group"] { align-items: stretch; gap: 0; }
+    .dashboard-periods.segmented-control { padding-inline: calc(var(--space-4) / 2); }
+    .dashboard-periods.segmented-control :is([data-slot="toggle-group-item"], [data-custom]) { padding-inline: calc(var(--space-4) / 2); }
+    .dashboard-periods > [data-custom] { white-space: normal; }
   }
   .dashboard-metrics, .dashboard-setup-track {
     grid-auto-flow: column;

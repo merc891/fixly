@@ -49,12 +49,15 @@ for (const state of states) {
               rightInset: panel.right - viewport.right,
               bottomClearance: viewport.bottom - card.bottom,
               border: getComputedStyle(activeCard, '::after').borderBottomWidth,
+              metricText: [...element.querySelectorAll('.dashboard-metric > .supporting-text, .dashboard-metric-details dt, .dashboard-metric-details dd')]
+                .map((text) => getComputedStyle(text).fontSize),
             }
           })
-          expect(track.leftInset).toBeCloseTo(24, 1)
+          expect(track.leftInset).toBeCloseTo(20, 1)
           expect(track.rightInset).toBeCloseTo(0, 1)
           expect(track.bottomClearance).toBeCloseTo(4, 1)
           expect(track.border).toBe('1px')
+          expect([...new Set(track.metricText)]).toEqual(['14px'])
         }
       })
     }

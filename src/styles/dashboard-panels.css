@@ -124,7 +124,7 @@
     width: var(--mobile-scene-width);
     height: auto;
     aspect-ratio: 3 / 2;
-    right: -5%;
+    right: min(-5%, calc(70% - var(--mobile-scene-width)));
     bottom: calc(var(--mobile-scene-bottom) - max(0px, 440px - 100cqw) * .7);
     object-fit: contain;
     object-position: center;
@@ -132,6 +132,9 @@
   .dashboard-news-counter-extension { display: none; }
   .dashboard-news-slide[data-slide="payout"] { --mobile-scene-width: 367.2px; --mobile-scene-bottom: -5%; }
   .dashboard-news-slide[data-slide="pest"] { --mobile-scene-width: 477.36px; --mobile-scene-bottom: -6%; }
+  .dashboard-news-slide[data-slide="pest"] > img {
+    right: min(-5%, calc(70% - var(--mobile-scene-width) + var(--space-120)));
+  }
   .dashboard-news-slide[data-slide="cities"] { --mobile-scene-width: 379.44px; --mobile-scene-bottom: -2%; }
   .dashboard-news-slide[data-slide="cleaning"] { --mobile-scene-width: 391.68px; --mobile-scene-bottom: -7%; }
   .dashboard-news-slide[data-slide="idea"] { --mobile-scene-width: 391.68px; --mobile-scene-bottom: -9%; }
@@ -290,3 +293,15 @@ button.dashboard-event:hover .dashboard-event-heading i { background: var(--prim
 .dashboard-payout-action small { font: var(--type-11); }
 .dashboard-payout-action small svg { display: inline-block; vertical-align: middle; width: var(--size-16); height: var(--size-12); }
 .dashboard-payout-action:disabled { background: color-mix(in srgb, var(--card) 8%, transparent); color: var(--balance-caption); opacity: 1; }
+
+@media (width < 1280px) {
+  :is(.dashboard-news-slide p, .dashboard-event small, .dashboard-event time,
+    .dashboard-event-count, .dashboard-balance-value span, .dashboard-payout-controls p,
+    .dashboard-payout-action small, .dashboard-finance-total .supporting-text) {
+    font: var(--type-14);
+  }
+
+  @container (width < 440px) {
+    .dashboard-news-slide[data-slide="payout"] > img { translate: 0 var(--space-32); }
+  }
+}

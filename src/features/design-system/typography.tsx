@@ -18,24 +18,46 @@ const metrics = new Map(Array.from(
   ([, key, weight, size, leading]) => [key, `${size} / ${leading} / ${weight}`],
 ))
 
+const mobileUsage: Partial<Record<typeof specimens[number][0], string>> = {
+  36: 'Число отказов в круговой диаграмме',
+  32: 'Баланс, крупные показатели сводки и заголовки широких баннеров',
+  24: 'Заголовок баннера при ширине карточки меньше 480 px',
+  16: 'Заголовки шапки и секций',
+  14: 'Описания баннеров и событий, время, подписи в финансах и офферах, легенды и вкладки',
+  '14-semibold': 'Кнопки, названия карточек, выбранная вкладка и пункты меню',
+  12: 'Короткие служебные подписи и компактные кнопки',
+  '12-long': 'Текст всплывающих подсказок',
+  percent: 'Проценты на плашках и в легенде',
+}
+
 export function TypographySpecimens() {
   return (
     <>
       <p className="catalog-font-name">Golos Text · размер (px) / интерлиньяж (%) / вес</p>
-      <div className="catalog-type-list">
-        {specimens.map(([key, name, usage, sample]) => (
-          <div className="catalog-type-row" key={key}>
-            <div className="catalog-type-info">
-              <div className="catalog-type-label">
-                <strong title={`--type-${key}`}>{name}</strong>
-                <span className="catalog-type-metrics">· {metrics.get(String(key))}</span>
-              </div>
-              <span className="catalog-type-usage">{usage}</span>
-            </div>
-            <span data-type-specimen={key} style={{ font: `var(--type-${key})` }}>{sample}</span>
-          </div>
-        ))}
-      </div>
+      {[
+        { title: 'Вся типографика', mobile: false, rows: specimens },
+        { title: 'Мобильная типографика', mobile: true, rows: specimens.filter(([key]) => mobileUsage[key]) },
+      ].map(({ title, mobile, rows }) => (
+        <table className="catalog-type-list" key={title}>
+          <caption>{title}</caption>
+          <tbody>
+            {rows.map(([key, name, usage, sample]) => (
+              <tr className="catalog-type-row" key={key}>
+                <th scope="row">
+                  <div className="catalog-type-info">
+                    <div className="catalog-type-label">
+                      <strong title={`--type-${key}`}>{name}</strong>
+                      <span className="catalog-type-metrics">· {metrics.get(String(key))}</span>
+                    </div>
+                    <span className="catalog-type-usage">{mobile ? mobileUsage[key] : usage}</span>
+                  </div>
+                </th>
+                <td data-type-specimen={key} style={{ font: `var(--type-${key})` }}>{sample}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
     </>
   )
 }

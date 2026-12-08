@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react'
 
 import { DashboardSetupDialog, DashboardSetupSteps, type SetupAction, type SetupProgress } from '@/features/dashboard/dashboard-setup'
+import { EventsPanel } from '@/features/dashboard/events-panel'
 import { NewsCarousel } from '@/features/dashboard/news-carousel'
 import { AlertDialogExample, DialogExample, SheetExample } from './component-examples'
 import { sitePath } from '@/lib/site-path'
@@ -44,6 +45,7 @@ export function SetupStepsExample() {
 
 const mobileExamples = {
   carousel: { label: 'Carousel', height: 380, render: () => <NewsCarousel basePath={sitePath('/preview/dashboard')} /> },
+  'event-cards': { label: 'Event Cards', height: 380, render: () => <div className="px-(--space-16)"><EventsPanel /></div> },
   'setup-steps': { label: 'Первые шаги', height: 360, render: () => <SetupStepsExample /> },
   dialog: { label: 'Dialog', height: 340, render: () => <DialogExample defaultOpen /> },
   'alert-dialog': { label: 'AlertDialog', height: 340, render: () => <AlertDialogExample defaultOpen /> },

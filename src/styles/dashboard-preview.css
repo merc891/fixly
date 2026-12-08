@@ -234,7 +234,7 @@ button.offer-row:hover .offer-name { color: var(--primary); }
   .offer-name { display: flex; align-items: center; min-height: var(--space-32); grid-column: 1 / -1; margin-inline-start: var(--space-48); padding-inline-end: var(--space-24); }
   .offer-chevron { position: absolute; inset: var(--space-24) var(--space-16) auto auto; }
   .offer-metric { justify-items: start; align-self: start; gap: var(--space-4); text-align: start; }
-  .offer-metric-label { display: block; color: var(--muted-foreground); font: var(--type-12); }
+  .offer-metric-label { display: block; color: var(--text-caption); font: var(--type-14); }
   .offer-metric--approval { grid-area: 2 / 1; }
   .offer-approval { grid-template-columns: max-content minmax(var(--size-8), var(--size-48)); justify-content: start; }
   .offer-approval-count { display: none; }

@@ -115,7 +115,7 @@ const standaloneColorRoles = [
   ['news-caption', 'Подпись на баннере'],
 ] as const
 
-const dimensionSteps = [0, 4, 8, 12, 16, 24, 32, 40, 48, 64, 96, 120]
+const dimensionSteps = [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 96, 120]
 const spaces = dimensionSteps.map((step) => `space-${step}`)
 const elementSizes = [...dimensionSteps, 36].sort((a, b) => a - b).map((step) => `size-${step}`)
 const radii = [
@@ -202,7 +202,7 @@ const sections = [
     ['percent-badge', 'PercentBadge'],
     ['popover', 'Popover'],
     ['progress', 'Progress'],
-    ['scroll-area', 'ScrollArea'],
+    ['event-cards', 'Event Cards'],
     ['separator', 'Separator'],
     ['setup-step-card', 'SetupStepCard'],
     ['sheet', 'Sheet'],
@@ -224,6 +224,7 @@ const subsectionPages: Record<string, string> = {
   'icons-inline': 'icons', 'icons-large': 'icons', 'element-sizes': 'dimensions',
   'spacing-guide-title': 'spacing', 'spacing-events-example': 'spacing', 'spacing-finance-title': 'spacing',
   'spacing-offers-title': 'spacing', 'empty-state-rules': 'skeleton',
+  'scroll-area': 'event-cards', 'scroll-area-title': 'event-cards',
 }
 
 function catalogPage(hash: string) {
@@ -464,35 +465,46 @@ export function DesignSystem() {
 
         <CatalogSection id="spacing" title="Отступы">
           <div className="catalog-dimensions"><DimensionList tokens={spaces} label="Шкала отступов" /></div>
-          <section className="catalog-spacing-guide" aria-labelledby="spacing-guide-title">
-            <div className="catalog-spacing-rules">
-              <h2 id="spacing-guide-title">Как применять отступы</h2>
-              <ul role="list">
-                <li>Между основными блоками дашборда по вертикали <strong>32 px</strong> при ширине окна до 1280 px и <strong>40 px</strong> начиная с 1280 px.</li>
-                <li><strong>16 px</strong> по горизонтали между соседними секциями.</li>
-                <li><strong>24 px</strong> со всех сторон внутри секции.</li>
-                <li><strong>16 px</strong> между заголовком секции и её содержимым.</li>
-                <li>От секции к деталям шаг уменьшается от 32 или 40 px до 24, 16, 12 и 8 px.</li>
-              </ul>
-            </div>
-            <figure className="catalog-spacing-demo">
-              <figcaption>Пример на карточках дашборда</figcaption>
-              <div className="catalog-spacing-demo-row">
-                <EventsPanel id="spacing-events-example" />
-                <section className="dashboard-panel catalog-spacing-panel" aria-labelledby="spacing-finance-title">
-                  <h3 id="spacing-finance-title">Финансы</h3>
-                  <div className="dashboard-finance-totals">
-                    <FinanceTotalCard amount={balances.ok.tomorrow} label="Завтра станет доступно" />
-                    <FinanceTotalCard amount={balances.ok.held} label="В холде до подтверждения" />
-                  </div>
-                </section>
+          <h2 className="catalog-spacing-guide-title">Как применять отступы</h2>
+          {[
+            { mode: 'desktop', title: 'Десктоп', width: 'От 1280 px', vertical: 40, inset: 24 },
+            { mode: 'mobile', title: 'Мобильная версия', width: 'Меньше 1280 px', vertical: 32, inset: 20 },
+          ].map(({ mode, title, width, vertical, inset }) => (
+            <section className="catalog-spacing-guide" data-layout={mode} aria-labelledby={`spacing-${mode}-title`} key={mode}>
+              <div className="catalog-spacing-rules">
+                <h2 id={`spacing-${mode}-title`}>{title} · {width}</h2>
+                <ul role="list">
+                  <li><strong>{vertical} px</strong> между основными блоками по вертикали.</li>
+                  {mode === 'desktop' && <li><strong>16 px</strong> между соседними секциями по горизонтали.</li>}
+                  <li><strong>{inset} px</strong> со всех сторон внутри секции.</li>
+                  <li><strong>16 px</strong> между заголовком секции и её содержимым.</li>
+                </ul>
               </div>
-              <section className="dashboard-panel catalog-spacing-panel" aria-labelledby="spacing-offers-title">
-                <h3 id="spacing-offers-title">Офферы</h3>
-                <OfferTableExample />
-              </section>
-            </figure>
-          </section>
+              <figure className="catalog-spacing-demo">
+                <figcaption>Пример на карточках дашборда</figcaption>
+                <div className="catalog-spacing-demo-viewport">
+                  <div className="catalog-spacing-demo-layout">
+                    <div className="catalog-spacing-demo-row">
+                      <EventsPanel id={`spacing-${mode}-events`} />
+                      <section className="dashboard-panel catalog-spacing-panel" aria-labelledby={`spacing-${mode}-finance`}>
+                        <h3 id={`spacing-${mode}-finance`}>Финансы</h3>
+                        <div className="dashboard-finance-totals">
+                          <FinanceTotalCard amount={balances.ok.tomorrow} label="Завтра станет доступно" />
+                          <FinanceTotalCard amount={balances.ok.held} label="В холде до подтверждения" />
+                        </div>
+                      </section>
+                    </div>
+                    <section className="dashboard-panel catalog-spacing-panel" aria-labelledby={`spacing-${mode}-offers`}>
+                      <h3 id={`spacing-${mode}-offers`}>Офферы</h3>
+                      <div className={mode === 'desktop' ? 'catalog-table-viewport' : undefined}>
+                        <OfferTableExample />
+                      </div>
+                    </section>
+                  </div>
+                </div>
+              </figure>
+            </section>
+          ))}
         </CatalogSection>
 
         <CatalogSection id="breakpoints" title="Брейкпоинты">
@@ -812,8 +824,11 @@ export function DesignSystem() {
           <ProgressExample />
         </CatalogSection>
 
-        <CatalogSection id="scroll-area" title="ScrollArea">
-          <div className="catalog-scroll-area"><EventsPanel /></div>
+        <CatalogSection id="event-cards" title="Event Cards">
+          <ViewportExamples
+            desktop={<div className="preview-hero catalog-event-cards-desktop"><EventsPanel /></div>}
+            mobile={<MobileExampleFrame name="event-cards" />}
+          />
         </CatalogSection>
 
         <CatalogSection id="separator" title="Separator">
@@ -841,6 +856,7 @@ export function DesignSystem() {
         </CatalogSection>
 
         <CatalogSection id="table" title="Table">
+          <p>Подписи показателей в карточках офферов используют Type 14 и тот же цвет, что и заголовки колонок таблицы.</p>
           <ViewportExamples
             desktop={<div className="catalog-table-viewport"><OfferTableExample showAll /></div>}
             mobile={<div className="catalog-mobile-viewport"><OfferTableExample showAll /></div>}
