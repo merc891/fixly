@@ -233,6 +233,11 @@
     margin-block: calc(-1 * var(--space-4));
   }
   .dashboard-setup-track { grid-auto-columns: min(78%, 260px); }
+  .dashboard-setup-track > li { display: flex; }
+  .dashboard-setup-card { width: 100%; block-size: auto; }
+  .dashboard-setup-card h3 { block-size: auto; }
+  .dashboard-setup-card-title { white-space: normal; }
+  .dashboard-setup-card p { display: block; overflow: visible; }
   .dashboard-metric, .dashboard-setup-track > li { scroll-snap-align: start; scroll-snap-stop: always; }
   .dashboard-metric { min-height: calc(var(--space-120) + var(--space-32)); }
   .preview-analytics[data-moderation="true"] .dashboard-metrics { grid-auto-columns: 100%; }

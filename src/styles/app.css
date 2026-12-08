@@ -50,7 +50,7 @@ body {
   width: var(--size-4);
   min-height: var(--control-small);
   place-items: center;
-  color: var(--muted-foreground);
+  color: var(--fixly-gray-medium);
 }
 .carousel-pagination button::before { content: ''; position: absolute; inset: 0 calc(-1 * var(--space-4) / 2); }
 .carousel-pagination button::after {

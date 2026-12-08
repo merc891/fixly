@@ -26,7 +26,7 @@ html:has(.preview-header) { scroll-padding-top: calc(var(--size-64) + var(--size
   flex-direction: column;
   gap: var(--dashboard-section-gap);
   /* Measure the gap from the centered 40px avatar or header controls. */
-  padding-block: calc(var(--space-40) - (var(--preview-top-height) - var(--size-40)) / 2 - var(--preview-header-divider-height)) var(--space-64);
+  padding-block: calc(var(--dashboard-section-gap) - (var(--preview-top-height) - var(--size-40)) / 2 - var(--preview-header-divider-height)) var(--space-64);
 }
 .preview-state-control {
   position: fixed;

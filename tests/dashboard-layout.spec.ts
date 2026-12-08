@@ -13,6 +13,12 @@ for (const state of states) {
     for (const width of mobileWidths) {
       await test.step(`Ширина ${width} px`, async () => {
         await page.setViewportSize({ width, height: 900 })
+        const headerGap = await page.locator('.preview-main').evaluate((main) => {
+          const menu = document.querySelector('.preview-menu-trigger')!
+          return main.firstElementChild!.getBoundingClientRect().top - menu.getBoundingClientRect().bottom
+        })
+        expect(headerGap).toBeCloseTo(32, 1)
+
         const card = await balance.evaluate((element) => {
           const box = element.getBoundingClientRect()
           const button = element.querySelector('button')!.getBoundingClientRect()
@@ -58,6 +64,21 @@ for (const state of states) {
           expect(track.bottomClearance).toBeCloseTo(4, 1)
           expect(track.border).toBe('1px')
           expect([...new Set(track.metricText)]).toEqual(['14px'])
+        } else {
+          const cards = await page.locator('.dashboard-setup-card').evaluateAll((elements) => elements.map((element) => {
+            const description = element.querySelector('p')!
+            const text = document.createRange()
+            text.selectNodeContents(description)
+            return {
+              height: element.getBoundingClientRect().height,
+              clearance: element.getBoundingClientRect().bottom - text.getBoundingClientRect().bottom,
+            }
+          }))
+          expect(cards).toHaveLength(5)
+          expect(new Set(cards.map(({ height }) => height)).size).toBe(1)
+          expect(cards.every(({ clearance }) => clearance >= 24)).toBe(true)
+          const inactiveDot = page.locator('.dashboard-setup .carousel-pagination button:not([aria-current="true"])').first()
+          await expect(inactiveDot).toHaveCSS('color', 'rgb(184, 184, 184)')
         }
       })
     }

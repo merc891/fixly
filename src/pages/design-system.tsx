@@ -474,7 +474,7 @@ export function DesignSystem() {
               <div className="catalog-spacing-rules">
                 <h2 id={`spacing-${mode}-title`}>{title} · {width}</h2>
                 <ul role="list">
-                  <li><strong>{vertical} px</strong> между основными блоками по вертикали.</li>
+                  <li><strong>{vertical} px</strong> от элементов шапки до первого блока и между основными блоками по вертикали.</li>
                   {mode === 'desktop' && <li><strong>16 px</strong> между соседними секциями по горизонтали.</li>}
                   <li><strong>{inset} px</strong> со всех сторон внутри секции.</li>
                   <li><strong>16 px</strong> между заголовком секции и её содержимым.</li>
