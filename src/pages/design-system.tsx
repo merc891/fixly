@@ -468,11 +468,11 @@ export function DesignSystem() {
             <div className="catalog-spacing-rules">
               <h2 id="spacing-guide-title">Как применять отступы</h2>
               <ul role="list">
-                <li><strong>40 px</strong> по вертикали между основными блоками страницы.</li>
+                <li>Между основными блоками дашборда по вертикали <strong>32 px</strong> при ширине окна до 1280 px и <strong>40 px</strong> начиная с 1280 px.</li>
                 <li><strong>16 px</strong> по горизонтали между соседними секциями.</li>
                 <li><strong>24 px</strong> со всех сторон внутри секции.</li>
                 <li><strong>16 px</strong> между заголовком секции и её содержимым.</li>
-                <li>От секции к деталям шаг уменьшается в порядке 40, 24, 16, 12, 8 px.</li>
+                <li>От секции к деталям шаг уменьшается от 32 или 40 px до 24, 16, 12 и 8 px.</li>
               </ul>
             </div>
             <figure className="catalog-spacing-demo">

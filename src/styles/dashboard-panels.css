@@ -1,7 +1,7 @@
 .preview-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-40) var(--space-16);
+  gap: var(--dashboard-section-gap) var(--space-16);
 }
 
 .dashboard-news, .dashboard-panel {

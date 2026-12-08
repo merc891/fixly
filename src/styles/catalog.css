@@ -131,11 +131,11 @@
 .catalog-spacing-demo { padding: var(--space-24); }
 .catalog-spacing-demo figcaption { margin-block-end: var(--space-16); color: var(--heading); font: var(--type-16); }
 .catalog-spacing-demo-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); }
-.catalog-spacing-demo-row + .catalog-spacing-panel { margin-block-start: var(--space-40); }
+.catalog-spacing-demo-row + .catalog-spacing-panel { margin-block-start: var(--dashboard-section-gap); }
 .catalog-spacing-demo .catalog-spacing-panel { height: auto; }
 .catalog-spacing-panel > h3 { color: var(--heading); font: var(--type-16); }
 @container catalog-dimension-section (width < 620px) {
-  .catalog-spacing-demo-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-40); }
+  .catalog-spacing-demo-row { grid-template-columns: minmax(0, 1fr); gap: var(--dashboard-section-gap); }
 }
 @container catalog-dimension-section (width >= 480px) {
   .catalog-dimensions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
