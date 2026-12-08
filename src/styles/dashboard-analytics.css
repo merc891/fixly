@@ -214,10 +214,9 @@
   }
   .dashboard-metrics { grid-auto-columns: calc(100% - var(--space-40)); }
   .preview-analytics[data-moderation="false"] .dashboard-metrics {
-    --metric-track-extension: calc(var(--panel-padding-inline) + var(--space-16));
-    width: calc(100% + var(--metric-track-extension));
-    margin-inline-end: calc(-1 * var(--metric-track-extension));
-    padding-inline-end: var(--metric-track-extension);
+    width: calc(100% + var(--panel-padding-inline));
+    margin-inline-end: calc(-1 * var(--panel-padding-inline));
+    padding-inline-end: var(--panel-padding-inline);
     padding-block: var(--space-4);
     margin-block: calc(-1 * var(--space-4));
   }

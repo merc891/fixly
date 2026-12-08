@@ -45,12 +45,14 @@ for (const state of states) {
             const activeCard = element.querySelector('.dashboard-metric:has([aria-pressed="true"])')!
             const card = activeCard.getBoundingClientRect()
             return {
-              rightExtension: viewport.right - panel.right,
+              leftInset: viewport.left - panel.left,
+              rightInset: panel.right - viewport.right,
               bottomClearance: viewport.bottom - card.bottom,
               border: getComputedStyle(activeCard, '::after').borderBottomWidth,
             }
           })
-          expect(track.rightExtension).toBeCloseTo(16, 1)
+          expect(track.leftInset).toBeCloseTo(24, 1)
+          expect(track.rightInset).toBeCloseTo(0, 1)
           expect(track.bottomClearance).toBeCloseTo(4, 1)
           expect(track.border).toBe('1px')
         }
