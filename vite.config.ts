@@ -7,6 +7,7 @@ import { defineConfig } from 'vite'
 import { dashboardSections } from './src/features/dashboard/dashboard-sections'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
+const mobileTypographyPreview = 'fixly-mobile-typography-preview.html'
 const appPages = [
   'design-system',
   'design-system/preview',
@@ -15,6 +16,11 @@ const appPages = [
 
 export default defineConfig({
   base: `${(process.env.FIXLY_BASE_PATH ?? '').replace(/\/+$/, '')}/`,
+  build: {
+    rollupOptions: {
+      input: [resolve(root, 'index.html'), resolve(root, mobileTypographyPreview)],
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
@@ -24,7 +30,9 @@ export default defineConfig({
       async writeBundle({ dir }) {
         if (!dir) return
         const index = resolve(dir, 'index.html')
-        const prototypes = (await readdir(root)).filter((file) => /^fixly-[\w-]+\.html$/.test(file))
+        const prototypes = (await readdir(root)).filter((file) =>
+          file !== mobileTypographyPreview && /^fixly-[\w-]+\.html$/.test(file),
+        )
 
         await Promise.all([
           // The HTML prototypes use their original relative asset URLs.

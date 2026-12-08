@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fixly — мобильный предпросмотр</title>
+  <link rel="stylesheet" href="./src/styles/app.css">
+  <style>
+    /* Проба для телефона: панели 20 px, между секциями 32 px,
+       основной текст 14 px, заголовок баннера 32 px как в HTML-эталоне. */
+    .mobile-preview {
+      --panel-padding-inline: 20px;
+      --panel-padding-block-start: 20px;
+      --panel-padding-block-end: 20px;
+      --dashboard-section-gap: var(--space-32);
+    }
+    .mobile-preview .preview-top, .mobile-preview .preview-main {
+      max-width: var(--dashboard-mobile-width);
+      padding-inline: var(--space-16);
+    }
+    .mobile-preview .preview-top { flex-wrap: nowrap; padding-inline: var(--space-12); }
+    .mobile-preview .preview-hero { grid-template-columns: minmax(0, 1fr); }
+    .mobile-preview .preview-hero > .dashboard-news {
+      grid-column: auto;
+      height: auto;
+      min-height: 400px;
+    }
+    .mobile-preview .dashboard-news-slide {
+      min-height: 400px;
+      padding-top: calc(var(--panel-padding-block-start) + var(--control-small) + var(--panel-heading-gap));
+    }
+    .mobile-preview .dashboard-news-slide h3 {
+      font: 700 32px / 115% var(--font-ui);
+      text-wrap: balance;
+    }
+    .mobile-preview .dashboard-news-slide p {
+      max-width: min(68%, 29ch);
+      color: var(--primary-foreground);
+      font: var(--type-14);
+      opacity: 1;
+    }
+    .mobile-preview .dashboard-news-slide > img {
+      width: min(367.2px, 85cqw);
+      height: auto;
+      aspect-ratio: 3 / 2;
+      right: -8%;
+      bottom: -12%;
+      object-fit: contain;
+    }
+    .mobile-preview .dashboard-news-action { padding-top: var(--space-8); }
+    .mobile-preview .preview-icon-link {
+      display: grid;
+      place-items: center;
+      width: var(--control-default);
+      height: var(--control-default);
+      border-radius: var(--radius-pill);
+      background: var(--secondary);
+    }
+    .preview-icon-link img { width: var(--icon-large); height: var(--icon-large); }
+    .mobile-preview .preview-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: var(--control-default);
+      padding: var(--space-8) var(--space-16);
+      border-radius: var(--radius-pill);
+      font: var(--type-14-semibold);
+    }
+    .mobile-preview .dashboard-panel { height: auto; }
+    .mobile-preview .preview-event-list .dashboard-event {
+      min-height: var(--size-96);
+      padding: var(--space-12);
+      background: var(--card);
+      border-radius: var(--radius-card);
+    }
+    .mobile-preview .preview-event-list :is(strong, small) {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .mobile-preview .dashboard-event-heading { line-height: 1.3; }
+    .mobile-preview :is(.supporting-text, .dashboard-event-count, .dashboard-event time,
+      .dashboard-balance-value span, .dashboard-payout-action small,
+      .dashboard-metric-details, .dashboard-chart-legend, .dashboard-gauge-caption,
+      .dashboard-refusal-list, .offer-metric-label) { font: var(--type-14); }
+    .mobile-preview .dashboard-finance-content { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .mobile-preview .dashboard-balance {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      aspect-ratio: 3 / 2;
+      padding: var(--space-16);
+    }
+    .mobile-preview .dashboard-balance > :not(.dashboard-balance-art) { margin: 0; }
+    .mobile-preview .dashboard-finance-total {
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius-card);
+      background: var(--card);
+    }
+    .mobile-preview .preview-periods {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--space-4);
+      width: fit-content;
+      padding: var(--space-4);
+      border-radius: var(--radius-panel);
+      background: var(--card);
+    }
+    .mobile-preview .preview-periods li {
+      padding: var(--space-8) 6px;
+      color: var(--text-caption);
+      font: var(--type-14);
+    }
+    .mobile-preview .preview-periods [aria-current] {
+      border-radius: var(--radius-pill);
+      background: var(--secondary);
+      color: var(--heading);
+      font-weight: 600;
+    }
+    .mobile-preview .dashboard-stat-grid { grid-template-columns: minmax(0, 1fr); }
+    .mobile-preview .dashboard-metrics { grid-auto-columns: minmax(0, 1fr); overflow: visible; }
+    .mobile-preview .dashboard-metric { border: 1px solid var(--ring); }
+    .mobile-preview .percent-badge {
+      display: inline-flex;
+      align-items: center;
+      border-radius: var(--radius-pill);
+    }
+    .mobile-preview .dashboard-chart svg text { fill: var(--text-caption); font: var(--type-14); }
+    .mobile-preview .dashboard-refusal-card { display: grid; background: var(--card); }
+    .mobile-preview .offer-card { border-radius: var(--radius-card); background: var(--card); }
+    .mobile-preview .offer-name { padding-inline-end: 0; }
+  </style>
+</head>
+<body class="mobile-preview">
+  <header class="preview-header">
+    <div class="preview-top">
+      <a class="preview-icon-link" href="./preview/dashboard/" aria-label="Основная версия Fixly">
+        <img src="./assets/icons/untitled-ui/bar-chart-square-02.svg" alt="">
+      </a>
+      <nav class="dashboard-header-controls" aria-label="Разделы Fixly">
+        <a class="preview-icon-link" href="#events" aria-label="События">
+          <img src="./assets/icons/untitled-ui/message-chat-circle.svg" alt="">
+        </a>
+        <a class="preview-icon-link" href="#finance" aria-label="Финансы">
+          <img src="./assets/icons/untitled-ui/wallet-02.svg" alt="">
+        </a>
+      </nav>
+    </div>
+    <div class="preview-header-divider"></div>
+  </header>
+
+  <main class="preview-main">
+    <div class="preview-hero">
+      <section class="dashboard-news" aria-labelledby="news-title">
+        <header class="dashboard-news-header"><h2 id="news-title">Новости и предложения</h2></header>
+        <article class="dashboard-news-slide" data-slide="payout">
+          <svg class="dashboard-news-backdrop" aria-hidden="true">
+            <use href="./assets/banners/backdrops.svg#payout"></use>
+          </svg>
+          <img src="./assets/banners/scenes/payout-2.webp" alt="">
+          <h3>Выплата за 30&nbsp;ноября уйдёт 1&nbsp;декабря</h3>
+          <p>Перенесём платёж на ближайший рабочий день без задержек</p>
+          <div class="dashboard-news-action">
+            <a class="preview-pill" href="#finance" style="background:var(--card)">Открыть финансы</a>
+          </div>
+        </article>
+      </section>
+
+      <section class="dashboard-panel" id="events" aria-labelledby="events-title">
+        <header class="dashboard-panel-header">
+          <h2 id="events-title">События</h2>
+          <span class="dashboard-event-count">9 новых</span>
+        </header>
+        <ul class="dashboard-event-list preview-event-list">
+          <li class="dashboard-event">
+            <span class="dashboard-event-art" data-art="ticket"><img src="./assets/events/notifTicket.png" alt=""></span>
+            <div class="dashboard-event-copy">
+              <div class="dashboard-event-heading"><strong>Ответ поддержки</strong><i aria-hidden="true"></i></div>
+              <small class="supporting-text">Лид #44162109 пересчитан</small>
+              <time>только что</time>
+            </div>
+          </li>
+          <li class="dashboard-event">
+            <span class="dashboard-event-art"><img src="./assets/events/notifLead.png" alt=""></span>
+            <div class="dashboard-event-copy">
+              <div class="dashboard-event-heading"><strong>Лид подтверждён</strong><i aria-hidden="true"></i></div>
+              <small class="supporting-text">Начислено 1450 ₽</small>
+              <time>сегодня, 12:16</time>
+            </div>
+          </li>
+          <li class="dashboard-event">
+            <span class="dashboard-event-art" data-art="flow"><img src="./assets/notification-flow-plane.png" alt=""></span>
+            <div class="dashboard-event-copy">
+              <div class="dashboard-event-heading"><strong>Поток без заявок 8 дней</strong><i aria-hidden="true"></i></div>
+              <small class="supporting-text">«Авито · тараканы СПб»</small>
+              <time>сегодня, 10:05</time>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <section class="dashboard-panel dashboard-finance" id="finance" aria-labelledby="finance-title">
+        <header class="dashboard-panel-header"><h2 id="finance-title">Финансы</h2></header>
+        <div class="dashboard-finance-content">
+          <div class="dashboard-balance">
+            <div class="dashboard-balance-value"><strong>194 900 ₽</strong><span>Доступно к выплате</span></div>
+            <a class="preview-pill dashboard-payout-action" href="./preview/dashboard/#finance" style="background:var(--primary)">
+              <span>Вывести</span>
+              <small>на счёт •••• 4477, завтра</small>
+            </a>
+          </div>
+          <div class="dashboard-finance-totals">
+            <div class="dashboard-finance-total">
+              <strong>35 800 ₽</strong><span class="supporting-text">Завтра станет доступно</span>
+            </div>
+            <div class="dashboard-finance-total">
+              <strong>77 750 ₽</strong><span class="supporting-text">В холде до подтверждения</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="preview-analytics" aria-label="Аналитика">
+      <div class="dashboard-stat-filters">
+        <ul class="preview-periods" aria-label="Период сводки">
+          <li aria-current="true">Сегодня</li><li>7 дней</li><li>Месяц</li><li>Свой период</li>
+        </ul>
+      </div>
+      <div class="dashboard-stat-grid">
+        <section class="dashboard-stat-summary" aria-labelledby="summary-title">
+          <header class="dashboard-stat-heading"><h2 id="summary-title">Сводка</h2></header>
+          <div class="dashboard-metrics">
+            <article class="dashboard-metric">
+              <div class="dashboard-metric-value">
+                <strong>23 200 ₽</strong><span class="percent-badge" data-typography="percent" data-tone="positive">+7%</span>
+              </div>
+              <p class="supporting-text">Начислено</p>
+              <dl class="dashboard-metric-details">
+                <div><dt>Вчера</dt><dd>21 750 ₽</dd></div>
+                <div><dt>В среднем</dt><dd>23 200 ₽ / день</dd></div>
+              </dl>
+            </article>
+          </div>
+          <figure class="dashboard-stat-plot">
+            <figcaption class="dashboard-chart-legend">
+              <ul><li data-series="current">Сегодня</li><li data-series="previous">Вчера</li><li data-series="average">Среднее в день</li></ul>
+            </figcaption>
+            <div class="dashboard-chart">
+              <svg viewBox="0 0 310 200" role="img" aria-label="График начислений по часам">
+                <g class="dashboard-chart-grid">
+                  <line x1="30" x2="300" y1="24" y2="24"></line>
+                  <line x1="30" x2="300" y1="62" y2="62"></line>
+                  <line x1="30" x2="300" y1="100" y2="100"></line>
+                  <line x1="30" x2="300" y1="138" y2="138"></line>
+                  <line x1="30" x2="300" y1="176" y2="176" data-baseline="true"></line>
+                </g>
+                <path class="dashboard-chart-fill" d="M30 148L98 101L165 63L232 107L300 146V176H30Z"></path>
+                <path class="dashboard-chart-plot" data-series="previous" d="M30 148L98 98L165 61L232 105L300 176"></path>
+                <path class="dashboard-chart-plot" data-series="average" d="M30 112H300"></path>
+                <path class="dashboard-chart-plot" data-series="current" d="M30 148L98 101L165 63L232 107L300 146"></path>
+                <text x="0" y="28">8к</text><text x="0" y="66">6к</text><text x="0" y="104">4к</text>
+                <text x="0" y="142">2к</text><text x="0" y="180">0</text>
+                <text x="30" y="198">8:00</text><text x="110" y="198">12:00</text>
+                <text x="192" y="198">16:00</text><text x="263" y="198">20:00</text>
+              </svg>
+            </div>
+          </figure>
+        </section>
+
+        <section class="dashboard-refusals" aria-labelledby="refusals-title">
+          <header class="dashboard-stat-heading"><h2 id="refusals-title">Причины отказов в КЦ</h2></header>
+          <div class="dashboard-refusal-card">
+            <div class="dashboard-gauge">
+              <svg viewBox="0 0 160 160" aria-hidden="true" fill="none" stroke-width="8" transform="rotate(-90)">
+                <circle cx="80" cy="80" r="66" pathLength="100" stroke="var(--fixly-lime)" stroke-dasharray="37 63"></circle>
+                <circle cx="80" cy="80" r="66" pathLength="100" stroke="var(--fixly-salmon)" stroke-dasharray="24 76" stroke-dashoffset="-38"></circle>
+                <circle cx="80" cy="80" r="66" pathLength="100" stroke="var(--fixly-lavender-strong)" stroke-dasharray="12 88" stroke-dashoffset="-63"></circle>
+                <circle cx="80" cy="80" r="66" pathLength="100" stroke="var(--fixly-turquoise)" stroke-dasharray="11 89" stroke-dashoffset="-76"></circle>
+                <circle cx="80" cy="80" r="66" pathLength="100" stroke="var(--fixly-slate-pale)" stroke-dasharray="11 89" stroke-dashoffset="-88"></circle>
+              </svg>
+              <div class="dashboard-gauge-caption"><strong>8</strong>Отказов в КЦ</div>
+            </div>
+            <ul class="dashboard-refusal-list">
+              <li data-reason="0"><i></i><span>Спам</span><span class="dashboard-refusal-values"><span data-typography="percent">38%</span> 3</span></li>
+              <li data-reason="1"><i></i><span>Не устроила цена</span><span class="dashboard-refusal-values"><span data-typography="percent">25%</span> 2</span></li>
+              <li data-reason="2"><i></i><span>Не устроили условия</span><span class="dashboard-refusal-values"><span data-typography="percent">13%</span> 1</span></li>
+              <li data-reason="3"><i></i><span>Не удалось связаться</span><span class="dashboard-refusal-values"><span data-typography="percent">12%</span> 1</span></li>
+              <li data-reason="4"><i></i><span>Другая причина</span><span class="dashboard-refusal-values"><span data-typography="percent">12%</span> 1</span></li>
+            </ul>
+          </div>
+        </section>
+      </div>
+
+      <hr class="dashboard-offer-separator" style="border-color:var(--border)">
+      <section class="offer-summary" aria-labelledby="offers-title">
+        <h2 id="offers-title">Офферы</h2>
+        <article class="offer-card">
+          <div class="offer-row">
+            <span class="offer-artwork" data-artwork="bedbug"><img src="./assets/offers/bedbug-contrast.png" width="56" height="56" alt=""></span>
+            <h3 class="offer-name">Уничтожение клопов</h3>
+            <div class="offer-metric offer-metric--approval"><span class="offer-metric-label">Подтверждено</span>65%</div>
+            <div class="offer-metric offer-metric--rate"><span class="offer-metric-label">Стоимость за лид</span>1800 ₽</div>
+            <div class="offer-metric offer-metric--cities"><span class="offer-metric-label">Города</span>3 из 28</div>
+            <div class="offer-metric offer-metric--flows"><span class="offer-metric-label">Потоки</span>3 потока</div>
+          </div>
+        </article>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
