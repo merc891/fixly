@@ -8,7 +8,7 @@
     <title>Fixly · Главная</title>
     <style>
       /* Мобильная проба: панели 20 px, основной текст 14 px,
-         заголовок баннера о выплате 32 px по десктопному HTML-эталону. */
+         заголовок баннера о выплате на узких экранах 26 px вместо 24 px. */
       @media (width < 1280px) {
         [data-mobile-typography-preview] .preview-main {
           --panel-padding-inline: 20px;
@@ -16,8 +16,10 @@
           --panel-padding-block-end: 20px;
         }
 
-        [data-mobile-typography-preview] .dashboard-news-slide[data-slide="payout"] h3 {
-          font: 700 32px / 115% var(--font-ui);
+        @container (width < 480px) {
+          [data-mobile-typography-preview] .dashboard-news-slide[data-slide="payout"] h3 {
+            font-size: 26px;
+          }
         }
 
         [data-mobile-typography-preview] :is(
