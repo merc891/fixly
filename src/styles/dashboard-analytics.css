@@ -207,6 +207,8 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .dashboard-periods.segmented-control:has(> [data-custom="true"]) { flex-wrap: wrap; }
+  .dashboard-periods > [data-custom="true"] { white-space: normal; }
   @container preview-main (width < 360px) {
     .dashboard-periods.segmented-control :is([data-slot="toggle-group-item"], [data-custom]) { padding-inline: var(--space-4); }
   }
@@ -246,4 +248,13 @@
   .preview-analytics[data-moderation="true"] .dashboard-metrics { grid-auto-columns: 100%; }
   .preview-analytics[data-moderation="true"] .dashboard-metric:not(:first-child) { display: none; }
   .preview-analytics[data-moderation="true"] .dashboard-stat-plot { margin-top: var(--space-12); }
+}
+.dashboard-period-picker {
+  width: calc(2 * var(--size-120) + 4 * var(--space-16) + var(--space-12));
+}
+.dashboard-period-picker .date-input [data-slot="input"] {
+  padding-inline: var(--space-8) calc(var(--control-small) + var(--space-4));
+}
+@media (width < 348px) {
+  .dashboard-period-picker { padding-inline: var(--space-12); }
 }

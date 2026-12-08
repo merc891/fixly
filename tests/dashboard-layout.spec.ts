@@ -143,6 +143,7 @@ test('Боковое меню и выделение текущего разде�
 
 test('Выбор периода и показателя на мобильном', async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 852 })
+  await page.clock.setFixedTime(new Date('2026-12-08T12:00:00Z'))
   await page.goto('./preview/dashboard')
 
   const week = page.getByRole('button', { name: '7 дней', exact: true })
@@ -150,10 +151,59 @@ test('Выбор периода и показателя на мобильном'
   await expect(week).toHaveAttribute('aria-pressed', 'true')
 
   await page.getByRole('button', { name: 'Свой период' }).tap()
-  await page.getByLabel('С', { exact: true }).fill('2026-11-18')
-  await page.getByLabel('По', { exact: true }).fill('2026-11-23')
+  const period = page.getByRole('dialog', { name: 'Выберите период' })
+  await expect(period.getByPlaceholder('С', { exact: true })).toBeVisible()
+  await expect(period.getByPlaceholder('По', { exact: true })).toBeVisible()
+  await period.getByRole('button', { name: 'Применить' }).tap()
+  await expect(period.getByRole('alert')).toBeVisible()
+  await page.getByLabel('С', { exact: true }).fill('18.11.2026')
+  await page.getByLabel('По', { exact: true }).fill('18.11.2026')
+  await period.getByRole('button', { name: 'Открыть календарь' }).last().tap()
+  const calendar = page.getByRole('dialog', { name: 'Выбор даты' })
+  await expect(calendar).toBeVisible()
+  await calendar.locator('[data-day="2026-11-23"] button').tap()
+  await expect(page.getByLabel('По', { exact: true })).toHaveValue('23.11.2026')
+  for (const width of [320, 393]) {
+    await page.setViewportSize({ width, height: 852 })
+    const sizes = await period.evaluate(async (panel) => {
+      await document.fonts.ready
+      const inputs = [...panel.querySelectorAll('input')]
+      const buttons = [...panel.querySelectorAll('form button[data-button-size="sm"]:not(.date-input-trigger)')]
+      const title = getComputedStyle(panel.querySelector('[data-slot="popover-title"]')!)
+      const measure = document.createElement('canvas').getContext('2d')!
+      const gap = ([first, second]: Element[]) => second.getBoundingClientRect().left - first.getBoundingClientRect().right
+      return {
+        fields: gap(inputs),
+        buttons: gap(buttons),
+        title: [title.fontSize, title.fontWeight],
+        fits: inputs.every((input) => {
+          const style = getComputedStyle(input)
+          measure.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+          const insets = [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth]
+            .reduce((sum, size) => sum + Number.parseFloat(size), 0)
+          return input.getBoundingClientRect().width - insets >= measure.measureText(input.value).width
+        }),
+      }
+    })
+    expect(sizes.fields).toBeCloseTo(12, 1)
+    expect(sizes.buttons).toBeCloseTo(8, 1)
+    expect(sizes.title).toEqual(['14px', '600'])
+    expect(sizes.fits).toBe(true)
+  }
   await page.getByRole('button', { name: 'Применить' }).tap()
-  await expect(page.locator('.dashboard-periods [data-custom="true"]')).toContainText('18')
+  const customPeriod = page.locator('.dashboard-periods [data-custom="true"]')
+  await expect(customPeriod).toHaveText('18.11 — 23.11')
+  await customPeriod.tap()
+  await page.getByLabel('С', { exact: true }).fill('10.12.2025')
+  await page.getByLabel('По', { exact: true }).fill('01.01.2026')
+  await page.getByRole('button', { name: 'Применить' }).tap()
+  await expect(customPeriod).toHaveText('10.12.2025 — 01.01')
+  await customPeriod.tap()
+  await page.getByLabel('По', { exact: true }).fill('20.12.2025')
+  await page.getByRole('button', { name: 'Применить' }).tap()
+  await expect(customPeriod).toHaveText('10.12.2025 — 20.12.2025')
+  await page.setViewportSize({ width: 320, height: 852 })
+  expect(await customPeriod.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true)
 
   await page.getByRole('button', { name: 'График: Лидов пришло' }).tap()
   const selected = page.getByRole('button', { name: 'График: Лидов пришло' })

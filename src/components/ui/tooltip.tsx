@@ -51,7 +51,7 @@ function TooltipContent({
           data-slot="tooltip-content"
           role="tooltip"
           className={cn(
-            "z-50 w-max max-w-[min(20rem,calc(100vw_-_2rem))] rounded-lg bg-heading px-(--space-12) py-(--space-8) [font:var(--type-12-long)] text-primary-foreground shadow-(--shadow-popover)",
+            "tooltip-surface z-50",
             className
           )}
           {...props}

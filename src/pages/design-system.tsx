@@ -22,8 +22,9 @@ import { FinanceTotalCard, balances } from '@/features/dashboard/finance-panel'
 import { OfferTableExample } from '@/features/offers/offer-summary'
 import { NewsCarousel } from '@/features/dashboard/news-carousel'
 import { DashboardSetupDialog, SetupStepCard, setupSteps, type SetupProgress } from '@/features/dashboard/dashboard-setup'
-import { AlertDialogExample, AlertExamples, AvatarExample, CollapsibleExample, DialogExample, DropdownMenuExample, EmptyExample, FormExamples, InputExample, LabelExample, NativeSelectExample, PopoverExample, ProgressExample, SeparatorExample, SheetExample, SkeletonExample, TabsExample, TextareaExample, ToggleExample, ToggleGroupExample } from '@/features/design-system/component-examples'
+import { AlertDialogExample, AlertExamples, AvatarExample, CollapsibleExample, DialogExample, DropdownMenuExample, EmptyExample, FormExamples, LabelExample, PopoverExample, ProgressExample, SeparatorExample, SheetExample, SkeletonExample, TabsExample, TextareaExample, ToggleExample, ToggleGroupExample } from '@/features/design-system/component-examples'
 import { MobileExampleFrame, SetupStepsExample, ViewportExamples } from '@/features/design-system/viewport-examples'
+import { ComboboxExample, InputExample } from '@/features/design-system/input-examples'
 import { TypographySpecimens } from '@/features/design-system/typography'
 import tokenSource from '@/styles/tokens.css?raw'
 
@@ -134,6 +135,7 @@ const buttonStates = [
 const icons = [
   ['help', 'Подсказка', 'inline'], ['check', 'Подтверждение', 'inline'], ['pin', 'Города', 'inline'],
   ['zap', 'Быстрое действие', 'inline'], ['wallet', 'Баланс', 'inline'],
+  ['eye', 'Показать пароль', 'inline'], ['eyeOff', 'Скрыть пароль', 'inline'], ['calendar', 'Выбор даты', 'inline'],
   ['user', 'Профиль', 'inline'], ['bank', 'Реквизиты для выплат', 'inline'], ['key', 'Постбэки и API-ключ', 'inline'], ['logout', 'Выйти', 'inline'],
   ['grid', 'Главная', 'large'], ['tag', 'Офферы', 'large'], ['branch', 'Потоки', 'large'],
   ['bag', 'Авито', 'large'], ['phone', 'Телефония', 'large'], ['users', 'Лиды', 'large'],
@@ -189,6 +191,7 @@ const sections = [
     ['carousel', 'Carousel'],
     ['carousel-pagination', 'CarouselPagination'],
     ['collapsible', 'Collapsible'],
+    ['combobox', 'Combobox'],
     ['overlays', 'Dialog'],
     ['dropdown-menu', 'DropdownMenu'],
     ['empty', 'Empty'],
@@ -196,7 +199,6 @@ const sections = [
     ['finance-total-card', 'FinanceTotalCard'],
     ['input', 'Input'],
     ['label', 'Label'],
-    ['native-select', 'NativeSelect'],
     ['navigation-item', 'NavigationItem'],
     ['notification-count', 'NotificationCount'],
     ['percent-badge', 'PercentBadge'],
@@ -225,6 +227,7 @@ const subsectionPages: Record<string, string> = {
   'spacing-guide-title': 'spacing', 'spacing-events-example': 'spacing', 'spacing-finance-title': 'spacing',
   'spacing-offers-title': 'spacing', 'empty-state-rules': 'skeleton',
   'scroll-area': 'event-cards', 'scroll-area-title': 'event-cards',
+  'native-select': 'dropdown-menu', 'native-select-title': 'dropdown-menu',
 }
 
 function catalogPage(hash: string) {
@@ -636,6 +639,7 @@ export function DesignSystem() {
                 <div className="catalog-sample"><div className="catalog-button-preview"><DemoButton>Подробнее</DemoButton></div><span>40 px · Type 14 Semibold</span></div>
                 <div className="catalog-sample"><div className="catalog-button-preview"><DemoButton size="icon" aria-label="Подробнее"><FixlyIcon name="help" data-icon="inline-start" /></DemoButton></div><span>Иконка · 40 px</span></div>
               </div>
+              <p>Между соседними компактными кнопками высотой 32 px оставляйте 8 px.</p>
             </div>
             <div className="catalog-component-row">
               <h2>Интерактивные варианты</h2>
@@ -762,16 +766,16 @@ export function DesignSystem() {
           </div>
         </CatalogSection>
 
+        <CatalogSection id="combobox" title="Combobox">
+          <ComboboxExample />
+        </CatalogSection>
+
         <CatalogSection id="input" title="Input">
           <InputExample />
         </CatalogSection>
 
         <CatalogSection id="label" title="Label">
           <LabelExample />
-        </CatalogSection>
-
-        <CatalogSection id="native-select" title="NativeSelect">
-          <NativeSelectExample />
         </CatalogSection>
 
         <CatalogSection id="navigation-item" title="NavigationItem">
@@ -882,13 +886,20 @@ export function DesignSystem() {
         </CatalogSection>
 
         <CatalogSection id="tooltip" title="Tooltip">
-          <div className="catalog-example">
-            <div>
-              <Tooltip>
-                <TooltipTrigger aria-describedby="approval-tooltip" render={<Button variant="secondary" />}><FixlyIcon name="help" /> О подтверждении</TooltipTrigger>
-                <TooltipContent id="approval-tooltip">Доля подтверждённых лидов за выбранный период</TooltipContent>
-              </Tooltip>
-            </div>
+          <div className="catalog-example-grid">
+            <section className="catalog-example">
+              <h2>Внешний вид</h2>
+              <span className="tooltip-surface">Доля подтверждённых лидов за выбранный период</span>
+            </section>
+            <section className="catalog-example">
+              <h2>Интерактивный пример</h2>
+              <div>
+                <Tooltip>
+                  <TooltipTrigger aria-describedby="approval-tooltip" render={<Button variant="secondary" />}><FixlyIcon name="help" /> О подтверждении</TooltipTrigger>
+                  <TooltipContent id="approval-tooltip">Доля подтверждённых лидов за выбранный период</TooltipContent>
+                </Tooltip>
+              </div>
+            </section>
           </div>
         </CatalogSection>
       </main>

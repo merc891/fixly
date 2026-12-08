@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import managerPortrait from '../../../assets/events/mgrDmitry.webp'
 import { sitePath } from '@/lib/site-path'
@@ -10,16 +10,17 @@ import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Popover, PopoverClose, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { Progress, ProgressLabel } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Toggle } from '@/components/ui/toggle'
@@ -32,7 +33,7 @@ export function FormExamples() {
 
   return (
     <div className="catalog-example-grid">
-      <form className="catalog-example" aria-label="Пример формы обращения" noValidate onSubmit={(event) => {
+      <form className="catalog-example catalog-field-states" aria-label="Пример формы обращения" noValidate onSubmit={(event) => {
         event.preventDefault()
         const email = event.currentTarget.elements.namedItem('email') as HTMLInputElement
         setEmailError(!email.validity.valid)
@@ -40,22 +41,15 @@ export function FormExamples() {
         if (!email.validity.valid) email.focus()
       }}>
         <FieldGroup className="gap-4">
-          <Field>
-            <FieldLabel htmlFor="catalog-topic">Тема обращения</FieldLabel>
-            <NativeSelect className="w-full" id="catalog-topic" name="topic" defaultValue="flow">
-              <NativeSelectOption value="flow">Вопрос по потоку</NativeSelectOption>
-              <NativeSelectOption value="payment">Выплаты</NativeSelectOption>
-              <NativeSelectOption value="other">Другой вопрос</NativeSelectOption>
-            </NativeSelect>
-          </Field>
-          <Field data-invalid={emailError || undefined}>
+          <TopicDropdown outlined icons={false} />
+          <Field className="gap-1" data-invalid={emailError || undefined}>
             <FieldLabel htmlFor="catalog-email">Электронная почта</FieldLabel>
             <Input required type="email" id="catalog-email" name="email" placeholder="partner@example.ru" aria-invalid={emailError || undefined} aria-describedby={emailError ? 'catalog-email-error' : 'catalog-email-description'} onChange={() => { setEmailError(false); setValid(false) }} />
             {emailError
               ? <FieldError id="catalog-email-error">Укажи адрес в формате name@example.ru</FieldError>
               : <FieldDescription id="catalog-email-description">На этот адрес придёт ответ</FieldDescription>}
           </Field>
-          <Field>
+          <Field className="gap-1">
             <FieldLabel htmlFor="catalog-message">Сообщение</FieldLabel>
             <Textarea id="catalog-message" name="message" placeholder="Опиши вопрос или укажи номер потока" />
           </Field>
@@ -105,11 +99,79 @@ export function CollapsibleExample() {
 
 export function DropdownMenuExample() {
   return (
-    <div className="catalog-example">
-      <div>
-        <ProfileMenu state="ok" dashboardPath={sitePath('/preview/dashboard')} />
+    <>
+      <div className="catalog-dropdown-variants">
+        <section className="catalog-example">
+          <h2>Без обводки</h2>
+          <div className="grid justify-items-start gap-1">
+            <Label htmlFor="catalog-profile-dropdown">Профиль</Label>
+            <ProfileMenu state="ok" dashboardPath={sitePath('/preview/dashboard')} triggerId="catalog-profile-dropdown" />
+          </div>
+        </section>
+        <section className="catalog-example">
+          <h2>С обводкой</h2>
+          <TopicDropdown outlined icons={false} />
+        </section>
       </div>
-    </div>
+      <DropdownMenuPlayground />
+    </>
+  )
+}
+
+const dropdownTopics = [
+  { label: 'Вопрос по потоку', icon: 'branch' },
+  { label: 'Выплаты', icon: 'wallet' },
+  { label: 'Другой вопрос', icon: 'chat' },
+] as const
+
+function TopicDropdown({ outlined, icons }: { outlined: boolean; icons: boolean }) {
+  const id = useId()
+  const [selected, setSelected] = useState<string>(dropdownTopics[0].label)
+  const topic = dropdownTopics.find(({ label }) => label === selected) ?? dropdownTopics[0]
+
+  return (
+    <Field className="gap-1">
+      <Label htmlFor={id}>Тема обращения</Label>
+      <DropdownMenu>
+        <DropdownMenuTrigger id={id} render={<Button variant="ghost" className="catalog-dropdown-trigger" data-outlined={outlined || undefined} />} aria-label={`Тема обращения: ${topic.label}`}>
+          {icons && <FixlyIcon name={topic.icon} />}
+          <span>{topic.label}</span>
+          <Chevron direction="down" data-menu-chevron="" />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="menu-surface catalog-topic-menu" sideOffset={8}>
+          <DropdownMenuRadioGroup value={selected} onValueChange={setSelected} aria-label="Тема обращения">
+            {dropdownTopics.map(({ label, icon }) => (
+              <DropdownMenuRadioItem key={label} value={label} showIndicator={icons} closeOnClick>
+                {icons && <FixlyIcon name={icon} />}
+                {label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </Field>
+  )
+}
+
+function DropdownMenuPlayground() {
+  const [outlined, setOutlined] = useState(false)
+  const [icons, setIcons] = useState(false)
+
+  return (
+    <section className="catalog-example catalog-dropdown-playground" aria-labelledby="dropdown-playground">
+      <h2 id="dropdown-playground">Интерактивный пример</h2>
+      <div className="catalog-inline catalog-dropdown-options">
+        <Label htmlFor="dropdown-outline">
+          <Switch id="dropdown-outline" checked={outlined} onCheckedChange={setOutlined} />
+          Обводка
+        </Label>
+        <Label htmlFor="dropdown-icons">
+          <Switch id="dropdown-icons" checked={icons} onCheckedChange={setIcons} />
+          Иконки
+        </Label>
+      </div>
+      <TopicDropdown outlined={outlined} icons={icons} />
+    </section>
   )
 }
 
@@ -127,40 +189,12 @@ export function EmptyExample() {
   )
 }
 
-export function InputExample() {
-  return (
-    <div className="catalog-example">
-      <Input type="email" aria-label="Электронная почта" placeholder="partner@example.ru" />
-      <Field data-invalid>
-        <FieldLabel htmlFor="catalog-url">Адрес сайта</FieldLabel>
-        <Input id="catalog-url" type="url" defaultValue="klop-msk" aria-invalid="true" aria-describedby="catalog-url-error" />
-        <FieldError id="catalog-url-error">Введи полный адрес с https://</FieldError>
-      </Field>
-    </div>
-  )
-}
-
 export function LabelExample() {
   return (
     <div className="catalog-example">
       <Field data-disabled>
         <Label htmlFor="catalog-account">ID аккаунта</Label>
         <Input id="catalog-account" disabled value="45348" />
-      </Field>
-    </div>
-  )
-}
-
-export function NativeSelectExample() {
-  return (
-    <div className="catalog-example">
-      <Field>
-        <FieldLabel htmlFor="sample-topic">Тема обращения</FieldLabel>
-        <NativeSelect className="w-full" id="sample-topic" name="topic" defaultValue="flow">
-          <NativeSelectOption value="flow">Вопрос по потоку</NativeSelectOption>
-          <NativeSelectOption value="payment">Выплаты</NativeSelectOption>
-          <NativeSelectOption value="other">Другой вопрос</NativeSelectOption>
-        </NativeSelect>
       </Field>
     </div>
   )
@@ -279,12 +313,41 @@ export function TabsExample() {
 }
 
 export function TextareaExample() {
+  const [labeled, setLabeled] = useState(true)
+  const states = [
+    { key: 'default', label: 'Обычное' },
+    { key: 'hover', label: 'Наведение' },
+    { key: 'focus', label: 'Фокус ввода' },
+    { key: 'invalid', label: 'Ошибка' },
+    { key: 'disabled', label: 'Недоступно' },
+  ]
+
   return (
-    <div className="catalog-example">
-      <Field>
-        <FieldLabel htmlFor="sample-message">Сообщение</FieldLabel>
-        <Textarea id="sample-message" name="message" placeholder="Опиши вопрос или укажи номер потока" />
-      </Field>
+    <div className="catalog-example catalog-field-states">
+      <div className="catalog-inline catalog-input-options">
+        <Label htmlFor="textarea-show-label">
+          <Switch id="textarea-show-label" checked={labeled} onCheckedChange={setLabeled} />
+          С лейблом
+        </Label>
+      </div>
+      <FieldGroup className="catalog-example-grid">
+        {states.map(({ key, label }) => {
+          const invalid = key === 'invalid'
+          const disabled = key === 'disabled'
+          const id = `textarea-${key}`
+
+          return (
+            <Field key={key} className="gap-1" data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
+              <span className="supporting-text" id={`${id}-state`}>{label}</span>
+              {labeled && <FieldLabel htmlFor={id}>Сообщение</FieldLabel>}
+              <Textarea id={id} data-preview={key} placeholder="Опишите вопрос или укажите номер потока" disabled={disabled}
+                aria-label={labeled ? undefined : 'Сообщение'}
+                aria-invalid={invalid || undefined} aria-describedby={invalid ? `${id}-state ${id}-error` : `${id}-state`} />
+              {invalid && <FieldError id={`${id}-error`}>Введите сообщение</FieldError>}
+            </Field>
+          )
+        })}
+      </FieldGroup>
     </div>
   )
 }

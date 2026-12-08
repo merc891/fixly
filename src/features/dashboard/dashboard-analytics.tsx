@@ -5,8 +5,8 @@ import { PercentBadge } from '@/components/ui/percent-badge'
 import { Button } from '@/components/ui/button'
 import { CarouselPagination } from '@/components/ui/carousel-pagination'
 import { Empty, EmptyDescription, EmptyHeader } from '@/components/ui/empty'
-import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
-import { Input } from '@/components/ui/input'
+import { DateInput, parseDateInput } from '@/components/ui/date-input'
+import { Field, FieldError, FieldGroup } from '@/components/ui/field'
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -15,7 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { OfferSummary } from '@/features/offers/offer-summary'
 
 import { DashboardChart } from './dashboard-chart'
-import { formatNumber, getAnalytics, getRange, percent, periods, rangeLabel, rubles, sum, type Period, type Preset } from './dashboard-data'
+import { formatNumber, getAnalytics, percent, periods, rangeLabel, rubles, sum, type Period, type Preset } from './dashboard-data'
 import { RefusalSummary } from './refusal-summary'
 
 const metrics = {
@@ -26,11 +26,14 @@ const metrics = {
 type Metric = keyof typeof metrics
 const metricKeys = Object.keys(metrics) as Metric[]
 const signed = new Intl.NumberFormat('ru-RU', { signDisplay: 'always', useGrouping: 'min2' })
+const rangeFields = [{ name: 'from', label: 'С' }, { name: 'to', label: 'По' }] as const
+const minPeriodDate = new Date(1900, 0, 1)
+const maxPeriodDate = new Date(2099, 11, 31)
 
 function PeriodPicker({ period, onChange }: { period: Period; onChange: (value: Period) => void }) {
   const [open, setOpen] = useState(false)
+  const [errors, setErrors] = useState<string[]>([])
   const id = useId()
-  const range = getRange(period)
 
   return (
     <div className="dashboard-stat-filters">
@@ -40,22 +43,49 @@ function PeriodPicker({ period, onChange }: { period: Period; onChange: (value: 
         }}>
           {(Object.keys(periods) as Preset[]).map((value) => <ToggleGroupItem key={value} value={value}>{periods[value]}</ToggleGroupItem>)}
         </ToggleGroup>
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger data-custom={typeof period !== 'string'}>{typeof period === 'string' ? 'Свой период' : rangeLabel(period)}</PopoverTrigger>
-          <PopoverContent align="start">
-            <PopoverTitle>Выберите период</PopoverTitle>
-            <form className="grid gap-4" onSubmit={(event) => {
+        <Popover open={open} onOpenChange={(next) => {
+          setOpen(next)
+          if (!next) setErrors([])
+        }}>
+          <PopoverTrigger data-custom={typeof period !== 'string'}>{typeof period === 'string' ? 'Свой период' : rangeLabel(period, true)}</PopoverTrigger>
+          <PopoverContent align="start" className="dashboard-period-picker">
+            <PopoverTitle className="[font:var(--type-14-semibold)]">Выберите период</PopoverTitle>
+            <form className="grid gap-4" noValidate onSubmit={(event) => {
               event.preventDefault()
-              const values = new FormData(event.currentTarget)
-              const [from, to] = [String(values.get('from')), String(values.get('to'))].sort()
+              const fields = rangeFields.map(({ name }) => event.currentTarget.elements.namedItem(name) as HTMLInputElement)
+              const invalid = fields.filter(({ value }) => {
+                const date = parseDateInput(value)
+                return !date || date < minPeriodDate || date > maxPeriodDate
+              })
+              setErrors(invalid.map(({ name }) => name))
+              if (invalid.length) {
+                invalid[0].focus()
+                return
+              }
+              const [from, to] = fields.map(({ value }) => value.split('.').reverse().join('-')).sort()
               onChange({ from, to })
               setOpen(false)
             }}>
-              <FieldGroup className="grid grid-cols-2 gap-2">
-                <Field><FieldLabel htmlFor={`${id}-from`}>С</FieldLabel><Input type="date" id={`${id}-from`} name="from" min="1900-01-01" max="2099-12-31" required defaultValue={range.from} /></Field>
-                <Field><FieldLabel htmlFor={`${id}-to`}>По</FieldLabel><Input type="date" id={`${id}-to`} name="to" min="1900-01-01" max="2099-12-31" required defaultValue={range.to} /></Field>
+              <FieldGroup className="grid grid-cols-2 gap-(--space-12)">
+                {rangeFields.map(({ name, label }) => (
+                  <Field key={name} data-invalid={errors.includes(name) || undefined}>
+                    <DateInput
+                      name={name}
+                      placeholder={label}
+                      aria-label={label}
+                      aria-invalid={errors.includes(name) || undefined}
+                      aria-describedby={errors.includes(name) ? `${id}-date-error` : undefined}
+                      minDate={minPeriodDate}
+                      maxDate={maxPeriodDate}
+                      required
+                      defaultValue={typeof period === 'string' ? undefined : period[name].split('-').reverse().join('.')}
+                      onDateChange={() => setErrors((previous) => previous.filter((field) => field !== name))}
+                    />
+                  </Field>
+                ))}
               </FieldGroup>
-              <div className="flex flex-wrap justify-end gap-2">
+              {errors.length > 0 && <FieldError id={`${id}-date-error`}>Укажите даты в формате ДД.ММ.ГГГГ с 1900 по 2099 год</FieldError>}
+              <div className="flex flex-wrap justify-end gap-(--space-8)">
                 <PopoverClose render={<Button size="sm" variant="secondary" />}>Отмена</PopoverClose>
                 <Button type="submit" size="sm">Применить</Button>
               </div>

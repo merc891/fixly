@@ -96,7 +96,7 @@ const profileDemoActions = {
   logout: { title: 'Выйти', description: 'В предпросмотре нет активной сессии аккаунта.' },
 } as const
 
-export function ProfileMenu({ state, dashboardPath = '' }: { state: DashboardState; dashboardPath?: string }) {
+export function ProfileMenu({ state, dashboardPath = '', triggerId }: { state: DashboardState; dashboardPath?: string; triggerId?: string }) {
   const [overviewOpen, setOverviewOpen] = useState(false)
   const [demoAction, setDemoAction] = useState<keyof typeof profileDemoActions | null>(null)
   const demo = demoAction ? profileDemoActions[demoAction] : null
@@ -104,12 +104,12 @@ export function ProfileMenu({ state, dashboardPath = '' }: { state: DashboardSta
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger render={<Button variant="ghost" className="dashboard-profile-trigger" />} aria-label="Профиль Алексея">
+        <DropdownMenuTrigger id={triggerId} render={<Button variant="ghost" className="dashboard-profile-trigger" />} aria-label="Профиль Алексея">
           <IconButtonSurface><ProfileIcon /></IconButtonSurface>
           <span className="dashboard-profile-text"><strong>Алексей</strong><small>ID 45348</small></span>
-          <Chevron direction="down" />
+          <Chevron direction="down" data-menu-chevron="" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={8} className="dashboard-profile-menu">
+        <DropdownMenuContent align="end" sideOffset={8} className="dashboard-profile-menu menu-surface">
           <DropdownMenuItem onClick={() => setOverviewOpen(true)}><FixlyIcon name="user" />Профиль</DropdownMenuItem>
           <DropdownMenuItem render={<a href={`${dashboardPath}#finance`} />}><FixlyIcon name="bank" />Реквизиты для выплат</DropdownMenuItem>
           <DropdownMenuItem onClick={() => setDemoAction('integrations')}><FixlyIcon name="key" />Постбэки и API-ключ</DropdownMenuItem>

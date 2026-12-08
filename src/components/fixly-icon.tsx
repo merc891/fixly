@@ -2,7 +2,12 @@ import type { ComponentProps } from 'react'
 
 import stats from '../../assets/icons/untitled-ui/bar-chart-square-02.svg?no-inline'
 import bank from '../../assets/icons/untitled-ui/bank.svg?no-inline'
+import calendar from '../../assets/icons/untitled-ui/calendar.svg?no-inline'
+import chevronLeft from '../../assets/icons/untitled-ui/chevron-left.svg?no-inline'
+import chevronRight from '../../assets/icons/untitled-ui/chevron-right.svg?no-inline'
 import check from '../../assets/icons/untitled-ui/check-verified-01.svg?no-inline'
+import eye from '../../assets/icons/untitled-ui/eye.svg?no-inline'
+import eyeOff from '../../assets/icons/untitled-ui/eye-off.svg?no-inline'
 import branch from '../../assets/icons/untitled-ui/git-branch-01.svg?no-inline'
 import help from '../../assets/icons/untitled-ui/help-circle.svg?no-inline'
 import key from '../../assets/icons/untitled-ui/key-01.svg?no-inline'
@@ -19,7 +24,7 @@ import users from '../../assets/icons/untitled-ui/users-01.svg?no-inline'
 import wallet from '../../assets/icons/untitled-ui/wallet-02.svg?no-inline'
 import zap from '../../assets/icons/untitled-ui/zap-fast.svg?no-inline'
 
-const icons = { stats, check, help, grid, pin, tag, wallet, branch, chat, users, phone, bag, referrals, zap, user, bank, key, logout }
+const icons = { stats, check, help, grid, pin, tag, wallet, branch, chat, users, phone, bag, referrals, zap, user, bank, key, logout, eye, eyeOff, calendar, chevronLeft, chevronRight }
 
 export type IconName = keyof typeof icons
 export type IconSize = 'inline' | 'large'

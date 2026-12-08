@@ -18,7 +18,14 @@ export const rubles = (value: number) => `${formatNumber(value)}\u00a0₽`
 export const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
 export const percent = (part: number, total: number) => total ? Math.round(part / total * 100) : 0
 export const today = () => moscowDate.format(new Date())
-export const rangeLabel = (range: DateRange) => `${shortDate.format(asDate(range.from))} — ${shortDate.format(asDate(range.to))}`
+export function rangeLabel(range: DateRange, includeOtherYears = false) {
+  const currentYear = today().slice(0, 4)
+  return [range.from, range.to].map((value) => {
+    const date = shortDate.format(asDate(value))
+    const year = value.slice(0, 4)
+    return includeOtherYears && year !== currentYear ? `${date}.${year}` : date
+  }).join(' — ')
+}
 
 export function getRange(period: Period): DateRange {
   if (typeof period !== 'string') return period
