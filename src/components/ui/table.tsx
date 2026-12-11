@@ -1,9 +1,12 @@
 "use client"
 
 import * as React from "react"
+import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+type TableProps = React.ComponentProps<"table"> & { rowStyle?: "cards" }
+
+function Table({ className, rowStyle, ...props }: TableProps) {
   return (
     <div
       data-slot="table-container"
@@ -11,6 +14,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     >
       <table
         data-slot="table"
+        data-row-style={rowStyle}
         className={cn("w-full caption-bottom [font:var(--type-14)]", className)}
         {...props}
       />
@@ -103,8 +107,71 @@ function TableCaption({
   )
 }
 
+type SimpleTableRow = {
+  label: string
+  values: readonly [React.ReactNode] | readonly [React.ReactNode, React.ReactNode]
+  key?: string
+}
+
+function SimpleTable({ columns, rows, empty, className, rowStyle, ...props }: Omit<TableProps, "children"> & {
+  columns?: readonly [string, string] | readonly [string, string, string]
+  rows: readonly SimpleTableRow[]
+  empty?: React.ReactNode
+}) {
+  const columnCount = columns?.length ?? (rows[0]?.values.length === 2 ? 3 : 2)
+
+  return (
+    <Table data-variant="simple" {...props} rowStyle={rowStyle} className={cn("table-fixed", className)}>
+      <colgroup>
+        <col className={columnCount === 2 ? "w-2/5 sm:w-[calc(var(--size-120)+var(--size-32))]" : "w-2/5"} />
+        <col />
+        {columnCount === 3 && <col />}
+      </colgroup>
+      {columns && (
+        <TableHeader>
+          <tr data-slot="table-row">
+            {columns.map((column, index) => (
+              <TableHead key={column} scope="col" className={cn("h-auto px-0 py-(--space-12) [overflow-wrap:anywhere]", index > 0 && "ps-(--space-12)")}>
+                {column}
+              </TableHead>
+            ))}
+          </tr>
+        </TableHeader>
+      )}
+      <TableBody>
+        {rows.map(({ label, values, key }, index) => (
+          <React.Fragment key={key ?? label}>
+            {index > 0 && rowStyle !== "cards" && (
+              <tr aria-hidden="true">
+                <td colSpan={columnCount} className="p-0"><Separator /></td>
+              </tr>
+            )}
+            <tr data-slot="table-row">
+              <th scope="row" className="py-(--space-12) text-start align-top font-normal text-muted-foreground [overflow-wrap:anywhere]">{label}</th>
+              {values.map((value, valueIndex) => (
+                <TableCell key={valueIndex} className="p-0 py-(--space-12) ps-(--space-12) align-top [overflow-wrap:anywhere]">{value}</TableCell>
+              ))}
+            </tr>
+          </React.Fragment>
+        ))}
+        {rows.length === 0 && empty && (
+          <tr data-slot="table-row"><TableCell colSpan={columnCount} className="px-0 text-muted-foreground">{empty}</TableCell></tr>
+        )}
+      </TableBody>
+    </Table>
+  )
+}
+
+function KeyValueTable({ rows, ...props }: Omit<TableProps, "children"> & {
+  rows: readonly (readonly [label: string, value: React.ReactNode, key?: string])[]
+}) {
+  return <SimpleTable {...props} data-variant="key-value" rows={rows.map(([label, value, key]) => ({ label, values: [value], key }))} />
+}
+
 export {
   Table,
+  SimpleTable,
+  KeyValueTable,
   TableHeader,
   TableBody,
   TableFooter,

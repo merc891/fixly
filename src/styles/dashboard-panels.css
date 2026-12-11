@@ -47,6 +47,9 @@
 
 .dashboard-news-header h2, .dashboard-panel-header h2 { font: var(--type-16); }
 .dashboard-news-header > div { display: flex; block-size: 0; flex: none; align-items: center; gap: var(--space-8); }
+.dashboard-news[data-compact] { --panel-height: var(--offer-card-height); }
+.dashboard-news[data-compact]:focus-visible { outline: 1px solid var(--ring); outline-offset: 2px; }
+.dashboard-news[data-compact] .dashboard-news-slide { padding-block-start: var(--panel-padding-block-start); }
 .dashboard-news [data-slot="carousel-content"] > div, .dashboard-news [data-slot="carousel-item"] { height: 100%; }
 .dashboard-news [data-slot="carousel-content"] > div { touch-action: pan-y pinch-zoom; }
 
@@ -107,7 +110,7 @@
   .dashboard-news-slide[data-slide="idea"] { --scene-width: 65%; --scene-height: auto; --scene-right: -11%; --scene-bottom: -20%; }
 }
 
-.dashboard-news-slide h3 { max-width: 100%; color: var(--primary-foreground); font: var(--type-32); letter-spacing: -.02em; }
+.dashboard-news-slide h3 { max-width: 100%; color: inherit; font: var(--type-32); letter-spacing: -.02em; }
 .dashboard-news-slide h3 span { display: block; }
 .dashboard-news-slide p { max-width: 41%; color: var(--news-caption); opacity: .65; }
 .dashboard-news-action > :is(a, button) { color: var(--on-light-control); }
@@ -182,7 +185,6 @@
   border-radius: inherit;
   text-align: start;
 }
-button.dashboard-event:hover { box-shadow: inset 0 0 0 1px var(--card-hover-outline); }
 button.dashboard-event:hover strong { color: var(--primary); }
 button.dashboard-event:hover .dashboard-event-heading i { background: var(--primary); }
 .dashboard-event-preview .dashboard-event { height: 100%; min-height: 0; }
@@ -201,6 +203,7 @@ button.dashboard-event:hover .dashboard-event-heading i { background: var(--prim
 .dashboard-event-art[data-art="flow"] img { transform: scale(1.14); }
 .dashboard-event-art[data-art="payout"] img { filter: grayscale(1) brightness(1.6) contrast(.65) sepia(1) hue-rotate(215deg) saturate(3.2) brightness(1.05); }
 .dashboard-event-copy { min-width: 0; align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr; }
+.dashboard-event-copy[data-summary="hidden"] { grid-template-rows: auto 1fr; }
 :is(.dashboard-event-heading, .dashboard-finance-total strong) { color: var(--foreground); font: var(--type-14-semibold); }
 .dashboard-event-heading { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); }
 .dashboard-event :is(strong, small) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

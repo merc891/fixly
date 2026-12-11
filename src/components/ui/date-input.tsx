@@ -14,7 +14,7 @@ export function parseDateInput(value: string) {
   if (year > 0 && date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day) return date
 }
 
-export function DateInput({ defaultValue, readOnly, disabled, placeholder = 'ДД.ММ.ГГГГ', minDate, maxDate, onDateChange, ...props }: ComponentProps<typeof Input> & { onDateChange?: () => void; minDate?: Date; maxDate?: Date }) {
+export function DateInput({ defaultValue, readOnly, disabled, placeholder = 'ДД.ММ.ГГГГ', minDate, maxDate, onDateChange, ...props }: ComponentProps<'input'> & { onDateChange?: () => void; minDate?: Date; maxDate?: Date }) {
   const [value, setValue] = useState(String(defaultValue ?? ''))
   const [open, setOpen] = useState(false)
 

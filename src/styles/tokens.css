@@ -20,6 +20,7 @@
   --fixly-stroke: #d4d5dc;
   --fixly-violet: #6246e1;
   --fixly-lavender: #eae7f9;
+  --fixly-lavender-soft: #c1b2ea;
   --fixly-lavender-strong: #b299ff;
   --fixly-lavender-logo: #9c88fa;
   --fixly-danger: #ad2e46;
@@ -32,9 +33,11 @@
   --fixly-gray-medium: #b8b8b8;
   --fixly-coral-red: #df4059;
   --fixly-slate-light: #8291af;
+  --fixly-blue: #2563eb;
   --fixly-peach: #f0a08c;
   --fixly-teal: #75b9be;
   --fixly-lime-pale: #d7f4ba;
+  --fixly-green: #00cc66;
   --fixly-green-deep: #345b26;
   --fixly-lime: #b8ea77;
   --fixly-salmon: #ffac9a;
@@ -90,15 +93,25 @@
   --size-96: var(--dimension-96);
   --size-120: var(--dimension-120);
 
+  --radius-badge: var(--dimension-8);
   --radius-card: var(--dimension-12);
   --radius-panel: var(--dimension-16);
   --radius-pill: 9999px;
   --shadow-popover: 0 2px 6px rgba(20, 22, 43, .06), 0 20px 48px rgba(20, 22, 43, .16);
 
+  --drawer-width: 480px;
+  --drawer-inset: var(--space-12);
+  --drawer-padding: var(--space-24);
+  --drawer-overlay: color-mix(in srgb, var(--heading) 32%, transparent);
+  --drawer-blur: var(--size-4);
+  --drawer-duration: 240ms;
+  --drawer-ease: cubic-bezier(0.32, 0.72, 0, 1);
+
   --font-ui: 'Golos Text', Arial, sans-serif;
   --type-percent: 400 10px / 125% var(--font-ui);
   --type-11: 400 11px / 125% var(--font-ui);
   --type-12: 400 12px / 120% var(--font-ui);
+  --type-12-semibold: 600 12px / 120% var(--font-ui);
   --type-12-long: 400 12px / 140% var(--font-ui);
   --type-14: 400 14px / 150% var(--font-ui);
   --type-14-semibold: 600 14px / 120% var(--font-ui);
@@ -126,7 +139,7 @@
   --placeholder-fade: linear-gradient(black 70%, transparent);
   --placeholder-list-fade: linear-gradient(black, rgb(0 0 0 / 65%) 45%, transparent);
   --placeholder-line-compact: 10px;
-  --muted-foreground: var(--fixly-slate-muted);
+  --muted-foreground: var(--text-caption);
   --accent: var(--fixly-lavender);
   --accent-foreground: var(--heading);
   --destructive: var(--fixly-danger);
@@ -145,12 +158,14 @@
   --unread-indicator: var(--fixly-lavender);
   --icon-attention: var(--fixly-coral-red);
   --icon-subtle: var(--fixly-slate-light);
+  --selection-check-color: var(--fixly-blue);
   --icon-navigation-color: var(--text-caption);
   --icon-navigation-active: var(--balance-surface);
 
   /* Размеры общих элементов и оболочки. */
   --control-small: var(--size-32);
   --control-default: var(--size-40);
+  --icon-badge: var(--size-12);
   --icon-inline: var(--size-16);
   --icon-large: 20px;
   --icon-stroke-width: 1.5px;
@@ -162,6 +177,7 @@
   --dashboard-mobile-width: 640px;
   --dashboard-sidebar-width: 268px;
   --dropdown-menu-width: 220px;
+  --offer-card-height: 330px;
   --dashboard-sidebar-collapsed: 76px;
 }
 

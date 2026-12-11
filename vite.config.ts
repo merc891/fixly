@@ -6,11 +6,15 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { dashboardSections, mobileTypographyPreviewFile } from './src/features/dashboard/dashboard-sections'
 
+import { offerDetailIds, offerDetailPath, offerGeographyPreviewPath } from './src/features/offers/offer-routes'
+
 const root = fileURLToPath(new URL('.', import.meta.url))
 const appPages = [
   'design-system',
   'design-system/preview',
+  offerGeographyPreviewPath.slice(1),
   ...dashboardSections.map(({ id }) => `preview/${id}`),
+  ...offerDetailIds.map((id) => offerDetailPath(id).slice(1)),
 ]
 
 export default defineConfig({

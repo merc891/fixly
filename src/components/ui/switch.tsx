@@ -9,7 +9,7 @@ export function Switch({ className, ...props }: SwitchPrimitive.Root.Props) {
       nativeButton
       render={<button type="button" />}
       className={cn(
-        "group/switch inline-flex h-(--size-24) w-(--size-40) shrink-0 items-center rounded-full bg-input p-(--space-4) transition-colors data-checked:bg-primary disabled:opacity-50",
+        "group/switch inline-flex h-(--size-24) w-(--size-40) shrink-0 items-center rounded-full p-(--space-4) transition-colors motion-reduce:transition-none",
         className,
       )}
       {...props}

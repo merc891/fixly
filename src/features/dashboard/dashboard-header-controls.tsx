@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactElement } from 'react'
 
 import managerPortrait from '../../../assets/events/mgrDmitry.webp'
 import { Chevron, FixlyIcon, HeaderWalletIcon, ManagerChatIcon, ProfileIcon } from '@/components/fixly-icon'
@@ -22,51 +22,65 @@ type DashboardState = keyof typeof balances
 const topics = ['Вопрос по потоку или телефонии', 'Индивидуальные ставки и гео', 'Спорный лид или статистика', 'Выплаты и реквизиты']
 
 export function ManagerContact({ onSend }: { onSend: Events['addTicket'] }) {
-  const [submitted, setSubmitted] = useState(false)
-  const id = useId()
-
   return (
     <div className="dashboard-manager">
       <Avatar><AvatarImage src={managerPortrait} alt="" /><AvatarFallback>Д</AvatarFallback></Avatar>
       <span><strong>Дмитрий</strong><small>Личный менеджер</small></span>
-      <Dialog onOpenChange={(open) => { if (!open) setSubmitted(false) }}>
-        <DialogTrigger render={<IconButton />} aria-label="Написать личному менеджеру Дмитрию"><ManagerChatIcon /></DialogTrigger>
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>{submitted ? 'Обращение создано' : 'Написать менеджеру'}</DialogTitle>
-            <DialogDescription>{submitted ? 'Обращение появилось во вкладке «Тикеты» в предпросмотре.' : 'Дмитрий · ответ придёт в раздел «Тикеты»'}</DialogDescription>
-          </DialogHeader>
-          {submitted ? (
-            <DialogFooter><DialogClose render={<Button />}>Готово</DialogClose></DialogFooter>
-          ) : (
-            <form className="grid gap-4" onSubmit={(event) => {
-              event.preventDefault()
-              const data = new FormData(event.currentTarget)
-              const message = String(data.get('message')).trim()
-              if (!message) return
-              onSend(String(data.get('topic')), message)
-              setSubmitted(true)
-            }}>
-              <FieldGroup className="gap-4">
-                <Field>
-                  <FieldLabel htmlFor={`${id}-topic`}>Тема обращения</FieldLabel>
-                  <NativeSelect className="w-full" id={`${id}-topic`} name="topic">{topics.map((topic) => <NativeSelectOption key={topic} value={topic}>{topic}</NativeSelectOption>)}</NativeSelect>
-                </Field>
-                <Field>
-                  <FieldLabel htmlFor={`${id}-message`}>Сообщение</FieldLabel>
-                  <Textarea id={`${id}-message`} name="message" required maxLength={2000}
-                    onChange={(event) => event.target.setCustomValidity(event.target.value && !event.target.value.trim() ? 'Введите текст обращения' : '')} />
-                </Field>
-              </FieldGroup>
-              <DialogFooter>
-                <DialogClose render={<Button variant="secondary" />}>Отмена</DialogClose>
-                <Button type="submit">Отправить в тикеты</Button>
-              </DialogFooter>
-            </form>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ManagerContactDialog onSend={onSend}
+        trigger={<IconButton aria-label="Написать личному менеджеру Дмитрию"><ManagerChatIcon /></IconButton>} />
     </div>
+  )
+}
+
+export function ManagerContactDialog({
+  onSend, trigger, title = 'Написать менеджеру', description = 'Дмитрий · ответ придёт в раздел «Тикеты»',
+}: {
+  onSend: Events['addTicket']
+  trigger: ReactElement
+  title?: string
+  description?: string
+}) {
+  const [submitted, setSubmitted] = useState(false)
+  const id = useId()
+
+  return (
+    <Dialog onOpenChange={(open) => { if (!open) setSubmitted(false) }}>
+      <DialogTrigger render={trigger} />
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <DialogTitle>{submitted ? 'Обращение создано' : title}</DialogTitle>
+          <DialogDescription>{submitted ? 'Обращение появилось во вкладке «Тикеты» в предпросмотре.' : description}</DialogDescription>
+        </DialogHeader>
+        {submitted ? (
+          <DialogFooter><DialogClose render={<Button />}>Готово</DialogClose></DialogFooter>
+        ) : (
+          <form className="grid gap-4" onSubmit={(event) => {
+            event.preventDefault()
+            const data = new FormData(event.currentTarget)
+            const message = String(data.get('message')).trim()
+            if (!message) return
+            onSend(String(data.get('topic')), message)
+            setSubmitted(true)
+          }}>
+            <FieldGroup className="gap-4">
+              <Field>
+                <FieldLabel htmlFor={`${id}-topic`}>Тема обращения</FieldLabel>
+                <NativeSelect className="w-full" id={`${id}-topic`} name="topic">{topics.map((topic) => <NativeSelectOption key={topic} value={topic}>{topic}</NativeSelectOption>)}</NativeSelect>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={`${id}-message`}>Сообщение</FieldLabel>
+                <Textarea id={`${id}-message`} name="message" required maxLength={2000}
+                  onChange={(event) => event.target.setCustomValidity(event.target.value && !event.target.value.trim() ? 'Введите текст обращения' : '')} />
+              </Field>
+            </FieldGroup>
+            <DialogFooter>
+              <DialogClose render={<Button variant="secondary" />}>Отмена</DialogClose>
+              <Button type="submit">Отправить в тикеты</Button>
+            </DialogFooter>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
   )
 }
 

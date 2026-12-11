@@ -8,8 +8,8 @@ const alertVariants = cva(
     variants: {
       variant: {
         default: "border-transparent bg-muted text-card-foreground",
-        destructive:
-          "border-transparent bg-destructive/10 text-destructive *:data-[slot=alert-description]:text-destructive",
+        success:
+          "border-0 bg-card p-(--space-16) text-heading shadow-(--shadow-popover)",
       },
     },
     defaultVariants: {
@@ -26,6 +26,7 @@ function Alert({
   return (
     <div
       data-slot="alert"
+      data-variant={variant ?? "default"}
       role="alert"
       className={cn(alertVariants({ variant }), className)}
       {...props}
@@ -38,7 +39,7 @@ function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="alert-title"
       className={cn(
-        "[font:var(--type-16)] group-has-[>:is(svg,[data-fixly-icon])]/alert:col-start-2 [&_a]:text-primary [&_a]:hover:text-(--link-hover)",
+        "[font:var(--type-16)] group-data-[variant=success]/alert:[font:var(--type-14-semibold)] group-has-[>:is(svg,[data-fixly-icon])]/alert:col-start-2 [&_a]:text-primary [&_a]:hover:text-(--link-hover)",
         className
       )}
       {...props}

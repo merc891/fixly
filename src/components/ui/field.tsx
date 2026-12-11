@@ -30,7 +30,7 @@ function FieldLegend({
       data-slot="field-legend"
       data-variant={variant}
       className={cn(
-        "mb-3 data-[variant=label]:[font:var(--type-14)] data-[variant=legend]:[font:var(--type-16)]",
+        "mb-3 data-[variant=label]:[font:var(--type-12)] data-[variant=label]:text-muted-foreground data-[variant=legend]:[font:var(--type-16)]",
         className
       )}
       {...props}
@@ -120,7 +120,7 @@ function FieldTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="field-label"
       className={cn(
-        "flex w-fit items-center gap-2 [font:var(--type-14)] group-data-[disabled=true]/field:opacity-50",
+        "flex w-fit items-center gap-2 [font:var(--type-12)] text-muted-foreground group-data-[disabled=true]/field:opacity-50",
         className
       )}
       {...props}
@@ -133,7 +133,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
     <p
       data-slot="field-description"
       className={cn(
-        "text-left [font:var(--type-14)] text-muted-foreground group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
+        "text-left [font:var(--type-14)] text-(--text-caption) group-has-data-horizontal/field:text-balance [[data-variant=legend]+&]:-mt-1.5",
         "last:mt-0 nth-last-2:-mt-1",
         "[&>a]:text-primary [&>a:hover]:text-(--link-hover)",
         className
@@ -216,7 +216,7 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("[font:var(--type-14)] text-destructive", className)}
+      className={cn("[font:var(--type-12)] text-destructive", className)}
       {...props}
     >
       {content}

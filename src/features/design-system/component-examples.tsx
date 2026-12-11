@@ -3,14 +3,18 @@ import { useId, useState } from 'react'
 import managerPortrait from '../../../assets/events/mgrDmitry.webp'
 import { sitePath } from '@/lib/site-path'
 import { Chevron, FixlyIcon } from '@/components/fixly-icon'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Drawer, DrawerTrigger } from '@/components/ui/drawer'
+import { privateAccessOffers } from '@/features/offers/offer-catalog'
+import { OfferRequestDrawer } from '@/features/offers/offer-request-drawer'
+import { OfferRequestAlert, OfferRequestNotice, type RequestResult } from '@/features/offers/offer-request-notice'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { DropdownMenuSelect } from '@/components/ui/dropdown-menu-select'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -41,7 +45,7 @@ export function FormExamples() {
         if (!email.validity.valid) email.focus()
       }}>
         <FieldGroup className="gap-4">
-          <TopicDropdown outlined icons={false} />
+          <TopicDropdown icons={false} />
           <Field className="gap-1" data-invalid={emailError || undefined}>
             <FieldLabel htmlFor="catalog-email">Электронная почта</FieldLabel>
             <Input required type="email" id="catalog-email" name="email" placeholder="partner@example.ru" aria-invalid={emailError || undefined} aria-describedby={emailError ? 'catalog-email-error' : 'catalog-email-description'} onChange={() => { setEmailError(false); setValid(false) }} />
@@ -98,19 +102,26 @@ export function CollapsibleExample() {
 }
 
 export function DropdownMenuExample() {
+  const [city, setCity] = useState('')
+  const [period, setPeriod] = useState('90 дней')
+  const [cities, setCities] = useState<string[]>([])
+
   return (
     <>
       <div className="catalog-dropdown-variants">
         <section className="catalog-example">
-          <h2>Без обводки</h2>
+          <h2>Меню профиля</h2>
           <div className="grid justify-items-start gap-1">
             <Label htmlFor="catalog-profile-dropdown">Профиль</Label>
             <ProfileMenu state="ok" dashboardPath={sitePath('/preview/dashboard')} triggerId="catalog-profile-dropdown" />
           </div>
         </section>
         <section className="catalog-example">
-          <h2>С обводкой</h2>
-          <TopicDropdown outlined icons={false} />
+          <h2>Выбор значения</h2>
+          <DropdownMenuSelect label="Город" options={dropdownCities} value={city} onValueChange={setCity} />
+          <DropdownMenuSelect label="Несколько городов" options={dropdownCities} multiple value={cities} onValueChange={setCities} />
+          <DropdownMenuSelect label="Период с иконкой" icon={<FixlyIcon name="calendar" />}
+            options={['Вчера', '7 дней', '30 дней', '90 дней']} value={period} onValueChange={setPeriod} />
         </section>
       </div>
       <DropdownMenuPlayground />
@@ -118,13 +129,15 @@ export function DropdownMenuExample() {
   )
 }
 
+const dropdownCities = ['Москва', 'Санкт-Петербург', 'Казань', 'Екатеринбург', 'Новосибирск']
+
 const dropdownTopics = [
   { label: 'Вопрос по потоку', icon: 'branch' },
   { label: 'Выплаты', icon: 'wallet' },
   { label: 'Другой вопрос', icon: 'chat' },
 ] as const
 
-function TopicDropdown({ outlined, icons }: { outlined: boolean; icons: boolean }) {
+function TopicDropdown({ icons }: { icons: boolean }) {
   const id = useId()
   const [selected, setSelected] = useState<string>(dropdownTopics[0].label)
   const topic = dropdownTopics.find(({ label }) => label === selected) ?? dropdownTopics[0]
@@ -133,15 +146,15 @@ function TopicDropdown({ outlined, icons }: { outlined: boolean; icons: boolean 
     <Field className="gap-1">
       <Label htmlFor={id}>Тема обращения</Label>
       <DropdownMenu>
-        <DropdownMenuTrigger id={id} render={<Button variant="ghost" className="catalog-dropdown-trigger" data-outlined={outlined || undefined} />} aria-label={`Тема обращения: ${topic.label}`}>
+        <DropdownMenuTrigger id={id} render={<Button variant="ghost" className="dropdown-select-trigger" />} aria-label={`Тема обращения: ${topic.label}`}>
           {icons && <FixlyIcon name={topic.icon} />}
           <span>{topic.label}</span>
           <Chevron direction="down" data-menu-chevron="" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="menu-surface catalog-topic-menu" sideOffset={8}>
+        <DropdownMenuContent className="menu-surface dropdown-select-menu" sideOffset={8}>
           <DropdownMenuRadioGroup value={selected} onValueChange={setSelected} aria-label="Тема обращения">
             {dropdownTopics.map(({ label, icon }) => (
-              <DropdownMenuRadioItem key={label} value={label} showIndicator={icons} closeOnClick>
+              <DropdownMenuRadioItem key={label} value={label} closeOnClick>
                 {icons && <FixlyIcon name={icon} />}
                 {label}
               </DropdownMenuRadioItem>
@@ -154,23 +167,18 @@ function TopicDropdown({ outlined, icons }: { outlined: boolean; icons: boolean 
 }
 
 function DropdownMenuPlayground() {
-  const [outlined, setOutlined] = useState(false)
   const [icons, setIcons] = useState(false)
 
   return (
     <section className="catalog-example catalog-dropdown-playground" aria-labelledby="dropdown-playground">
       <h2 id="dropdown-playground">Интерактивный пример</h2>
       <div className="catalog-inline catalog-dropdown-options">
-        <Label htmlFor="dropdown-outline">
-          <Switch id="dropdown-outline" checked={outlined} onCheckedChange={setOutlined} />
-          Обводка
-        </Label>
         <Label htmlFor="dropdown-icons">
           <Switch id="dropdown-icons" checked={icons} onCheckedChange={setIcons} />
           Иконки
         </Label>
       </div>
-      <TopicDropdown outlined={outlined} icons={icons} />
+      <TopicDropdown icons={icons} />
     </section>
   )
 }
@@ -262,6 +270,28 @@ export function DialogExample({ defaultOpen = false }: { defaultOpen?: boolean }
   )
 }
 
+export function DrawerExample({ defaultOpen = false }: { defaultOpen?: boolean }) {
+  const [offer, ...accessOffers] = privateAccessOffers
+  const [open, setOpen] = useState(defaultOpen)
+  const [result, setResult] = useState<RequestResult>()
+
+  return (
+    <Drawer open={open} onOpenChange={(next) => {
+      setOpen(next)
+      if (next) setResult(undefined)
+    }}>
+      {result && <OfferRequestNotice result={result} onDismiss={() => setResult(undefined)} />}
+      <DrawerTrigger render={<Button variant="secondary" />}>Запросить доступ</DrawerTrigger>
+      <OfferRequestDrawer offer={offer} accessOffers={accessOffers} initialFocus={defaultOpen ? false : undefined}
+        onSubmit={(_offerId, _title, _description, next) => {
+          setOpen(false)
+          setResult(next)
+        }}
+      />
+    </Drawer>
+  )
+}
+
 export function SheetExample({ defaultOpen = false }: { defaultOpen?: boolean }) {
   return (
     <div className="catalog-example">
@@ -302,8 +332,30 @@ export function TabsExample() {
                 <TabsTrigger value="avito">Авито</TabsTrigger>
                 <TabsTrigger value="site">Сайт</TabsTrigger>
               </TabsList>
-              <TabsContent className="catalog-tab-content" value="avito">Заявки и звонки с объявлений на Авито.</TabsContent>
-              <TabsContent className="catalog-tab-content" value="site">Заявки из формы на сайте.</TabsContent>
+              <TabsContent className="catalog-tab-content" value="avito">Заявки и звонки с объявлений на Авито</TabsContent>
+              <TabsContent className="catalog-tab-content" value="site">Заявки из формы на сайте</TabsContent>
+            </Tabs>
+          </div>
+        </section>
+      ))}
+      {([
+        ['inverted', 'Инвертированный вариант'],
+        ['line', 'Текстовый вариант'],
+      ] as const).map(([variant, title]) => (
+        <section className="catalog-tabs-demo" key={variant}>
+          <h2>{title}</h2>
+          <div className="catalog-tabs-surface">
+            <Tabs defaultValue="stats">
+              <TabsList variant={variant} aria-label={`Разделы оффера, ${title.toLowerCase()}`}>
+                <TabsTrigger value="stats">Статистика</TabsTrigger>
+                <TabsTrigger value="info">Информация</TabsTrigger>
+                <TabsTrigger value="geo">География</TabsTrigger>
+                <TabsTrigger value="price">Прайс</TabsTrigger>
+              </TabsList>
+              <TabsContent className="catalog-tab-content" value="stats">Лиды, конверсии и начисления за период</TabsContent>
+              <TabsContent className="catalog-tab-content" value="info">Условия оффера и виды работ</TabsContent>
+              <TabsContent className="catalog-tab-content" value="geo">Города и ставки за подтверждённый лид</TabsContent>
+              <TabsContent className="catalog-tab-content" value="price">Цены на услуги</TabsContent>
             </Tabs>
           </div>
         </section>
@@ -381,19 +433,14 @@ export function ToggleGroupExample() {
 }
 
 export function AlertExamples() {
-  return (
-    <div className="catalog-example-grid">
-      <Alert>
-        <FixlyIcon name="check" />
-        <AlertTitle>Поток сохранён</AlertTitle>
-        <AlertDescription>Подключите источник, чтобы получать заявки.</AlertDescription>
-      </Alert>
-      <Alert variant="destructive">
-        <FixlyIcon name="help" />
-        <AlertTitle>Источник недоступен</AlertTitle>
-        <AlertDescription>Проверьте ссылку на объявление и попробуйте снова.</AlertDescription>
-      </Alert>
-    </div>
+  const [visible, setVisible] = useState(true)
+
+  return visible ? (
+    <OfferRequestAlert result="access" ticket={{ number: 5821, href: sitePath('/preview/tickets?ticket=5821') }}
+      onDismiss={() => setVisible(false)}
+    />
+  ) : (
+    <Button type="button" variant="secondary" size="sm" onClick={() => setVisible(true)}>Показать уведомление</Button>
   )
 }
 

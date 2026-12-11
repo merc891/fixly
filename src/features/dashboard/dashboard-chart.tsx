@@ -4,7 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 
 import { formatNumber, percent, sum } from './dashboard-data'
 
-export function DashboardChart({ labels, pointLabels, current, previous, title, currentLabel, previousLabel, format }: {
+export function DashboardChart({ labels, pointLabels, current, previous, title, currentLabel, previousLabel, format, comparisonLayout = 'overlay', previousPointLabels, previousLabels, formatAxis, showAverage = true }: {
   labels: string[]
   pointLabels: string[]
   current: number[]
@@ -13,6 +13,11 @@ export function DashboardChart({ labels, pointLabels, current, previous, title, 
   currentLabel: string
   previousLabel: string
   format: (value: number) => string
+  comparisonLayout?: 'pair' | 'overlay'
+  previousPointLabels?: string[]
+  previousLabels?: string[]
+  formatAxis?: (value: number) => string
+  showAverage?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -34,19 +39,26 @@ export function DashboardChart({ labels, pointLabels, current, previous, title, 
   const peak = Math.max(1, ...current, ...previous)
   const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, peak / 4)))
   const step = ([1, 2, 2.5, 5, 10].find((factor) => factor * magnitude >= peak / 4) ?? 10) * magnitude
-  const x = (index: number) => left + (right - left) * index / (labels.length - 1)
+  const paired = comparisonLayout === 'pair'
+  const points = paired ? labels.length * 2 : labels.length
+  const x = (index: number) => points === 1 ? (left + right) / 2 : left + (right - left) * index / (points - 1)
+  const currentOffset = paired ? labels.length : 0
+  const currentX = (index: number) => x(index + currentOffset)
+  const activeIndex = active === undefined ? undefined : active % labels.length
   const y = (value: number) => bottom - (bottom - top) * value / (step * 4)
-  const path = (values: number[]) => values.map((value, index) => `${index === 0 ? 'M' : 'L'}${x(index)},${y(value)}`).join(' ')
-  const labelStep = Math.ceil(48 / ((right - left) / (labels.length - 1)))
+  const path = (values: number[], offset = 0) => values.map((value, index) => `${index === 0 ? 'M' : 'L'}${x(index + offset)},${y(value)}`).join(' ')
+  const labelStep = Math.max(1, Math.ceil(48 / ((right - left) / (points - 1))))
   const chart = ref.current
-  const anchor = active !== undefined && chart ? {
+  const anchor = active !== undefined && activeIndex !== undefined && chart ? {
     contextElement: chart,
     getBoundingClientRect: () => {
       const bounds = chart.getBoundingClientRect()
-      return new DOMRect(bounds.left + x(active), bounds.top + Math.min(y(current[active]), y(previous[active])), 0, 0)
+      const value = paired ? (active < currentOffset ? previous[activeIndex] : current[activeIndex]) : Math.max(current[activeIndex], previous[activeIndex])
+      return new DOMRect(bounds.left + x(active), bounds.top + y(value), 0, 0)
     },
   } : undefined
-  const change = active !== undefined && previous[active] !== 0 ? percent(current[active] - previous[active], previous[active]) : undefined
+  const change = activeIndex !== undefined && previous[activeIndex] !== 0 ? percent(current[activeIndex] - previous[activeIndex], previous[activeIndex]) : undefined
+  const axisLabels = paired ? [...(previousLabels ?? labels), ...labels] : labels
 
   return (
     <figure className="dashboard-figure" aria-label={title}>
@@ -54,7 +66,7 @@ export function DashboardChart({ labels, pointLabels, current, previous, title, 
         <ul aria-label="Легенда графика" role="list">
           <li data-series="current">{currentLabel}</li>
           <li data-series="previous">{previousLabel}</li>
-          <li data-series="average">Среднее в день</li>
+          {showAverage && <li data-series="average">Среднее в день</li>}
         </ul>
       </figcaption>
       <div className="dashboard-chart" ref={ref} onMouseLeave={() => {
@@ -68,41 +80,51 @@ export function DashboardChart({ labels, pointLabels, current, previous, title, 
             return (
               <g key={tick} className="dashboard-chart-grid">
                 <line data-baseline={tick === 0} x1={left} x2={right} y1={y(value)} y2={y(value)} />
-                <text x="0" y={y(value) + 4}>{value >= 1000 ? `${(value / 1000).toLocaleString('ru-RU', { useGrouping: 'min2' })}к` : formatNumber(value)}</text>
+                <text x="0" y={y(value) + 4}>{formatAxis ? formatAxis(value) : value >= 1000 ? `${(value / 1000).toLocaleString('ru-RU', { useGrouping: 'min2' })}к` : formatNumber(value)}</text>
               </g>
             )
           })}
-          <path className="dashboard-chart-fill" d={`${path(current)} L${right},${bottom} L${left},${bottom} Z`} />
-          <line className="dashboard-chart-plot" data-series="average" x1={left} x2={right} y1={y(sum(current) / current.length)} y2={y(sum(current) / current.length)} />
+          <path className="dashboard-chart-fill" d={`${path(current, currentOffset)} L${currentX(labels.length - 1)},${bottom} L${currentX(0)},${bottom} Z`} />
+          {showAverage && <line className="dashboard-chart-plot" data-series="average" x1={left} x2={right} y1={y(sum(current) / current.length)} y2={y(sum(current) / current.length)} />}
           <path className="dashboard-chart-plot" data-series="previous" d={path(previous)} />
-          <path className="dashboard-chart-plot" data-series="current" d={path(current)} />
+          <path className="dashboard-chart-plot" data-series="current" d={path(current, currentOffset)} />
           {active !== undefined && <line className="dashboard-chart-cursor" x1={x(active)} x2={x(active)} y1={top} y2={bottom} />}
-          {labels.map((label, index) => {
-            const last = index === labels.length - 1
-            const showLabel = last || (index % labelStep === 0 && x(labels.length - 1) - x(index) >= 48)
-            return (
-              <g key={index}>
-                <circle className="dashboard-chart-point" cx={x(index)} cy={y(current[index])} r={active === index ? 5 : 3} />
-                {showLabel && <text x={x(index)} y={height - 4} textAnchor={last ? 'end' : 'middle'}>{label}</text>}
-              </g>
-            )
+          {paired && activeIndex !== undefined && (
+            <line className="dashboard-chart-cursor" x1={x(activeIndex + (active === activeIndex ? currentOffset : 0))}
+              x2={x(activeIndex + (active === activeIndex ? currentOffset : 0))} y1={top} y2={bottom} />
+          )}
+          {current.map((value, index) => (
+            <circle key={index} className="dashboard-chart-point" cx={currentX(index)} cy={y(value)} r={activeIndex === index ? 5 : 3} />
+          ))}
+          {(paired || labels.length === 1) && previous.map((value, index) => (
+            <circle key={index} className="dashboard-chart-point" data-series="previous"
+              cx={x(index)} cy={y(value)} r={activeIndex === index ? 5 : 3} />
+          ))}
+          {axisLabels.map((label, index) => {
+            const last = index === axisLabels.length - 1
+            if (!last && (index % labelStep !== 0 || x(points - 1) - x(index) < 48)) return null
+            return <text key={index} x={x(index)} y={height - 4} textAnchor={last && points > 1 ? 'end' : 'middle'}>{label}</text>
           })}
         </svg>
         <Tooltip open={active !== undefined} triggerId={active === undefined ? undefined : `${id}-${active}`} disableHoverablePopup>
-          <div className="dashboard-chart-targets" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>
-            {pointLabels.map((label, index) => (
-              <TooltipTrigger type="button" id={`${id}-${index}`} key={index} closeOnClick={false}
-                aria-label={`${label}. ${currentLabel} ${format(current[index])}. ${previousLabel} ${format(previous[index])}.`}
-                aria-describedby={active === index ? `${id}-tooltip` : undefined}
-                onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onClick={() => setActive(index)}
-                onKeyDown={(event) => { if (event.key === 'Escape') setActive(undefined) }} />
-            ))}
+          <div className="dashboard-chart-targets" style={{ gridTemplateColumns: `repeat(${points}, minmax(0, 1fr))` }}>
+            {Array.from({ length: points }, (_, index) => {
+              const point = index % labels.length
+              const label = paired && index < currentOffset ? previousPointLabels?.[point] ?? pointLabels[point] : pointLabels[point]
+              return (
+                <TooltipTrigger type="button" id={`${id}-${index}`} key={index} closeOnClick={false}
+                  aria-label={`${label}. ${currentLabel} ${format(current[point])}. ${previousLabel} ${format(previous[point])}.`}
+                  aria-describedby={active === index ? `${id}-tooltip` : undefined}
+                  onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onClick={() => setActive(index)}
+                  onKeyDown={(event) => { if (event.key === 'Escape') setActive(undefined) }} />
+              )
+            })}
           </div>
-          {active !== undefined && (
+          {activeIndex !== undefined && (
             <TooltipContent id={`${id}-tooltip`} className="dashboard-chart-tooltip" anchor={anchor} sideOffset={12}>
-              <div>{pointLabels[active]}: {format(current[active])}</div>
+              <div>{pointLabels[activeIndex]}: {format(current[activeIndex])}</div>
               <div className="dashboard-chart-tooltip-previous">
-                Прошлый период: {format(previous[active])}
+                {previousPointLabels?.[activeIndex] ?? 'Прошлый период'}: {format(previous[activeIndex])}
                 {change !== undefined && <span className="dashboard-chart-change" data-negative={change < 0}>{change < 0 ? '−' : '+'}{formatNumber(Math.abs(change))}%</span>}
               </div>
             </TooltipContent>

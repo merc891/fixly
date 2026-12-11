@@ -1,0 +1,88 @@
+.fixly-drawer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--drawer-overlay);
+  backdrop-filter: blur(var(--drawer-blur));
+  transition: opacity var(--drawer-duration) ease-out;
+}
+
+.fixly-drawer-viewport {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--drawer-inset);
+  pointer-events: none;
+}
+
+[data-slot="drawer-content"] {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(100%, var(--drawer-width));
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-popover);
+  font: var(--type-14);
+  outline: none;
+  pointer-events: auto;
+  transform: translateX(max(0px, var(--drawer-swipe-movement-x, 0px)));
+  transition: transform var(--drawer-duration) var(--drawer-ease);
+}
+
+.fixly-drawer-overlay:is([data-starting-style], [data-ending-style]) { opacity: 0; }
+[data-slot="drawer-content"]:is([data-starting-style], [data-ending-style]) {
+  transform: translateX(calc(100% + var(--drawer-inset)));
+}
+[data-slot="drawer-content"][data-swiping] { transition: none; }
+
+.fixly-drawer-header {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--drawer-padding);
+  padding-block-end: var(--space-8);
+  padding-inline-end: calc(var(--drawer-padding) + var(--control-small) + var(--space-8));
+}
+[data-slot="drawer-title"] { color: var(--heading); font: var(--type-24); }
+[data-slot="drawer-description"] { color: var(--muted-foreground); }
+.fixly-drawer-viewport .fixly-drawer-close {
+  position: absolute;
+  inset-block-start: var(--drawer-padding);
+  inset-inline-end: var(--drawer-padding);
+}
+@media (hover: hover) {
+  .fixly-drawer-viewport .fixly-drawer-close[data-slot="icon-button"]:hover:not(:disabled) {
+    background: var(--fixly-indigo-pale);
+    color: var(--heading);
+  }
+}
+.fixly-drawer-body {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--drawer-padding);
+}
+.fixly-drawer-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  padding: var(--drawer-padding);
+  border-block-start: 1px solid var(--border);
+}
+
+@media (width < 560px) {
+  .fixly-drawer-viewport { --drawer-inset: var(--space-8); }
+  [data-slot="drawer-content"] { --drawer-padding: var(--space-16); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fixly-drawer-overlay { transition: none; }
+  [data-slot="drawer-content"]:not([data-swiping]) { transition: none; }
+}

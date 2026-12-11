@@ -4,9 +4,8 @@
   --chart-average: var(--fixly-teal);
   scroll-margin-block-start: var(--space-16);
 }
-.dashboard-stat-filters { padding-bottom: var(--space-16); }
-.dashboard-stat-separator { margin-bottom: var(--space-16); }
-.dashboard-stat-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-40); }
+.dashboard-stat-filters { display: flex; margin-block-end: var(--space-32); }
+.dashboard-stat-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-32) var(--space-24); }
 .dashboard-stat-summary, .dashboard-refusals { min-width: 0; }
 .dashboard-stat-heading { display: flex; align-items: center; gap: var(--space-4); min-height: var(--space-24); margin-bottom: var(--panel-heading-gap); }
 .dashboard-stat-heading h2 { color: var(--foreground); font: var(--type-16); }
@@ -60,7 +59,7 @@
 .dashboard-conversion-help { position: relative; z-index: 1; display: grid; place-items: center; border-radius: var(--radius-pill); color: var(--text-caption); }
 .dashboard-conversion-help:hover { color: var(--primary); }
 .dashboard-metric-details dd { grid-column: 3; text-align: end; }
-.dashboard-stat-plot { margin-top: var(--space-24); }
+.dashboard-stat-plot { margin-block-start: var(--space-32); }
 .preview-analytics [data-series="current"] { --series-color: var(--chart-current); }
 .preview-analytics [data-series="previous"] { --series-color: var(--chart-previous); }
 .preview-analytics [data-series="average"] { --series-color: var(--chart-average); }
@@ -95,8 +94,10 @@
 @container dashboard-chart-empty (width < 320px) {
   .dashboard-chart-message-break { display: none; }
 }
-.preview-analytics[data-moderation="true"] :is(.dashboard-metric, .dashboard-refusal-card) { mask-image: var(--placeholder-fade); }
-.preview-analytics[data-moderation="true"] :is(.dashboard-metric-value strong, .dashboard-gauge-caption strong) { color: var(--text-caption); }
+.preview-analytics[data-moderation="true"] :is(.dashboard-metric, .dashboard-refusal-card),
+.offer-statistics-empty .dashboard-metric { mask-image: var(--placeholder-fade); }
+.preview-analytics[data-moderation="true"] :is(.dashboard-metric-value strong, .dashboard-gauge-caption strong),
+.offer-statistics-empty .dashboard-metric-value strong { color: var(--text-caption); }
 .dashboard-metric-details [data-placeholder] { min-block-size: round(up, 1lh, 1px); align-items: center; }
 .dashboard-metric-details [data-placeholder] dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .dashboard-metric-details [data-placeholder] dd { grid-area: 1 / 1 / 2 / -1; }
@@ -105,7 +106,6 @@
   height: var(--size-12);
 }
 
-.dashboard-refusals { border-block-start: 1px solid var(--border); padding-top: var(--space-24); }
 .dashboard-refusal-card { gap: var(--space-16); padding: var(--space-16); border-radius: var(--radius-panel); }
 .dashboard-gauge { position: relative; width: min(90%, 216px); align-self: center; margin-inline: auto; }
 .dashboard-gauge svg { width: 100%; }
@@ -127,7 +127,7 @@
 .dashboard-refusal-list i { grid-column: 1; width: var(--space-8); height: var(--space-8); border-radius: var(--radius-pill); background: var(--reason-color); }
 .dashboard-refusal-list li > span:first-of-type { grid-column: 2; padding-inline-start: var(--space-4); }
 .dashboard-refusal-values { display: inline-flex; grid-column: 4; gap: var(--space-8); align-items: center; white-space: nowrap; }
-.dashboard-offer-separator { margin-block: calc((var(--space-40) - 1px) / 2); }
+.dashboard-stat-grid + .offer-summary { margin-block-start: var(--space-32); }
 .preview-analytics .offer-summary { scroll-margin-block-start: var(--space-16); }
 
 .dashboard-setup { padding: var(--panel-padding-block-start) var(--panel-padding-inline) var(--panel-padding-block-end); border-radius: var(--radius-panel); background: var(--muted); }
@@ -169,10 +169,8 @@
 }
 
 @media (width >= 1280px) {
-  .dashboard-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-16); }
-  .dashboard-refusals { border-block-start: 0; border-inline-start: 1px solid var(--border); padding-block-start: 0; padding-inline-start: var(--space-16); }
+  .dashboard-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-stat-summary, .dashboard-refusals { display: flex; flex-direction: column; }
-  .dashboard-stat-plot { margin-top: auto; padding-block-start: var(--space-24); }
   .dashboard-chart { height: 180px; }
   .dashboard-chart-empty { min-height: 180px; }
   @container preview-main (width < 1020px) {
@@ -247,7 +245,6 @@
   .dashboard-metric { min-height: calc(var(--space-120) + var(--space-32)); }
   .preview-analytics[data-moderation="true"] .dashboard-metrics { grid-auto-columns: 100%; }
   .preview-analytics[data-moderation="true"] .dashboard-metric:not(:first-child) { display: none; }
-  .preview-analytics[data-moderation="true"] .dashboard-stat-plot { margin-top: var(--space-12); }
 }
 .dashboard-period-picker {
   width: calc(2 * var(--size-120) + 4 * var(--space-16) + var(--space-12));

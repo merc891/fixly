@@ -1,0 +1,188 @@
+.offer-promo-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: calc(var(--size-120) + var(--size-64));
+  min-block-size: var(--offer-card-height);
+  padding: var(--space-12);
+  border-radius: var(--radius-panel);
+  background: var(--muted);
+}
+.offer-promo-card[data-state="private"] {
+  min-inline-size: calc(var(--size-120) + var(--size-64) + var(--size-24) + var(--size-4));
+}
+
+@media (width >= 1280px) {
+  .offer-promo-card {
+    inline-size: clamp(calc(var(--size-120) + var(--size-64) + var(--size-12)), 15vw, calc(var(--size-120) + var(--size-96)));
+  }
+  .offer-promo-card .offer-promo-card-art { block-size: calc(var(--size-120) + var(--size-20)); }
+}
+
+.offer-promo-card-art {
+  container-type: size;
+  position: relative;
+  flex: none;
+  block-size: var(--size-120);
+  overflow: clip;
+  border-radius: var(--radius-panel);
+  background-color: var(--offer-art-background, var(--accent));
+}
+
+@media (hover: hover) {
+  .offer-promo-card:hover .offer-promo-card-art { background-color: var(--fixly-lavender-strong); }
+}
+
+.offer-promo-card-art > img {
+  position: absolute;
+  inset-block-start: var(--offer-art-top, 38%);
+  --art-frame: min(100cqw, 136cqh);
+  inset-inline-end: calc(var(--offer-art-overhang, -.24) * var(--art-frame));
+  width: calc(var(--offer-art-scale, .88) * var(--art-frame) * var(--offer-art-zoom, 1));
+  max-width: none;
+  height: auto;
+  transform: scaleX(var(--offer-art-direction, 1));
+  pointer-events: none;
+}
+.offer-promo-card-art[data-art="dishwasher"] {
+  --offer-art-direction: -1;
+}
+
+/* Anchor each visible silhouette to the guide, accounting for its transparent canvas. */
+.offer-promo-card-art[data-art="other-insects"] { --subject-scale: 1.39; --subject-left: 26.5%; --alpha-left: 19.44%; --alpha-top: 11.98%; }
+.offer-promo-card-art[data-art="rodent-control"] { --subject-scale: 1.40; --subject-left: 26%; --alpha-left: 18.75%; --alpha-top: 16.67%; }
+.offer-promo-card-art[data-art="odor-removal"] { --subject-scale: 1.37; --subject-left: 25%; --alpha-left: 18.40%; --alpha-top: 22.14%; }
+.offer-promo-card-art[data-art="cockroach"] { --subject-scale: 1.496; --subject-left: 30%; --alpha-left: 21.88%; --alpha-top: 14.84%; }
+.offer-promo-card-art[data-art="bedbug"] { --subject-scale: 1.24; --subject-left: 36.5%; --alpha-left: 23.26%; --alpha-top: 14.84%; }
+.offer-promo-card-art[data-art="mold-removal"] { --subject-scale: 1.75; --subject-left: 43.5%; --alpha-left: 31.94%; --alpha-top: 17.97%; }
+.offer-promo-card-art[data-art="fogger"] { --subject-scale: 1.47; --subject-left: 30%; --alpha-left: 20.49%; --alpha-top: 14.84%; }
+.offer-promo-card-art[data-art="seasonal-pest-control"] { --subject-scale: 1.10; --subject-left: 24.5%; --subject-top: 33.5%; --alpha-left: 14.41%; --alpha-top: 12.24%; }
+
+.offer-promo-card-art:is([data-art="other-insects"], [data-art="rodent-control"], [data-art="odor-removal"], [data-art="cockroach"], [data-art="bedbug"], [data-art="mold-removal"], [data-art="fogger"], [data-art="seasonal-pest-control"]) > img {
+  inset: calc(var(--subject-top, 100% * 57 / 140) + var(--subject-offset-block, 0%)) auto auto calc(var(--subject-left) + var(--subject-offset-inline, 0%));
+  width: calc(var(--subject-scale) * var(--art-frame) * var(--offer-art-zoom, 1));
+  transform: translate(calc(-1 * var(--alpha-left)), calc(-1 * var(--alpha-top)));
+}
+
+.offer-promo-card-art:is([data-art="washer"], [data-art="dishwasher"]) {
+  --offer-art-scale: 1;
+  --offer-art-top: 27%;
+}
+.offer-promo-card-art[data-art="fridge"] {
+  --offer-art-scale: 1.38;
+  --offer-art-overhang: -.42;
+  --offer-art-top: 30%;
+}
+
+/* Both layers share the crop used in the offer card and the illustration gallery. */
+.business-offer-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.business-offer-art img {
+  position: absolute;
+  height: auto;
+  max-width: none;
+}
+.business-offer-art-coins {
+  width: 106%;
+  left: 15%;
+  top: 37%;
+}
+.business-offer-art-subject {
+  width: 110%;
+  left: 23%;
+  top: 26%;
+}
+
+.offer-promo-card-tags {
+  position: absolute;
+  inset: var(--space-8) var(--space-8) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.offer-promo-card-tags > [data-slot="badge"] { margin-inline-start: auto; }
+.offer-promo-card[data-state="private"] .offer-promo-card-tags { justify-content: flex-end; }
+.offer-promo-card[data-state="private"] .offer-promo-card-tags > [data-slot="badge"] { margin-inline-start: 0; }
+.offer-promo-card-highlights, .offer-promo-card-metrics, .offer-promo-card-metrics-row {
+  display: flex;
+  gap: var(--space-4);
+}
+.offer-promo-card-highlights { block-size: var(--size-20); align-items: center; }
+.offer-promo-card-highlights [data-slot="icon-badge"] { position: relative; z-index: 1; }
+.offer-promo-card-highlights [data-slot="icon-badge"]:focus-visible { outline-offset: -2px; }
+.offer-highlight-badges {
+  display: flex;
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  gap: var(--space-4);
+}
+.offer-highlight-badge {
+  --icon-badge: var(--icon-inline);
+  block-size: var(--size-24);
+  padding-block: 0;
+  color: var(--primary-foreground);
+  font: var(--type-12);
+}
+.offer-highlight-badge[data-tone="accent"] { background: var(--fixly-lavender-soft); }
+.offer-highlight-badge[data-tone="positive"] { background: var(--fixly-green); }
+.offer-highlight-badge[data-tone="attention"] { background: var(--fixly-peach); }
+.offer-promo-card-metrics { flex-direction: column; }
+.offer-promo-card h3 {
+  margin-block-start: var(--space-16);
+  color: var(--heading);
+  font: var(--type-14-semibold);
+}
+.offer-promo-card[data-state="upcoming"] h3 { color: var(--text-caption); }
+.offer-promo-card h3 a { display: block; width: 100%; text-align: start; }
+.offer-promo-card h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-panel);
+}
+.offer-promo-card h3 a:focus-visible { outline: none; }
+.offer-promo-card h3 a:focus-visible::after { box-shadow: inset 0 0 0 1px var(--ring); }
+@media (hover: hover) {
+  .offer-promo-card:is([data-state="with-flows"], [data-state="available"]):hover h3 { color: var(--primary); }
+}
+
+.offer-promo-card-metrics { margin-block: var(--space-8) var(--space-4); }
+.offer-promo-card-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin-block-start: var(--space-8);
+  color: var(--text-caption);
+  font: var(--type-12-long);
+}
+
+.offer-promo-card-footer {
+  position: relative;
+  display: flex;
+  gap: var(--space-8);
+  margin-block-start: auto;
+  padding-block-start: var(--space-4);
+}
+.offer-promo-card-footer > :is([data-slot="button"], [data-slot="drawer-trigger"]) { flex: 1; }
+
+.offer-promo-card[data-state="idea"] { background: var(--balance-surface); }
+.offer-promo-card[data-state="idea"] :is(h3, .offer-promo-card-description) { margin-inline: var(--space-8); }
+.offer-promo-card[data-state="idea"] h3 { color: var(--primary-foreground); }
+.offer-promo-card[data-state="idea"] .offer-promo-card-description {
+  display: block;
+  color: var(--text-caption);
+}
+.offer-promo-card[data-state="idea"] .offer-promo-card-footer > * { flex: 1; }
+.offer-promo-card[data-state="idea"] .offer-promo-card-art {
+  --offer-art-background: var(--primary);
+  --offer-art-scale: 1.50;
+  --offer-art-top: 18%;
+  --offer-art-overhang: -.67;
+}

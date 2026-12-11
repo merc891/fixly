@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import payoutArt from '../../../assets/onboarding/payout-card-lavender-outline-1px.webp'
+import payoutSetupArt from '../../../assets/onboarding/payout-card-lavender-outline-1px.webp'
 import { Chevron } from '@/components/fixly-icon'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
@@ -9,6 +9,8 @@ import { Card } from '@/components/ui/card'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { rubles } from './dashboard-data'
+
+export { payoutSetupArt }
 
 export const balances = {
   ok: { available: 194900, tomorrow: 35800, held: 77750 },
@@ -105,7 +107,7 @@ export function FinancePanel({ state, payoutTail, onPayoutSetup }: { state: keyo
             {state === 'moderation' ? (
               <>
                 <h3>{payoutTail ? 'Реквизиты сохранены' : 'Укажите реквизиты для выплат'}</h3>
-                <img className="dashboard-balance-art" src={payoutArt} alt="" decoding="async" />
+                <img className="dashboard-balance-art" src={payoutSetupArt} alt="" decoding="async" />
                 {payoutTail && <span>Счёт •••• {payoutTail}</span>}
                 <Button variant="white" onClick={(event) => onPayoutSetup(event.currentTarget)}>{payoutTail ? 'Изменить' : 'Добавить'}</Button>
               </>

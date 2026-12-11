@@ -13,11 +13,13 @@ for (const state of states) {
     for (const width of mobileWidths) {
       await test.step(`Ширина ${width} px`, async () => {
         await page.setViewportSize({ width, height: 900 })
-        const headerGap = await page.locator('.preview-main').evaluate((main) => {
-          const menu = document.querySelector('.preview-menu-trigger')!
-          return main.firstElementChild!.getBoundingClientRect().top - menu.getBoundingClientRect().bottom
+        const [headerGap, menuOffset] = await page.locator('.preview-main').evaluate((main) => {
+          const menu = document.querySelector('.preview-menu-trigger')!.getBoundingClientRect()
+          const content = main.firstElementChild!.getBoundingClientRect()
+          return [content.top - menu.bottom, menu.left - content.left]
         })
         expect(headerGap).toBeCloseTo(32, 1)
+        expect(menuOffset).toBeCloseTo(0, 1)
 
         const card = await balance.evaluate((element) => {
           const box = element.getBoundingClientRect()
@@ -114,6 +116,12 @@ test('Боковое меню и выделение текущего разде�
 
   const trigger = page.getByRole('button', { name: 'Открыть меню' })
   const menu = page.getByRole('dialog', { name: 'Меню кабинета' })
+  await trigger.tap()
+  await expect(menu).toBeVisible()
+  await expect(menu.getByRole('button', { name: 'Закрыть панель' })).toHaveCount(0)
+  await page.touchscreen.tap(385, 40)
+  await expect(menu).toBeHidden()
+
   await trigger.tap()
   await expect(menu).toBeVisible()
   await expect(menu).toHaveAttribute('data-side', 'left')

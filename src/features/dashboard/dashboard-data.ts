@@ -12,8 +12,13 @@ const moscowDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow',
 const shortDate = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: '2-digit', month: '2-digit' })
 const chartDate = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'short' })
 const number = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0, useGrouping: 'min2' })
+const plural = new Intl.PluralRules('ru')
 
 export const formatNumber = (value: number) => number.format(value)
+export function formatCount(value: number, [one, few, many]: [string, string, string]) {
+  const form = plural.select(value)
+  return `${formatNumber(value)} ${form === 'one' ? one : form === 'few' ? few : many}`
+}
 export const rubles = (value: number) => `${formatNumber(value)}\u00a0₽`
 export const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
 export const percent = (part: number, total: number) => total ? Math.round(part / total * 100) : 0

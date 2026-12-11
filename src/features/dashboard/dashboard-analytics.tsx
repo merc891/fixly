@@ -1,6 +1,5 @@
 import { useId, useRef, useState } from 'react'
 
-import { FixlyIcon } from '@/components/fixly-icon'
 import { PercentBadge } from '@/components/ui/percent-badge'
 import { Button } from '@/components/ui/button'
 import { CarouselPagination } from '@/components/ui/carousel-pagination'
@@ -8,13 +7,11 @@ import { Empty, EmptyDescription, EmptyHeader } from '@/components/ui/empty'
 import { DateInput, parseDateInput } from '@/components/ui/date-input'
 import { Field, FieldError, FieldGroup } from '@/components/ui/field'
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
-import { Separator } from '@/components/ui/separator'
-import { Skeleton } from '@/components/ui/skeleton'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { OfferSummary } from '@/features/offers/offer-summary'
 
 import { DashboardChart } from './dashboard-chart'
+import { DashboardMetricDetails } from './dashboard-metric-details'
 import { formatNumber, getAnalytics, percent, periods, rangeLabel, rubles, sum, today, type Period, type Preset } from './dashboard-data'
 import { RefusalSummary } from './refusal-summary'
 
@@ -99,32 +96,6 @@ function PeriodPicker({ period, onChange }: { period: Period; onChange: (value: 
   )
 }
 
-function MetricDetails({ label, previous, average, rate, moderation }: { label: string; previous: string; average: string; rate?: string; moderation: boolean }) {
-  const [conversionHelpOpen, setConversionHelpOpen] = useState(false)
-  const details = [[label, previous], ['В среднем', average], ...(rate === undefined ? [] : [['Конверсия', rate]])]
-
-  return (
-    <dl className="dashboard-metric-details">
-      {details.map(([title, value]) => (
-        <div key={title} data-placeholder={moderation || undefined}>
-          <dt>
-            {title}
-            {title === 'Конверсия' && !moderation && (
-              <Tooltip open={conversionHelpOpen} onOpenChange={setConversionHelpOpen}>
-                <TooltipTrigger className="dashboard-conversion-help" aria-label="Как рассчитывается конверсия" closeOnClick={false} onClick={() => setConversionHelpOpen(true)}>
-                  <FixlyIcon name="help" />
-                </TooltipTrigger>
-                <TooltipContent>Доля подтверждённых лидов от всех пришедших за выбранный период.</TooltipContent>
-              </Tooltip>
-            )}
-          </dt>
-          <dd>{moderation ? <><Skeleton className="dashboard-analytics-placeholder" aria-hidden="true" /><span className="sr-only">Пока нет данных</span></> : value}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
-
 export function DashboardAnalytics({ moderation, onCreateFlow }: { moderation: boolean; onCreateFlow: (trigger: HTMLElement) => void }) {
   const [metric, setMetric] = useState<Metric>('money')
   const [period, setPeriod] = useState<Period>('today')
@@ -141,7 +112,7 @@ export function DashboardAnalytics({ moderation, onCreateFlow }: { moderation: b
 
   return (
     <section className="preview-analytics" id="analytics" data-moderation={moderation} aria-label="Сводка и причины отказов">
-      {!moderation && <><PeriodPicker period={period} onChange={setPeriod} /><Separator className="dashboard-stat-separator" /></>}
+      {!moderation && <PeriodPicker period={period} onChange={setPeriod} />}
       <div className="dashboard-stat-grid">
         <section className="dashboard-stat-summary" aria-labelledby="dashboard-summary-title">
           <header className="dashboard-stat-heading"><h2 id="dashboard-summary-title">Сводка</h2></header>
@@ -165,11 +136,12 @@ export function DashboardAnalytics({ moderation, onCreateFlow }: { moderation: b
                   {!moderation && <ToggleGroupItem className="dashboard-metric-select" value={key} aria-label={`График: ${title}`} aria-controls={id} />}
                   <div className="dashboard-metric-value"><strong>{format(moderation ? 0 : total)}</strong>{!moderation && delta !== 0 && <PercentBadge tone={delta < 0 ? 'negative' : 'positive'}>{signed.format(delta).replace(/^-/, '−')}%</PercentBadge>}</div>
                   <p className="supporting-text">{title}</p>
-                  <MetricDetails
-                    label={analytics.previousLabel}
-                    previous={format(prior)}
-                    average={`${format(total / analytics.days)} / день`}
-                    rate={key === 'confirmed' ? `${percent(total, analytics.leadCount)}%` : undefined}
+                  <DashboardMetricDetails
+                    details={[
+                      [analytics.previousLabel, format(prior)],
+                      ['В среднем', `${format(total / analytics.days)} / день`],
+                      ...(key === 'confirmed' ? [['Конверсия', `${percent(total, analytics.leadCount)}%`] as const] : []),
+                    ]}
                     moderation={moderation}
                   />
                 </div>
@@ -203,7 +175,6 @@ export function DashboardAnalytics({ moderation, onCreateFlow }: { moderation: b
         </section>
         <RefusalSummary count={moderation ? 0 : analytics.rejected} leads={moderation ? 0 : analytics.leadCount} today={period === 'today'} moderation={moderation} />
       </div>
-      <Separator className="dashboard-offer-separator" />
       <OfferSummary moderation={moderation} period={period} />
     </section>
   )

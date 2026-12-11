@@ -4,13 +4,14 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "group/badge inline-flex min-h-(--size-24) w-fit shrink-0 items-center justify-center gap-(--space-4) rounded-full border border-transparent px-(--space-8) [font:var(--type-12)] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:pointer-events-none [&>svg]:size-4",
+  "group/badge inline-flex h-(--size-20) w-fit shrink-0 items-center justify-center gap-(--space-4) rounded-(--radius-badge) border border-transparent px-(--space-8) py-(--space-4) [font:var(--type-11)] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
   {
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
+        white: "bg-card text-(--text-caption)",
         destructive:
           "bg-destructive/10 text-destructive [a]:hover:bg-destructive/20",
         outline:

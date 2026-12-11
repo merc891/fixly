@@ -1,4 +1,4 @@
-import { useState, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEventHandler, type ReactElement, type ReactNode } from 'react'
 
 import criticalArt from '../../../assets/events/notifCrit.png'
 import flowArt from '../../../assets/notification-flow-plane.png'
@@ -7,6 +7,7 @@ import payoutArt from '../../../assets/events/notifPayout.png'
 import rateArt from '../../../assets/events/notifRate.png'
 import ticketArt from '../../../assets/events/notifTicket.png'
 import { BellIcon, Chevron, FixlyIcon } from '@/components/fixly-icon'
+import { BackLink } from '@/components/ui/back-link'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -17,8 +18,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { sitePath } from '@/lib/site-path'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
+import { DashboardEventCard } from './dashboard-event-card'
+
 type DashboardEvent = {
   id: string
+  offerId?: string
   title: string
   summary?: string
   detailTitle?: string
@@ -46,42 +50,46 @@ const previewEventIds = new Set(['ticket-5821', 'lead-44166533', 'quiet-flow'])
 const previewEvents = events.filter((event) => previewEventIds.has(event.id))
 
 const artKinds = new Map([[criticalArt, 'critical'], [ticketArt, 'ticket'], [flowArt, 'flow'], [payoutArt, 'payout'], [rateArt, 'rate']])
+const firstDemoTicket = 5822
+const ticketStorageKey = 'fixly-demo-tickets'
+
+function readDemoTickets(): DashboardEvent[] {
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(ticketStorageKey) ?? '[]')
+    return Array.isArray(stored) ? stored : []
+  } catch {
+    return []
+  }
+}
 
 function EventList({ items, seen, markRead }: { items: DashboardEvent[]; seen: Set<string>; markRead: (id: string) => void }) {
   return (
     <ul className="dashboard-event-list" role="list">
       {items.map((event) => (
         <li key={event.id}>
-          <Dialog onOpenChange={(open) => { if (open) markRead(event.id) }}>
-            <Card className="dashboard-event-card" size="sm">
-              <DialogTrigger className="dashboard-event" aria-label={event.title}>
-                <span className="dashboard-event-art" data-art={artKinds.get(event.image)}><img src={event.image} alt="" /></span>
-                <span className="dashboard-event-copy">
-                  <span className="dashboard-event-heading"><strong>{event.title}</strong>{event.unread && !seen.has(event.id) && <i aria-hidden="true" />}</span>
-                  <small className="supporting-text">{event.summary ?? event.description}</small>
-                  <time>{event.time}</time>
-                </span>
-              </DialogTrigger>
-            </Card>
-            <DialogContent showCloseButton={false}>
-              <DialogHeader>
-                <DialogTitle>{event.detailTitle ?? event.title}</DialogTitle>
-                <DialogDescription className="[font:var(--type-12-long)]">{event.description}</DialogDescription>
-              </DialogHeader>
-              <DialogFooter><DialogClose render={<Button variant="secondary" />}>Закрыть</DialogClose></DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <DashboardEventCard event={event} art={artKinds.get(event.image)} unread={event.unread && !seen.has(event.id)}
+            onRead={() => markRead(event.id)} />
         </li>
       ))}
     </ul>
   )
 }
 
-export function useDashboardEvents() {
+export function useDashboardEvents(persistTickets = false) {
   const [seen, setSeen] = useState<Set<string>>(() => new Set())
-  const [tickets, setTickets] = useState<DashboardEvent[]>([])
+  const [tickets, setTickets] = useState<DashboardEvent[]>(() => persistTickets ? readDemoTickets() : [])
+  const nextTicket = useRef(firstDemoTicket + tickets.length)
   const unreadEvents = events.filter((event) => event.unread && !seen.has(event.id))
   const markRead = (id: string) => setSeen((previous) => previous.has(id) ? previous : new Set(previous).add(id))
+
+  useEffect(() => {
+    if (!persistTickets) return
+    try {
+      sessionStorage.setItem(ticketStorageKey, JSON.stringify(tickets))
+    } catch {
+      // Ticket links still work within the running preview when storage is disabled.
+    }
+  }, [persistTickets, tickets])
 
   return {
     seen,
@@ -90,13 +98,44 @@ export function useDashboardEvents() {
     unreadTickets: unreadEvents.filter((event) => getCategory(event) === 'tickets').length,
     markRead,
     markAllRead: () => setSeen(new Set(events.map((event) => event.id))),
-    addTicket: (title: string, description: string) => setTickets((previous) => [
-      { id: `ticket-demo-${previous.length + 1}`, title, description, time: 'только что', image: ticketArt, unread: false }, ...previous,
-    ]),
+    addTicket: (title: string, description: string, offerId?: string) => {
+      const number = nextTicket.current++
+      const ticket = { id: `ticket-${number}`, offerId, title, description, time: 'только что', image: ticketArt, unread: false }
+      setTickets((previous) => [ticket, ...previous])
+      return number
+    },
   }
 }
 
 type DashboardEvents = ReturnType<typeof useDashboardEvents>
+
+export function TicketDetails({ number, controller, backHref, onNavigate }: {
+  number: string
+  controller: DashboardEvents
+  backHref: string
+  onNavigate: MouseEventHandler<HTMLAnchorElement>
+}) {
+  const id = `ticket-${number}`
+  const ticket = controller.tickets.find((event) => event.id === id) ?? events.find((event) => event.id === id)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+  }, [number])
+
+  if (!ticket) return <p className="supporting-text">Тикет не найден.</p>
+
+  return (
+    <Card className="justify-self-stretch">
+      <header className="flex items-center gap-(--space-8)">
+        <BackLink href={backHref} label="Назад к тикетам" onClick={onNavigate} />
+        <h2 ref={heading} tabIndex={-1} className="[font:var(--type-16)] text-heading">Тикет №{number}</h2>
+      </header>
+      <strong className="[font:var(--type-14-semibold)] text-heading">{ticket.detailTitle ?? ticket.title}</strong>
+      <p className="whitespace-pre-wrap [font:var(--type-14)] text-muted-foreground">{ticket.description}</p>
+    </Card>
+  )
+}
 const filters = { all: 'Все', leads: 'Лиды', important: 'Важное', tickets: 'Тикеты', finance: 'Финансы' } as const
 type EventFilter = keyof typeof filters
 

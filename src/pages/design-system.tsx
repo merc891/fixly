@@ -2,29 +2,43 @@ import { createContext, useContext, useLayoutEffect, useEffect, useRef, useState
 
 import { sitePath } from '@/lib/site-path'
 import { FixlyBrand } from '@/components/fixly-brand'
-import { BellIcon, HeaderWalletIcon, Chevron, FixlyIcon, type IconName, type IconSize } from '@/components/fixly-icon'
+import { BellIcon, HeaderWalletIcon, HeartIcon, Chevron, FixlyIcon, type IconName, type IconSize } from '@/components/fixly-icon'
 import { ArrowButton } from '@/components/ui/arrow-button'
 import { Badge } from '@/components/ui/badge'
 import { PercentBadge } from '@/components/ui/percent-badge'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Card, CardContent } from '@/components/ui/card'
+import { FilterButton } from '@/components/ui/filter-button'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel'
 import { CarouselPagination } from '@/components/ui/carousel-pagination'
 import { IconButton, IconButtonSurface } from '@/components/ui/icon-button'
+import { IconBadge } from '@/components/ui/icon-badge'
+import { Link } from '@/components/ui/link'
 import { NotificationCount } from '@/components/ui/notification-count'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { NativeSelect } from '@/components/ui/native-select'
 import { NavigationItem } from '@/components/ui/navigation-item'
+import { SimpleTable } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { EventsPanel, EventsBellLink, useDashboardEvents } from '@/features/dashboard/events-panel'
-import { FinanceTotalCard, balances } from '@/features/dashboard/finance-panel'
+import { FinanceTotalCard, balances, payoutSetupArt } from '@/features/dashboard/finance-panel'
+import { BusinessOfferArt } from '@/features/offers/business-offer-art'
+import { OfferIdeaCard, OfferCard } from '@/features/offers/offer-card'
+import { directoryOffers, offerCardExamples, privateAccessOffers } from '@/features/offers/offer-catalog'
 import { OfferTableExample } from '@/features/offers/offer-summary'
+import { FlowStatisticsTableExample } from '@/features/offers/offer-statistics'
 import { NewsCarousel } from '@/features/dashboard/news-carousel'
 import { DashboardSetupDialog, SetupStepCard, setupSteps, type SetupProgress } from '@/features/dashboard/dashboard-setup'
-import { AlertDialogExample, AlertExamples, AvatarExample, CollapsibleExample, DialogExample, DropdownMenuExample, EmptyExample, FormExamples, LabelExample, PopoverExample, ProgressExample, SeparatorExample, SheetExample, SkeletonExample, TabsExample, TextareaExample, ToggleExample, ToggleGroupExample } from '@/features/design-system/component-examples'
+import { AlertDialogExample, AlertExamples, AvatarExample, CollapsibleExample, DialogExample, DrawerExample, DropdownMenuExample, EmptyExample, FormExamples, LabelExample, PopoverExample, ProgressExample, SeparatorExample, SheetExample, SkeletonExample, TabsExample, TextareaExample, ToggleExample, ToggleGroupExample } from '@/features/design-system/component-examples'
 import { MobileExampleFrame, SetupStepsExample, ViewportExamples } from '@/features/design-system/viewport-examples'
+import { RadioGroupExample } from '@/features/design-system/radio-group-example'
+import { FileUploadExample } from '@/features/design-system/file-upload-example'
+import { CheckboxExample } from '@/features/design-system/checkbox-example'
+import { SwitchExample } from '@/features/design-system/switch-example'
 import { ComboboxExample, InputExample } from '@/features/design-system/input-examples'
+import { EmptyStateExamples } from '@/features/design-system/empty-state-examples'
 import { TypographySpecimens } from '@/features/design-system/typography'
 import tokenSource from '@/styles/tokens.css?raw'
 
@@ -36,10 +50,10 @@ const tokenDeclarations = new Map(Array.from(
 const colorPrimitives = [...tokenDeclarations.keys()].filter((name) => name.startsWith('fixly-'))
 const colorFamilies = [
   { title: 'Нейтральные', shades: ['white', 'gray', 'line', 'stroke', 'gray-medium', 'black'] },
-  { title: 'Сине-серые и индиго', shades: ['indigo-pale', 'slate-pale', 'slate-light', 'caption', 'slate-muted', 'slate', 'indigo-deep', 'ink'] },
-  { title: 'Фиолетовые', shades: ['purple-pale', 'lavender', 'lavender-strong', 'lavender-logo', 'purple-light', 'purple', 'violet'] },
+  { title: 'Синие, сине-серые и индиго', shades: ['blue', 'indigo-pale', 'slate-pale', 'slate-light', 'caption', 'slate-muted', 'slate', 'indigo-deep', 'ink'] },
+  { title: 'Фиолетовые', shades: ['purple-pale', 'lavender', 'lavender-soft', 'lavender-strong', 'lavender-logo', 'purple-light', 'purple', 'violet'] },
   { title: 'Персиковые и красные', shades: ['salmon', 'peach', 'coral-red', 'danger'] },
-  { title: 'Зелёные', shades: ['lime-pale', 'lime', 'green-deep'] },
+  { title: 'Зелёные', shades: ['lime-pale', 'lime', 'green', 'green-deep'] },
   { title: 'Бирюзовые', shades: ['turquoise', 'teal'] },
 ].map(({ title, shades }) => ({ title, names: shades.map(shade => `fixly-${shade}`) }))
 const ungroupedColors = colorPrimitives.filter(name => !colorFamilies.some(family => family.names.includes(name)))
@@ -110,6 +124,7 @@ const standaloneColorRoles = [
   ['icon-navigation-active', 'Иконка выбранного пункта'],
   ['icon-attention', 'Счётчик уведомлений'],
   ['icon-subtle', 'Приглушённая иконка'],
+  ['selection-check-color', 'Галочка выбранного пункта в списке'],
   ['unread-indicator', 'Точка непрочитанного события'],
   ['on-light-control', 'Иконки и текст на светлой кнопке'],
   ['news-shape', 'Фигура на баннере'],
@@ -120,6 +135,7 @@ const dimensionSteps = [0, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 96, 120]
 const spaces = dimensionSteps.map((step) => `space-${step}`)
 const elementSizes = [...dimensionSteps, 36].sort((a, b) => a - b).map((step) => `size-${step}`)
 const radii = [
+  ['radius-badge', 'Бейдж'],
   ['radius-card', 'Карточка'],
   ['radius-panel', 'Секция'],
   ['radius-pill', 'Кнопка-капсула'],
@@ -133,17 +149,20 @@ const buttonStates = [
 ] as const
 
 const icons = [
+  ['clock', 'Срок доступности', 'badge'], ['lock', 'Приватный оффер', 'badge'],
   ['help', 'Подсказка', 'inline'], ['check', 'Подтверждение', 'inline'], ['pin', 'Города', 'inline'],
-  ['zap', 'Быстрое действие', 'inline'], ['wallet', 'Баланс', 'inline'],
+  ['zap', 'Быстрое действие', 'inline'], ['target', 'Топ гео', 'inline'], ['wallet', 'Баланс', 'inline'],
   ['eye', 'Показать пароль', 'inline'], ['eyeOff', 'Скрыть пароль', 'inline'], ['calendar', 'Выбор даты', 'inline'],
+  ['upload', 'Выбрать файл', 'inline'], ['image', 'Изображение', 'inline'], ['trash', 'Удалить', 'inline'],
   ['user', 'Профиль', 'inline'], ['bank', 'Реквизиты для выплат', 'inline'], ['key', 'Постбэки и API-ключ', 'inline'], ['logout', 'Выйти', 'inline'],
   ['grid', 'Главная', 'large'], ['tag', 'Офферы', 'large'], ['branch', 'Потоки', 'large'],
-  ['bag', 'Авито', 'large'], ['phone', 'Телефония', 'large'], ['users', 'Лиды', 'large'],
+  ['avito', 'Авито', 'large'], ['phone', 'Телефония', 'large'], ['users', 'Лиды', 'large'],
   ['stats', 'Статистика', 'large'], ['wallet', 'Финансы', 'large'],
   ['referrals', 'Рефералы', 'large'], ['chat', 'Тикеты', 'large'],
 ] as const satisfies readonly [IconName, string, IconSize][]
 
 const iconGroups = [
+  ['badge', 'Иконки 12 × 12 px для бейджей'],
   ['inline', 'Иконки без подложки и рядом с текстом'],
   ['large', 'Иконки в меню и на круглых кнопках с подложкой'],
 ] as const
@@ -177,38 +196,45 @@ const dashboardLayouts = [
 
 const tokenNames = [
   ...colorPrimitives, ...colorPairs.flatMap(([surface, ink]) => [surface, ink]), ...standaloneColorRoles.map(([name]) => name),
-  ...radii.map(([key]) => key), ...icons.map(([, , size]) => `icon-${size}`), 'icon-stroke-width', 'icon-stroke-width-inline', 'shadow-popover',
+  ...radii.map(([key]) => key), ...iconGroups.map(([size]) => `icon-${size}`), 'icon-stroke-width', 'icon-stroke-width-inline', 'shadow-popover',
 ]
 
 const sections = [
-  ['Токены', [['colors', 'Палитра'], ['type', 'Типографика'], ['icons', 'Иконки'], ['spacing', 'Отступы'], ['dimensions', 'Размеры и скругления'], ['shadows', 'Тени'], ['breakpoints', 'Брейкпоинты']]],
+  ['Токены', [['colors', 'Палитра'], ['type', 'Типографика'], ['icons', 'Иконки'], ['illustrations', 'Иллюстрации'], ['spacing', 'Отступы'], ['dimensions', 'Размеры и скругления'], ['shadows', 'Тени'], ['breakpoints', 'Брейкпоинты']]],
+  ['Паттерны', [['empty-states', 'Нулевые состояния']]],
   ['Компоненты', [
     ['alert', 'Alert'],
     ['alert-dialog', 'AlertDialog'],
     ['feedback', 'Avatar'],
     ['badges', 'Badge'],
     ['buttons', 'Button'],
+    ['card', 'Card'],
     ['carousel', 'Carousel'],
     ['carousel-pagination', 'CarouselPagination'],
+    ['checkbox', 'Checkbox'],
     ['collapsible', 'Collapsible'],
     ['combobox', 'Combobox'],
     ['overlays', 'Dialog'],
+    ['drawer', 'Drawer'],
     ['dropdown-menu', 'DropdownMenu'],
     ['empty', 'Empty'],
     ['fields', 'Field'],
+    ['file-upload', 'FileUpload'],
     ['finance-total-card', 'FinanceTotalCard'],
+    ['icon-badge', 'IconBadge'],
     ['input', 'Input'],
     ['label', 'Label'],
+    ['link', 'Link'],
     ['navigation-item', 'NavigationItem'],
     ['notification-count', 'NotificationCount'],
     ['percent-badge', 'PercentBadge'],
     ['popover', 'Popover'],
     ['progress', 'Progress'],
-    ['event-cards', 'Event Cards'],
+    ['radio-group', 'RadioGroup'],
     ['separator', 'Separator'],
-    ['setup-step-card', 'SetupStepCard'],
     ['sheet', 'Sheet'],
     ['skeleton', 'Skeleton'],
+    ['switch', 'Switch'],
     ['table', 'Table'],
     ['tabs', 'Tabs'],
     ['textarea', 'Textarea'],
@@ -223,16 +249,17 @@ const CatalogPage = createContext('colors')
 const subsectionPages: Record<string, string> = {
   'color-primitives': 'colors', 'semantic-colors': 'colors', 'color-pair-roles': 'colors', 'single-color-roles': 'colors',
   'arrow-button': 'buttons', 'arrow-button-title': 'buttons', 'icon-button': 'buttons',
-  'icons-inline': 'icons', 'icons-large': 'icons', 'element-sizes': 'dimensions',
+  'icons-badge': 'icons', 'icons-inline': 'icons', 'icons-large': 'icons', 'icons-components': 'icons', 'element-sizes': 'dimensions',
+  'illustration-style': 'illustrations', 'offer-illustrations': 'illustrations', 'onboarding-illustrations': 'illustrations',
   'spacing-guide-title': 'spacing', 'spacing-events-example': 'spacing', 'spacing-finance-title': 'spacing',
-  'spacing-offers-title': 'spacing', 'empty-state-rules': 'skeleton',
-  'scroll-area': 'event-cards', 'scroll-area-title': 'event-cards',
+  'spacing-offers-title': 'spacing', 'empty-state-rules': 'empty-states',
+  'event-cards': 'card', 'offer-card': 'card', 'setup-step-card': 'card', 'scroll-area': 'card',
   'native-select': 'dropdown-menu', 'native-select-title': 'dropdown-menu',
 }
 
 function catalogPage(hash: string) {
   const id = hash.slice(1).replace(/-title$/, '')
-  const page = subsectionPages[hash.slice(1)] ?? id
+  const page = subsectionPages[hash.slice(1)] ?? subsectionPages[id] ?? id
   return sections.some(([, links]) => links.some(([key]) => key === page)) ? page : 'colors'
 }
 
@@ -243,7 +270,7 @@ function CatalogSection({ id, title, children }: { id: string; title: string; ch
     <>
       <header className="catalog-header">
         <div>
-          <p>Дизайн-система · {sections[0][1].some(([key]) => key === id) ? 'Токены' : 'Компоненты'}</p>
+          <p>Дизайн-система · {sections.find(([, links]) => links.some(([key]) => key === id))?.[0]}</p>
           <h1 id={`${id}-title`}>{title}</h1>
         </div>
         <a className={buttonVariants({ variant: 'secondary' })} href={sitePath('/preview/dashboard')}>Открыть главную <Chevron /></a>
@@ -290,6 +317,17 @@ function ArrowDisclosureExample() {
   )
 }
 
+function FavoriteIconButtonExample() {
+  const [favorite, setFavorite] = useState(false)
+
+  return (
+    <IconButton type="button" size="sm" variant="white" aria-label="Избранное"
+      aria-pressed={favorite} onClick={() => setFavorite((value) => !value)}>
+      <HeartIcon />
+    </IconButton>
+  )
+}
+
 function SetupStepCardExample() {
   const [open, setOpen] = useState(false)
   const [progress, setProgress] = useState<SetupProgress>({})
@@ -302,7 +340,7 @@ function SetupStepCardExample() {
 
   return (
     <>
-      <h2>Состояния</h2>
+      <h3>Состояния</h3>
       <dl className="catalog-control-states">
         <div>
           <dt>По умолчанию</dt>
@@ -317,12 +355,41 @@ function SetupStepCardExample() {
           <dd inert><SetupStepCard step={setupSteps[0]} number={1} complete /></dd>
         </div>
       </dl>
-      <h2>Интерактивный пример</h2>
+      <h3>Интерактивный пример</h3>
       <div className="catalog-setup-cards">
         <SetupStepCard step={setupSteps[0]} number={1} complete />
         <SetupStepCard step={setupSteps[1]} number={2} complete={Boolean(progress.payoutTail)} onActivate={openPayout} />
       </div>
       <DashboardSetupDialog action={open ? 'payout' : null} progress={progress} onSave={setProgress} onClose={() => setOpen(false)} finalFocus={trigger} />
+    </>
+  )
+}
+
+function OfferCardExample() {
+  const [requestedOffer, setRequestedOffer] = useState<string>()
+  const [progress, setProgress] = useState<SetupProgress>({})
+  const trigger = useRef<HTMLElement>(null)
+  const labels = { 'with-flows': 'Есть потоки', available: 'Нет потоков', upcoming: 'Ожидается', private: 'Приватный' }
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-(--space-16)">
+        {offerCardExamples.map(({ offer, state }) => (
+          <section className="grid gap-(--space-8)" key={offer.id}>
+            <h3 className="[font:var(--type-14-semibold)]">{labels[state.kind]}</h3>
+            <OfferCard offer={offer} state={state} accessOffers={privateAccessOffers} onCreateFlow={(element) => {
+              trigger.current = element
+              setRequestedOffer(offer.id)
+            }} />
+          </section>
+        ))}
+        <section className="grid gap-(--space-8)">
+          <h3 className="[font:var(--type-14-semibold)]">Предложение идеи</h3>
+          <OfferIdeaCard />
+        </section>
+      </div>
+      <DashboardSetupDialog action={requestedOffer ? 'flow' : null} requestedOffer={requestedOffer} progress={progress}
+        onSave={setProgress} onClose={() => setRequestedOffer(undefined)} finalFocus={trigger} />
     </>
   )
 }
@@ -439,7 +506,59 @@ export function DesignSystem() {
         </CatalogSection>
 
         <CatalogSection id="type" title="Типографика">
+          <p>Одиночное предложение в интерфейсе пишем без точки в конце. В тексте из нескольких предложений используем обычную пунктуацию.</p>
           <TypographySpecimens />
+        </CatalogSection>
+
+        <CatalogSection id="illustrations" title="Иллюстрации">
+          <div className="catalog-art-library">
+            <section id="illustration-style" aria-labelledby="illustration-style-title">
+              <h2 id="illustration-style-title">Стиль серии</h2>
+              <h3>Цвет и материал</h3>
+              <p>Все предметы и их детали изображаем из гладкого полуматового пластика. Эталон материала и блеска — распылитель «Дезинфекция помещений». Складки, ленты и узоры передаём формой и рельефом. Основной корпус светло-лавандовый, детали холодного сине-фиолетового оттенка, углубления графитовые. Цвет задаём в исходнике.</p>
+              <p>Лавандовый остаётся основным цветом. Дополнительный цвет допустим как небольшой акцент, если помогает узнать предмет: например, жёлтый кусочек сыра на мышеловке или зелёные листья лаванды на саше.</p>
+              <h3>Свет</h3>
+              <p>Мягкий источник сверху слева. Широкий полуматовый блик и плавная тень подчёркивают объём.</p>
+              <h3>Композиция</h3>
+              <p>Один предмет в три четверти, передняя часть направлена справа налево. В карточке предмет выглядывает из правого нижнего угла. Верх оставляем свободным для бейджей.</p>
+              <p>Проверяйте сочетание цветов в карточке, где нижняя часть предмета может обрезаться. Сверху оставляйте хорошо видимую светло-лавандовую поверхность рядом с тёмно-фиолетовыми деталями. Тёмным может быть целый элемент, например пружина мышеловки или курок пульверизатора. Для точечного акцента подойдёт графитовый или чёрный.</p>
+              <h3>Кадрирование в Offer Card</h3>
+              <p>В каталоге ширина карточки — 212 px, область иллюстрации — 188 × 140 px. Для одиночного предмета выравниваем верхнюю видимую точку по линии в 57 px от верха фона. При уменьшении кадра сохраняем пропорции и положение линии (57/140 высоты). У сезонной дезинсекции верх крыла располагаем на трети высоты кадра, хоботок и травинку — у нижнего края. Масштаб подбираем для каждого силуэта по образцу. При наведении на карточку фон иллюстрации меняется на Fixly Lavender Strong (#B299FF), масштаб предмета сохраняется.</p>
+              <h3>Офферы для бизнеса</h3>
+              <p>Для бизнес-офферов используем две отдельные иллюстрации. На заднем плане — стопка из трёх крупных монет из светлого полупрозрачного стекла с белыми бликами и лёгкой лавандовой кромкой. Видимый край стопки начинается примерно в четверти ширины кадра слева, верхняя монета — примерно на двух пятых высоты. Предмет услуги перекрывает стопку справа. Нижний и правый края карточки обрезают композицию, верхняя полоса остаётся свободной для бейджей.</p>
+              <h3>Формат иллюстрации</h3>
+              <p>Единый размер прозрачного холста — <strong>576 × 384 px (3:2)</strong>. Центрируем предмет по его видимым границам: левое и правое поля равны между собой, как и верхнее с нижним. Сохраняем пропорции предмета и подбираем сопоставимый масштаб для всей серии. Сохраняем иллюстрацию целиком в <code>assets/offers/</code>. Кадрирование в карточке задаёт компонент Offer Card.</p>
+            </section>
+            <section id="offer-illustrations" aria-labelledby="offer-illustrations-title">
+              <h2 id="offer-illustrations-title">Иллюстрации офферов</h2>
+              <div className="catalog-art-grid">
+                {directoryOffers.filter(({ offer }) => offer.image).map(({ offer }) => (
+                  <figure key={offer.id}>
+                    {offer.businessArt && offer.image ? (
+                      <div className="catalog-art-original catalog-business-art">
+                        <BusinessOfferArt image={offer.image} />
+                      </div>
+                    ) : <a href={offer.image} aria-label={`Открыть исходник — ${offer.title}`} className="catalog-art-original" data-art={offer.id}><img src={offer.image} alt="" loading="lazy" /></a>}
+                    <figcaption>{offer.title}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+            <section id="onboarding-illustrations" aria-labelledby="onboarding-illustrations-title">
+              <h2 id="onboarding-illustrations-title">Иллюстрации онбординга</h2>
+              <div className="catalog-art-grid">
+                {[...setupSteps, { title: 'Укажите реквизиты для выплат', image: payoutSetupArt }].map(({ title, image }) => (
+                  <figure key={image}>
+                    <a href={image} aria-label={`Открыть исходник — ${title}`} className="catalog-art-original"
+                      data-surface={image === payoutSetupArt ? 'balance' : undefined}>
+                      <img src={image} alt="" loading="lazy" />
+                    </a>
+                    <figcaption>{title}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            </section>
+          </div>
         </CatalogSection>
 
         <CatalogSection id="dimensions" title="Размеры и скругления">
@@ -549,7 +668,7 @@ export function DesignSystem() {
           {iconGroups.map(([size, description]) => (
             <div className="catalog-icon-group" key={size}>
               <h2 id={`icons-${size}`}>{values[`icon-${size}`]?.replace('px', ' px')}</h2>
-              <p>{description} · штрих {values[size === 'inline' ? 'icon-stroke-width-inline' : 'icon-stroke-width']?.replace('.', ',').replace('px', ' px')}</p>
+              <p>{description} · штрих {values[size === 'large' ? 'icon-stroke-width' : 'icon-stroke-width-inline']?.replace('.', ',').replace('px', ' px')}</p>
               <ul className="catalog-icons" aria-labelledby={`icons-${size}`} role="list">
                 {icons.filter(([, , iconSize]) => iconSize === size).map(([name, label]) => (
                   <li key={name}>
@@ -560,6 +679,17 @@ export function DesignSystem() {
               </ul>
             </div>
           ))}
+          <section className="catalog-icon-group" aria-labelledby="icons-components">
+            <h2 id="icons-components">Иконки для компонентов</h2>
+            <p>Штрих 1 px</p>
+            <ul className="catalog-icons items-start" aria-labelledby="icons-components" role="list">
+              <li>
+                <FixlyIcon name="file" size="32" />
+                <strong>32 × 32 px</strong>
+                <span>Выбор файла в FileUpload</span>
+              </li>
+            </ul>
+          </section>
         </CatalogSection>
 
         <CatalogSection id="alert" title="Alert">
@@ -580,7 +710,22 @@ export function DesignSystem() {
             <div className="catalog-sample"><Badge variant="secondary">На модерации</Badge><code>secondary</code></div>
             <div className="catalog-sample"><Badge variant="outline">3 потока</Badge><code>outline</code></div>
             <div className="catalog-sample"><Badge variant="destructive">Отклонено</Badge><code>destructive</code></div>
+            <div className="catalog-sample">
+              <div className="grid rounded-(--radius-card) bg-muted p-(--space-8)">
+                <Badge variant="white"><FixlyIcon name="clock" size="badge" />20 ноября 2027</Badge>
+              </div>
+              <code>white · текст и иконка</code>
+            </div>
           </div>
+        </CatalogSection>
+
+        <CatalogSection id="icon-badge" title="IconBadge">
+          <div className="catalog-inline">
+            <IconBadge icon={<FixlyIcon name="target" />} label="Топ гео" tone="accent" />
+            <IconBadge icon={<FixlyIcon name="check" />} label="Высокий процент подтверждения" tone="positive" />
+            <IconBadge icon={<FixlyIcon name="zap" />} label="Высокий спрос" tone="attention" />
+          </div>
+          <p>Круглая подложка 24 px, иконка 16 px.</p>
         </CatalogSection>
 
         <CatalogSection id="buttons" title="Button">
@@ -635,7 +780,8 @@ export function DesignSystem() {
             <div className="catalog-component-row">
               <h2>Размеры</h2>
               <div className="catalog-button-specimens">
-                <div className="catalog-sample"><div className="catalog-button-preview"><DemoButton size="sm">Подробнее</DemoButton></div><span>32 px · Type 12</span></div>
+                <div className="catalog-sample"><div className="catalog-button-preview"><DemoButton size="sm">Подробнее</DemoButton></div><span>32 px · Type 12 Semibold</span></div>
+                <div className="catalog-sample"><div className="catalog-button-preview"><DemoButton size="sm-regular" variant="secondary">Директ</DemoButton></div><span>32 px · Type 12</span></div>
                 <div className="catalog-sample"><div className="catalog-button-preview"><DemoButton>Подробнее</DemoButton></div><span>40 px · Type 14 Semibold</span></div>
                 <div className="catalog-sample"><div className="catalog-button-preview"><DemoButton size="icon" aria-label="Подробнее"><FixlyIcon name="help" data-icon="inline-start" /></DemoButton></div><span>Иконка · 40 px</span></div>
               </div>
@@ -654,6 +800,23 @@ export function DesignSystem() {
                 ))}
               </div>
             </div>
+            <section className="catalog-component-row" id="button-with-icon" aria-labelledby="button-with-icon-title">
+              <h2 id="button-with-icon-title">Кнопка фильтра</h2>
+              <div className="catalog-button-specimens">
+                {([
+                  { size: 'default', label: 'Запущенные', typography: '40 px · Type 14 / Type 14 Semibold' },
+                  { size: 'sm', label: 'Директ', typography: '32 px · Type 12' },
+                ] as const).map(({ size, label, typography }) => (
+                  <div className="catalog-sample" key={size}>
+                    <div className="catalog-button-preview flex flex-wrap gap-(--space-4)" inert>
+                      <FilterButton size={size} pressed={false}>{label}</FilterButton>
+                      <FilterButton size={size} pressed>{label}</FilterButton>
+                    </div>
+                    <span>{typography}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
           <section className="catalog-button-subsection" id="arrow-button" aria-labelledby="arrow-button-title">
             <h2 id="arrow-button-title">ArrowButton</h2>
@@ -715,6 +878,26 @@ export function DesignSystem() {
                 </dl>
               </div>
               <div className="catalog-component-row catalog-button-state-section">
+                <h2>White · компактный</h2>
+                <dl className="catalog-control-states">
+                  {[...buttonStates, ['selected', 'В избранном'] as const].map(([state, label]) => (
+                    <div key={state}>
+                      <dt>{label}</dt>
+                      <dd inert>
+                        <IconButton size="sm" variant="white" data-preview={state}
+                          disabled={state === 'disabled'} aria-pressed={state === 'selected'} aria-label="Избранное">
+                          <HeartIcon />
+                        </IconButton>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="catalog-inline">
+                  <div className="catalog-button-preview" data-variant="white"><FavoriteIconButtonExample /></div>
+                  <span>32 × 32 px · иконка 16 × 16 px</span>
+                </div>
+              </div>
+              <div className="catalog-component-row catalog-button-state-section">
                 <h2>Интерактивный пример</h2>
                 <div className="catalog-inline">
                   <EventsBellLinkExamples />
@@ -724,7 +907,7 @@ export function DesignSystem() {
                 </div>
               </div>
             </div>
-            <p>Круглая серая подложка 40 px, иконка 20 px.</p>
+            <p>Secondary · круглая подложка 40 px, иконка 20 px.</p>
           </div>
         </CatalogSection>
 
@@ -733,10 +916,19 @@ export function DesignSystem() {
             desktop={<div className="catalog-carousel"><NewsCarousel basePath={sitePath('/preview/dashboard')} /></div>}
             mobile={<MobileExampleFrame name="carousel" />}
           />
+          <h2 className="mt-(--space-24) mb-(--space-16)">Компактный вариант</h2>
+          <ViewportExamples
+            desktop={<div className="catalog-carousel"><NewsCarousel compact section="offers" basePath={sitePath('/preview/dashboard')} /></div>}
+            mobile={<MobileExampleFrame name="carousel-compact" />}
+          />
         </CatalogSection>
 
         <CatalogSection id="carousel-pagination" title="CarouselPagination">
           <CarouselPaginationExample />
+        </CatalogSection>
+
+        <CatalogSection id="checkbox" title="Checkbox">
+          <CheckboxExample />
         </CatalogSection>
 
         <CatalogSection id="collapsible" title="Collapsible">
@@ -747,7 +939,12 @@ export function DesignSystem() {
           <ViewportExamples desktop={<DialogExample />} mobile={<MobileExampleFrame name="dialog" />} />
         </CatalogSection>
 
+        <CatalogSection id="drawer" title="Drawer">
+          <ViewportExamples desktop={<DrawerExample />} mobile={<MobileExampleFrame name="drawer" />} />
+        </CatalogSection>
+
         <CatalogSection id="dropdown-menu" title="DropdownMenu">
+          <p>На страницах со списками и в формах Drawer выпадающие списки используют обводку. Перед значением можно добавить иконку размером 20 × 20 px со штрихом 1,5 px.</p>
           <DropdownMenuExample />
         </CatalogSection>
 
@@ -759,6 +956,10 @@ export function DesignSystem() {
           <FormExamples />
         </CatalogSection>
 
+        <CatalogSection id="file-upload" title="FileUpload">
+          <FileUploadExample />
+        </CatalogSection>
+
         <CatalogSection id="finance-total-card" title="FinanceTotalCard">
           <div className="dashboard-finance-totals catalog-finance-totals">
             <FinanceTotalCard amount={balances.ok.tomorrow} label="Завтра станет доступно" />
@@ -767,15 +968,32 @@ export function DesignSystem() {
         </CatalogSection>
 
         <CatalogSection id="combobox" title="Combobox">
+          <p>Комбобокс использует обводку в фильтрах и формах Drawer.</p>
           <ComboboxExample />
         </CatalogSection>
 
         <CatalogSection id="input" title="Input">
+          <p>Поля ввода и поиск используют обводку в фильтрах и формах Drawer.</p>
           <InputExample />
         </CatalogSection>
 
         <CatalogSection id="label" title="Label">
           <LabelExample />
+        </CatalogSection>
+
+        <CatalogSection id="link" title="Link">
+          <div className="catalog-example">
+            <div className="catalog-example-grid [font:var(--type-14)]">
+              <div>
+                <p className="supporting-text">Обычное</p>
+                <Link href="#alert">Открыть пример Alert</Link>
+              </div>
+              <div>
+                <p className="supporting-text">Наведение</p>
+                <Link href="#alert" data-preview="hover">Открыть пример Alert</Link>
+              </div>
+            </div>
+          </div>
         </CatalogSection>
 
         <CatalogSection id="navigation-item" title="NavigationItem">
@@ -830,22 +1048,31 @@ export function DesignSystem() {
           <ProgressExample />
         </CatalogSection>
 
-        <CatalogSection id="event-cards" title="Event Cards">
-          <ViewportExamples
-            desktop={<div className="preview-hero catalog-event-cards-desktop"><EventsPanel /></div>}
-            mobile={<MobileExampleFrame name="event-cards" />}
-          />
+        <CatalogSection id="radio-group" title="RadioGroup">
+          <RadioGroupExample />
+        </CatalogSection>
+
+        <CatalogSection id="card" title="Card">
+          <section className="catalog-card-variant" id="event-cards" aria-labelledby="event-cards-title">
+            <h2 id="event-cards-title">Event Cards</h2>
+            <ViewportExamples heading="h3"
+              desktop={<div className="preview-hero catalog-event-cards-desktop"><EventsPanel /></div>}
+              mobile={<MobileExampleFrame name="event-cards" />}
+            />
+          </section>
+          <section className="catalog-card-variant" id="offer-card" aria-labelledby="offer-card-title">
+            <h2 id="offer-card-title">Offer Card</h2>
+            <OfferCardExample />
+          </section>
+          <section className="catalog-card-variant" id="setup-step-card" aria-labelledby="setup-step-card-title">
+            <h2 id="setup-step-card-title">Setup Step Card</h2>
+            <SetupStepCardExample />
+            <ViewportExamples heading="h3" desktop={<SetupStepsExample />} mobile={<MobileExampleFrame name="setup-steps" />} />
+          </section>
         </CatalogSection>
 
         <CatalogSection id="separator" title="Separator">
           <SeparatorExample />
-        </CatalogSection>
-
-        <CatalogSection id="setup-step-card" title="SetupStepCard">
-          <SetupStepCardExample />
-          <div className="catalog-setup-viewports">
-            <ViewportExamples desktop={<SetupStepsExample />} mobile={<MobileExampleFrame name="setup-steps" />} />
-          </div>
         </CatalogSection>
 
         <CatalogSection id="sheet" title="Sheet">
@@ -854,19 +1081,51 @@ export function DesignSystem() {
 
         <CatalogSection id="skeleton" title="Skeleton">
           <SkeletonExample />
-          <div className="mt-4 grid gap-2">
-            <h2 id="empty-state-rules">Правила пустых состояний</h2>
-            <p>Сообщения в пустых состояниях выравниваются по центру и используют Type 14 (14 px / 150% / 400) и цвет <code>--text-caption</code>.</p>
-            <p>Заглушки повторяют расположение и отступы элементов рабочей карточки. Используйте <code>--placeholder-gradient</code> для элементов и плавно проявляйте фон секции у нижнего края.</p>
-          </div>
+          <p>Примеры состояний без данных и правила оформления собраны на странице <Link href="#empty-states">«Нулевые состояния»</Link>.</p>
+        </CatalogSection>
+
+        <CatalogSection id="empty-states" title="Нулевые состояния">
+          <EmptyStateExamples />
+        </CatalogSection>
+
+        <CatalogSection id="switch" title="Switch">
+          <SwitchExample />
         </CatalogSection>
 
         <CatalogSection id="table" title="Table">
-          <p>Подписи показателей в карточках офферов используют Type 14 и тот же цвет, что и заголовки колонок таблицы.</p>
-          <ViewportExamples
-            desktop={<div className="catalog-table-viewport"><OfferTableExample showAll /></div>}
-            mobile={<div className="catalog-mobile-viewport"><OfferTableExample showAll /></div>}
-          />
+          <div className="grid min-w-0 gap-(--space-48)">
+            <div className="grid min-w-0 gap-(--space-16)">
+              <p>Подписи показателей в карточках офферов используют Type 14 и тот же цвет, что и заголовки колонок таблицы.</p>
+              <ViewportExamples
+                desktop={<div className="catalog-table-viewport"><OfferTableExample showAll /></div>}
+                mobile={<div className="catalog-mobile-viewport"><OfferTableExample showAll /></div>}
+              />
+            </div>
+            <div className="grid min-w-0 gap-(--space-16)">
+              <div className="catalog-mobile-viewport"><FlowStatisticsTableExample /></div>
+              <p>На мобильных показатели идут по два в строку. Перед каждой следующей парой или последним одиночным значением проходит разделитель.</p>
+            </div>
+            <section aria-labelledby="key-value-table-title" className="grid min-w-0 gap-(--space-16)">
+              <h2 id="key-value-table-title" className="[font:var(--type-16)] text-heading">Таблица из двух или трёх колонок</h2>
+              <Card size="sm" className="min-w-0 rounded-(--radius-panel)">
+                <CardContent>
+                  <SimpleTable aria-label="Пример с двумя колонками" rows={[
+                    { label: 'Источники', values: ['Яндекс Директ, SEO, Таргет, Авито, Карты, Маркетплейсы'] },
+                    { label: 'Обработка обращений', values: ['Контакт-центр сети'] },
+                    { label: 'Время работы', values: ['С 8:00 до 22:00 по местному времени'] },
+                  ]} />
+                </CardContent>
+              </Card>
+              <Card size="sm" className="min-w-0 rounded-(--radius-panel)">
+                <CardContent>
+                  <SimpleTable aria-label="Пример с тремя колонками" columns={['Услуга', 'Компания', 'Частный мастер']} rows={[
+                    { label: 'Обработка однокомнатной квартиры', values: ['от 2900 ₽', 'от 2400 ₽'] },
+                    { label: 'Обработка двухкомнатной квартиры', values: ['от 3500 ₽', 'от 2900 ₽'] },
+                  ]} />
+                </CardContent>
+              </Card>
+            </section>
+          </div>
         </CatalogSection>
 
         <CatalogSection id="tabs" title="Tabs">
@@ -874,6 +1133,7 @@ export function DesignSystem() {
         </CatalogSection>
 
         <CatalogSection id="textarea" title="Textarea">
+          <p>Многострочное поле использует обводку, в том числе в формах Drawer.</p>
           <TextareaExample />
         </CatalogSection>
 

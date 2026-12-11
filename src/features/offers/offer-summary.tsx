@@ -1,23 +1,22 @@
-import { useId, useRef, useState } from 'react'
+import { useId } from 'react'
 
-import bedbug from '../../../assets/offers/bedbug-contrast.png'
-import cockroach from '../../../assets/offers/cockroach-contrast.png'
-import fogger from '../../../assets/offers/fogger-contrast.png'
+import respirator from '../../../assets/offers/concepts/bedbug-respirator.webp'
+import steamCleaner from '../../../assets/offers/concepts/bedbug-steam.webp'
+import electricSprayer from '../../../assets/offers/concepts/electric-sprayer.webp'
 
 import { Chevron } from '@/components/fixly-icon'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { CarouselPagination } from '@/components/ui/carousel-pagination'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { getPeriod, sum, type Period } from '@/features/dashboard/dashboard-data'
+import { OfferApproval, OfferTable, OfferTableMetric } from '@/features/offers/offer-table'
 
 export const dashboardOffers = [
-  { id: 'bedbug', title: 'Уничтожение клопов', image: bedbug, leads: [12, 15, 14, 18, 16, 19, 20], confirmed: [7, 9, 9, 11, 10, 12, 13], cityActivity: [1, 1, 1, 1, 2, 2, 3], totalCities: 28, flows: 3, rate: 1800 },
-  { id: 'cockroach', title: 'Уничтожение тараканов', image: cockroach, leads: [10, 12, 11, 14, 13, 16, 18], confirmed: [4, 5, 4, 6, 6, 7, 8], cityActivity: [1, 1, 1, 2, 2, 3, 4], totalCities: 26, flows: 3, rate: 1800 },
-  { id: 'fogger', title: 'Дезинфекция помещений', image: fogger, leads: [7, 9, 8, 11, 10, 12, 14], confirmed: [6, 8, 7, 9, 8, 10, 12], cityActivity: [1, 1, 1, 1, 2, 2, 3], totalCities: 24, flows: 3, rate: 1800 },
+  { id: 'bedbug', title: 'Уничтожение клопов', image: respirator, leads: [12, 15, 14, 18, 16, 19, 20], confirmed: [7, 9, 9, 11, 10, 12, 13], cityActivity: [1, 1, 1, 1, 2, 2, 3], totalCities: 28, flows: 3, rate: 1800 },
+  { id: 'cockroach', title: 'Уничтожение тараканов', image: electricSprayer, leads: [10, 12, 11, 14, 13, 16, 18], confirmed: [4, 5, 4, 6, 6, 7, 8], cityActivity: [1, 1, 1, 2, 2, 3, 4], totalCities: 26, flows: 3, rate: 1800 },
+  { id: 'fogger', title: 'Дезинфекция помещений', image: steamCleaner, leads: [7, 9, 8, 11, 10, 12, 14], confirmed: [6, 8, 7, 9, 8, 10, 12], cityActivity: [1, 1, 1, 1, 2, 2, 3], totalCities: 24, flows: 3, rate: 1800 },
 ]
 
 type Offer = (typeof dashboardOffers)[number]
@@ -44,8 +43,8 @@ function offerFigures(offer: Offer, selected: ReturnType<typeof getPeriod>) {
 
 function OfferArtwork({ offer }: { offer: Offer }) {
   return (
-    <span className="offer-artwork" data-artwork={offer.id}>
-      <img src={offer.image} alt="" width={54} height={54} />
+    <span className="offer-artwork">
+      {offer.image && <img src={offer.image} alt="" width={48} height={32} />}
     </span>
   )
 }
@@ -58,82 +57,55 @@ function OfferRow({ offer, selected }: { offer: Offer; selected: ReturnType<type
   const figures = offerFigures(offer, selected)
 
   return (
-    <li data-offer={offer.id}>
-      <Card className="offer-card" size="sm">
-        <Dialog>
-          <DialogTrigger className="offer-row" aria-label={`Открыть оффер: ${offer.title}`}>
+    <Dialog>
+      <DialogTrigger className="offer-row" aria-label={`Открыть оффер: ${offer.title}`}>
+        <OfferArtwork offer={offer} />
+        <span className="offer-name">{offer.title}</span>
+        {fields.map(([key, label]) => (
+          <OfferTableMetric key={key} label={label} className={`offer-metric--${key}`} startsMobileGroup={key === 'cities'}>
+            {key === 'approval' ? (
+              <OfferApproval confirmed={figures.confirmed} total={figures.leads} />
+            ) : <span>{figures[key]}</span>}
+          </OfferTableMetric>
+        ))}
+        <Chevron className="offer-chevron" />
+      </DialogTrigger>
+      <DialogContent showCloseButton={false}>
+        <DialogHeader>
+          <div className="flex items-center gap-3">
             <OfferArtwork offer={offer} />
-            <span className="offer-name">{offer.title}</span>
-            {fields.map(([key, label]) => (
-              <span key={key} className={`offer-metric offer-metric--${key}`}>
-                <span className="offer-metric-label">{label}</span>
-                {key === 'approval' ? (
-                  <span className="offer-approval">
-                    <span>{figures.approval}</span>
-                    <Progress value={figures.confirmed / figures.leads * 100} aria-hidden="true" />
-                    <span className="offer-approval-count">{figures.confirmed} из {figures.leads}</span>
-                  </span>
-                ) : <span>{figures[key]}</span>}
-              </span>
-            ))}
-            <Chevron className="offer-chevron" />
-          </DialogTrigger>
-          <DialogContent showCloseButton={false}>
-            <DialogHeader>
-              <div className="flex items-center gap-3">
-                <OfferArtwork offer={offer} />
-                <Badge variant="secondary">{selected.currentLabel}</Badge>
-              </div>
-              <DialogTitle>{offer.title}</DialogTitle>
-              <DialogDescription>Статистика оффера в предпросмотре главной</DialogDescription>
-            </DialogHeader>
-            <dl className="offer-details">
-              {fields.map(([key, label]) => (
-                <div key={key}>
-                  <dt>{label}</dt>
-                  <dd>{key === 'approval' ? <><span data-typography="percent">{figures.approval}</span><small>{figures.confirmed} из {figures.leads} лидов</small></> : figures[key]}</dd>
-                </div>
-              ))}
-            </dl>
-            <DialogFooter>
-              <DialogClose render={<Button variant="secondary" />}>Закрыть</DialogClose>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </Card>
-    </li>
+            <Badge variant="secondary">{selected.currentLabel}</Badge>
+          </div>
+          <DialogTitle>{offer.title}</DialogTitle>
+          <DialogDescription>Статистика оффера в предпросмотре главной</DialogDescription>
+        </DialogHeader>
+        <dl className="offer-details">
+          {fields.map(([key, label]) => (
+            <div key={key}>
+              <dt>{label}</dt>
+              <dd>{key === 'approval' ? <><span data-typography="percent">{figures.approval}</span><small>{figures.confirmed} из {figures.leads} лидов</small></> : figures[key]}</dd>
+            </div>
+          ))}
+        </dl>
+        <DialogFooter>
+          <DialogClose render={<Button variant="secondary" />}>Закрыть</DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
 function OfferList({ period, offers = dashboardOffers }: { period: Period; offers?: Offer[] }) {
-  const [active, setActive] = useState(0)
-  const listRef = useRef<HTMLUListElement>(null)
-  const id = useId()
   const selected = getPeriod(period)
 
   return (
-    <>
-      <ul className="offer-list" id={id} ref={listRef} role="list" aria-label="Статистика офферов за выбранный период" onScroll={(event) => {
-        const list = event.currentTarget
-        const index = [...list.children].slice(1).findIndex((child) => Math.abs((child as HTMLElement).offsetLeft - list.scrollLeft) < list.clientWidth / 2)
-        if (index >= 0) setActive(index)
-      }}>
-        <li className="offer-column-headings" aria-hidden="true"><OfferColumnLabels /></li>
-        {offers.map((offer) => <OfferRow key={offer.id} offer={offer} selected={selected} />)}
-      </ul>
-      <CarouselPagination
-        className="offer-pagination"
-        label="Переключение карточек офферов"
-        labels={offers.map(({ title }) => `Показать: ${title}`)}
-        active={active}
-        controls={id}
-        onSelect={(index) => {
-          const list = listRef.current
-          const item = list?.children[index + 1] as HTMLElement | undefined
-          if (item) list?.scrollTo({ left: item.offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
-        }}
-      />
-    </>
+    <OfferTable
+      label="Статистика офферов за выбранный период"
+      paginationLabel="Переключение карточек офферов"
+      columns={<OfferColumnLabels />}
+      rows={offers}
+      renderRow={offer => <OfferRow offer={offer} selected={selected} />}
+    />
   )
 }
 
@@ -161,7 +133,7 @@ export function OfferSummary({ moderation = false, period = 'today' }: { moderat
                 <Skeleton className="offer-artwork rounded-full" />
                 <div className="offer-name"><Skeleton /><Skeleton /></div>
                 {fields.map(([key]) => (
-                  <div className={`offer-metric offer-metric--${key}`} key={key}>
+                  <div className={`offer-metric offer-metric--${key}`} data-mobile-group-start={key === 'cities' || undefined} key={key}>
                     <div className="offer-metric-label"><Skeleton /></div>
                     <div className="offer-placeholder-value"><Skeleton /></div>
                   </div>

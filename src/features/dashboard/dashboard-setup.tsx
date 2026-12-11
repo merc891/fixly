@@ -16,7 +16,7 @@ import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Progress } from '@/components/ui/progress'
-import { dashboardOffers } from '@/features/offers/offer-summary'
+import { connectableOffers as offers } from '@/features/offers/offer-catalog'
 
 import { rubles } from './dashboard-data'
 
@@ -35,12 +35,6 @@ export const setupSteps = [
   { title: 'Создайте поток', hint: 'Выберите источник заявок и настройте подключение', image: flowArt, action: 'flow' },
   { title: 'Первый лид', hint: 'После первой заявки здесь появится статистика', image: leadArt, action: 'lead' },
 ] as const
-
-const offers = [...dashboardOffers,
-  { id: 'washer', title: 'Ремонт стиральных машин', totalCities: 34, rate: 1450 },
-  { id: 'fridge', title: 'Ремонт холодильников', totalCities: 34, rate: 1450 },
-  { id: 'dishwasher', title: 'Ремонт посудомоек', totalCities: 22, rate: 1450 },
-]
 
 export function SetupStepCard({ step, number, complete, onActivate }: {
   step: (typeof setupSteps)[number]
@@ -123,8 +117,9 @@ export function DashboardSetupSteps({ progress, onAction }: { progress: SetupPro
   )
 }
 
-export function DashboardSetupDialog({ action, progress, onSave, onClose, finalFocus }: {
+export function DashboardSetupDialog({ action, requestedOffer, progress, onSave, onClose, finalFocus }: {
   action: SetupAction | null
+  requestedOffer?: string
   progress: SetupProgress
   onSave: (value: SetupProgress) => void
   onClose: () => void
@@ -140,8 +135,9 @@ export function DashboardSetupDialog({ action, progress, onSave, onClose, finalF
     setRecipient('business')
   }
 
-  const showSource = action === 'flow' && Boolean(progress.offer)
-  const offerId = showSource ? progress.offer ?? selection : selection
+  const flowOffer = requestedOffer ?? progress.offer
+  const showSource = action === 'flow' && Boolean(flowOffer)
+  const offerId = showSource ? flowOffer : requestedOffer ?? selection
   const offer = offers.find((item) => item.id === offerId) ?? offers[0]
   const title = action === 'payout' ? 'Реквизиты для выплат' : showSource ? 'Создайте поток' : 'Выберите оффер'
   const confirmation = action === 'payout' ? 'Реквизиты сохранены' : action === 'flow' ? 'Поток создан' : 'Оффер выбран'
@@ -207,13 +203,15 @@ export function DashboardSetupDialog({ action, progress, onSave, onClose, finalF
                   </Field>
                   <Field><FieldLabel htmlFor={`${id}-name`}>Название потока</FieldLabel><Input id={`${id}-name`} name="name" maxLength={80} defaultValue={offer.title} /></Field>
                 </>
+              ) : requestedOffer ? (
+                <p>{offer.title} · {rubles(offer.rate)} за лид</p>
               ) : (
                 <Field>
                   <FieldLabel htmlFor={`${id}-offer`}>Оффер</FieldLabel>
                   <NativeSelect className="w-full" id={`${id}-offer`} value={offer.id} onChange={(event) => setSelection(event.target.value)}>
                     {offers.map(({ id, title }) => <NativeSelectOption key={id} value={id}>{title}</NativeSelectOption>)}
                   </NativeSelect>
-                  <p>{rubles(offer.rate)} за лид · доступные города {offer.totalCities}</p>
+                  <p>{rubles(offer.rate)} за лид{offer.totalCities !== undefined && ` · доступные города ${offer.totalCities}`}</p>
                 </Field>
               )}
             </FieldGroup>

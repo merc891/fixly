@@ -16,6 +16,8 @@ const inputTypes = [
   { key: 'password', title: 'Пароль', label: 'Пароль', type: 'password', placeholder: 'Введите пароль', sample: 'example-28', error: 'Введите пароль' },
   { key: 'phone', title: 'Телефон', label: 'Телефон', type: 'tel', placeholder: '+7 000 000-00-00', sample: '+7 999 123-45-67', pattern: '\\+7 [0-9]{3} [0-9]{3}-[0-9]{2}-[0-9]{2}', error: 'Введите номер целиком' },
   { key: 'date', title: 'Дата', label: 'Дата начала', type: 'text', sample: '08.12.2026', error: 'Введите дату в формате ДД.ММ.ГГГГ или выберите её в календаре' },
+  { key: 'search', title: 'Поиск', label: 'Поиск офферов', placeholder: 'Введите название оффера', sample: '', error: 'Введите запрос' },
+  { key: 'search-white', title: 'Поиск на белом фоне', label: 'Поиск городов', placeholder: 'Город', sample: '', error: 'Введите запрос' },
 ] as const
 
 type InputVariant = typeof inputTypes[number]
@@ -31,20 +33,26 @@ function formatNumberInput(value: string, phone: boolean) {
   return digits.slice(0, 9).match(/.{1,3}/g)?.join('-') ?? ''
 }
 
-function VariantInput({ variant, revealPassword, onDateChange, ...props }: ComponentProps<typeof Input> & {
+function VariantInput({ variant, revealPassword, onValueChange, onChange, ...props }: Omit<ComponentProps<'input'>, 'value' | 'defaultValue'> & {
   variant: InputVariant
   revealPassword?: boolean
-  onDateChange?: () => void
+  onValueChange?: () => void
+  defaultValue?: string
 }) {
   const format = variant.key === 'mask' || variant.key === 'phone'
 
   if (variant.key === 'date') {
-    return <DateInput {...props} onDateChange={onDateChange} />
+    return <DateInput {...props} onDateChange={onValueChange} />
+  }
+
+  if (variant.key === 'search' || variant.key === 'search-white') {
+    return <Input {...props} variant="search" appearance={variant.key === 'search-white' ? 'white' : 'outline'} placeholder={variant.placeholder} onValueChange={onValueChange} />
   }
 
   return (
     <Input
       {...props}
+      onChange={onChange}
       type={revealPassword ? 'text' : variant.type}
       inputMode={format ? (variant.key === 'phone' ? 'tel' : 'numeric') : undefined}
       pattern={'pattern' in variant ? variant.pattern : undefined}
@@ -63,7 +71,7 @@ export function InputExample() {
         <h2 id="input-variants-title">Варианты поля</h2>
         <FieldGroup className="catalog-input-variants">
           {inputTypes.map((variant) => (
-            <Field className="gap-1" key={variant.key}>
+            <Field className={variant.key === 'search-white' ? 'gap-1 rounded-(--radius-card) bg-muted p-(--space-8)' : 'gap-1'} key={variant.key}>
               <FieldLabel htmlFor={`input-sample-${variant.key}`}>{variant.title}</FieldLabel>
               <VariantInput id={`input-sample-${variant.key}`} variant={variant} defaultValue={variant.sample} readOnly />
             </Field>
@@ -77,21 +85,23 @@ export function InputExample() {
           <TabsList aria-label="Тип поля" className="flex-wrap justify-start">
             {inputTypes.map(({ key, title }) => <TabsTrigger key={key} value={key}>{title}</TabsTrigger>)}
           </TabsList>
-          <div className="catalog-inline catalog-input-options">
-            <Label htmlFor="input-show-label">
-              <Switch id="input-show-label" checked={labeled} onCheckedChange={setLabeled} />
-              С лейблом
-            </Label>
-            <Label htmlFor="input-disable">
-              <Switch id="input-disable" checked={disabled} onCheckedChange={setDisabled} />
-              Недоступно
-            </Label>
+          <div className="grid gap-(--space-16)">
+            <div className="catalog-inline catalog-input-options">
+              <Label htmlFor="input-show-label">
+                <Switch id="input-show-label" checked={labeled} onCheckedChange={setLabeled} />
+                С лейблом
+              </Label>
+              <Label htmlFor="input-disable">
+                <Switch id="input-disable" checked={disabled} onCheckedChange={setDisabled} />
+                Недоступно
+              </Label>
+            </div>
+            {inputTypes.map((variant) => (
+              <TabsContent value={variant.key} key={variant.key} keepMounted>
+                <InteractiveInput variant={variant} labeled={labeled} disabled={disabled} />
+              </TabsContent>
+            ))}
           </div>
-          {inputTypes.map((variant) => (
-            <TabsContent value={variant.key} key={variant.key} keepMounted>
-              <InteractiveInput variant={variant} labeled={labeled} disabled={disabled} />
-            </TabsContent>
-          ))}
         </Tabs>
       </section>
     </div>
@@ -116,7 +126,7 @@ function InteractiveInput({ variant, labeled, disabled }: { variant: InputVarian
       <FieldGroup>
         <Field className="gap-1" data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
           {labeled && <FieldLabel htmlFor={id}>{variant.label}</FieldLabel>}
-          <div className={canReveal ? 'catalog-input-password' : undefined}>
+          <div className={canReveal ? 'catalog-input-password' : variant.key === 'search-white' ? 'rounded-(--radius-card) bg-muted p-(--space-8)' : undefined}>
             <VariantInput
               id={id}
               variant={variant}
@@ -127,7 +137,7 @@ function InteractiveInput({ variant, labeled, disabled }: { variant: InputVarian
               aria-label={labeled ? undefined : variant.label}
               aria-invalid={invalid || undefined}
               aria-describedby={invalid ? `${id}-error` : undefined}
-              onDateChange={() => setStatus('idle')}
+              onValueChange={() => setStatus('idle')}
               onChange={(event) => {
                 if (variant.key === 'mask' || variant.key === 'phone') {
                   const input = event.currentTarget
@@ -168,20 +178,36 @@ function InteractiveInput({ variant, labeled, disabled }: { variant: InputVarian
 const cities = ['Москва', 'Санкт-Петербург', 'Казань', 'Екатеринбург', 'Новосибирск']
 
 export function ComboboxExample() {
+  const [selectedCities, setSelectedCities] = useState<string[]>([])
+
   return (
-    <div className="catalog-example catalog-field-states">
-      <h2>Интерактивный пример</h2>
-      <FieldGroup>
-        <Field className="gap-1">
+    <div className="catalog-example-grid">
+      <section className="catalog-example catalog-field-states">
+        <h2>Один вариант</h2>
+        <p>Если выбранное значение не помещается в поле, сокращайте его в конце многоточием. Список может быть шире поля, чтобы варианты помещались в одну строку.</p>
+        <Field className="w-full max-w-36 gap-1">
           <FieldLabel htmlFor="combobox-city">Город</FieldLabel>
           <Combobox items={cities}>
-            <ComboboxInput id="combobox-city" placeholder="Начните вводить название" />
+            <ComboboxInput id="combobox-city" placeholder="Выберите" />
             <ComboboxContent>
               {(city: string) => <ComboboxItem key={city} value={city}>{city}</ComboboxItem>}
             </ComboboxContent>
           </Combobox>
         </Field>
-      </FieldGroup>
+      </section>
+      <section className="catalog-example catalog-field-states">
+        <h2>С чекбоксами</h2>
+        <Field className="w-full max-w-56 gap-1">
+          <FieldLabel htmlFor="combobox-cities">Несколько городов</FieldLabel>
+          <Combobox multiple items={cities} value={selectedCities} onValueChange={setSelectedCities}>
+            <ComboboxInput id="combobox-cities" placeholder="Введите город" />
+            <ComboboxContent>
+              {(city: string) => <ComboboxItem key={city} value={city} checkbox>{city}</ComboboxItem>}
+            </ComboboxContent>
+          </Combobox>
+          <output className="text-muted-foreground [font:var(--type-12)]">{selectedCities.join(', ')}</output>
+        </Field>
+      </section>
     </div>
   )
 }
