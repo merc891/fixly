@@ -2,20 +2,19 @@ import { useState, type MouseEventHandler, type ReactNode } from 'react'
 
 import { Chevron } from '@/components/fixly-icon'
 import { Button } from '@/components/ui/button'
-import { Empty, EmptyDescription, EmptyHeader } from '@/components/ui/empty'
 import { PercentBadge } from '@/components/ui/percent-badge'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { formatNumber, percent, rubles, type Preset } from '@/features/dashboard/dashboard-data'
+import { formatNumber, percent, rubles } from '@/features/dashboard/dashboard-data'
 import { DashboardMetricDetails } from '@/features/dashboard/dashboard-metric-details'
 
-import { getOfferStatistics, type StatisticsOffer } from './offer-statistics-data'
+import { getOfferStatistics, type OfferStatisticsPeriod, type StatisticsOffer } from './offer-statistics-data'
 import { OfferApproval, OfferTable, OfferTableMetric } from './offer-table'
 
 const periods = { today: 'День', week: 'Неделя', month: 'Месяц' } as const
-const periodKeys = Object.keys(periods) as Preset[]
+const periodKeys = Object.keys(periods) as OfferStatisticsPeriod[]
 const flowColumns = ['Поток', 'Лиды', 'Конверсии', 'Подтверждено', 'Начислено', 'В холде']
 
-type ActivityParams = { offer: string; period: Preset; status?: 'confirmed' | 'converted'; flow?: string }
+type ActivityParams = { offer: string; period: OfferStatisticsPeriod; status?: 'confirmed' | 'converted'; flow?: string }
 export type OfferActivityHref = (section: 'leads' | 'flows', params: ActivityParams) => string
 type Navigate = MouseEventHandler<HTMLAnchorElement>
 type StatisticsRow = {
@@ -116,14 +115,12 @@ export function OfferStatisticsEmpty({ onCreateFlow }: { onCreateFlow: (trigger:
             </div>
           ))}
         </div>
-        <Empty className="dashboard-chart-empty">
-          <EmptyHeader>
-            <EmptyDescription className="empty-state-message">
-              Создайте поток —<br className="dashboard-chart-message-break" />{' '}здесь появится статистика по вашим заявкам
-            </EmptyDescription>
-          </EmptyHeader>
+        <div className="dashboard-chart-empty">
+          <p className="empty-state-message max-w-sm text-balance">
+            Создайте поток —<br className="dashboard-chart-message-break" />{' '}здесь появится статистика по вашим заявкам
+          </p>
           <Button onClick={(event) => onCreateFlow(event.currentTarget)}>Создать поток</Button>
-        </Empty>
+        </div>
       </div>
     </div>
   )
@@ -134,7 +131,7 @@ export function OfferStatistics({ entry, activityHref, onNavigate }: {
   activityHref: OfferActivityHref
   onNavigate: Navigate
 }) {
-  const [period, setPeriod] = useState<Preset>('week')
+  const [period, setPeriod] = useState<OfferStatisticsPeriod>('week')
   const statistics = getOfferStatistics(entry, period)
   if (!statistics) return null
 
@@ -163,7 +160,7 @@ export function OfferStatistics({ entry, activityHref, onNavigate }: {
     <div>
       <div className="dashboard-stat-filters flex-wrap items-center justify-between gap-(--space-8)">
         <ToggleGroup aria-label="Период статистики" className="segmented-control" size="sm" value={[period]}
-          onValueChange={([next]) => { if (next && Object.hasOwn(periods, next)) setPeriod(next as Preset) }}>
+          onValueChange={([next]) => { if (next && Object.hasOwn(periods, next)) setPeriod(next as OfferStatisticsPeriod) }}>
           {periodKeys.map(value => <ToggleGroupItem key={value} value={value}>{periods[value]}</ToggleGroupItem>)}
         </ToggleGroup>
         <p className="text-muted-foreground">{periodLabel}</p>

@@ -4,6 +4,7 @@ import type { directoryOffers } from './offer-catalog'
 import { dashboardOffers } from './offer-summary'
 
 export type StatisticsOffer = (typeof directoryOffers)[number]
+export type OfferStatisticsPeriod = Exclude<Preset, 'yesterday'>
 
 const demoLeads = [4, 5, 6, 8, 7, 9, 8]
 const demoConfirmationRate = 0.8
@@ -50,7 +51,7 @@ export function getOfferStatisticsState({ state, cities }: StatisticsOffer) {
   return state.kind === 'with-flows' && state.flows > 0 && cities.length > 0 ? state : undefined
 }
 
-export function getOfferStatistics(entry: StatisticsOffer, period: Preset) {
+export function getOfferStatistics(entry: StatisticsOffer, period: OfferStatisticsPeriod) {
   const { offer, cities } = entry
   const state = getOfferStatisticsState(entry)
   if (!state) return null

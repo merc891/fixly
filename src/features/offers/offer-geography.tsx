@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { Chevron } from '@/components/fixly-icon'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -71,9 +72,9 @@ export function OfferGeography({ cities }: { cities: City[] }) {
     .sort((a, b) => a.group - b.group)
 
   return (
-    <div className="grid min-w-0 gap-(--space-16)">
-      <div className="offer-geo-toolbar">
-        <Input variant="search" appearance="white" aria-label="Поиск по городам" placeholder="Город" value={query} onValueChange={setQuery} />
+    <div className="offer-geo">
+      <div className="offer-geo-toolbar fields-on-muted">
+        <Input variant="search" aria-label="Поиск по городам" placeholder="Город" value={query} onValueChange={setQuery} />
         <div className="offer-geo-tools">
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="ghost" className="dropdown-select-trigger" />}
@@ -95,9 +96,9 @@ export function OfferGeography({ cities }: { cities: City[] }) {
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button size="icon" variant="white" aria-label="Скачать географию" title="Скачать географию" onClick={() => downloadDirectory(cities)}>
+          <IconButton type="button" variant="white" aria-label="Скачать географию" title="Скачать географию" onClick={() => downloadDirectory(cities)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>
-          </Button>
+          </IconButton>
         </div>
       </div>
       {visible.length > 0 ? (

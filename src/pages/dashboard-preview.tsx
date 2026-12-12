@@ -1,17 +1,11 @@
-import { Fragment, useEffect, useRef, useState, type MouseEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type MouseEvent } from 'react'
 
-import { FixlyBrand } from '@/components/fixly-brand'
-import { MenuIcon, SidebarIcon } from '@/components/fixly-icon'
 import { BackLink } from '@/components/ui/back-link'
 import { Button } from '@/components/ui/button'
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { IconButton } from '@/components/ui/icon-button'
-import { NavigationItem } from '@/components/ui/navigation-item'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { Separator } from '@/components/ui/separator'
 import { DashboardAnalytics } from '@/features/dashboard/dashboard-analytics'
 import { dashboardSectionGroups, getDashboardSection, mobileTypographyPreviewPath, type DashboardSection } from '@/features/dashboard/dashboard-sections'
-import { DashboardHeaderControls, ManagerContact } from '@/features/dashboard/dashboard-header-controls'
+import { DashboardSidebar, DashboardTopNavigation } from '@/features/dashboard/dashboard-navigation'
 import { DashboardSetupDialog, DashboardSetupSteps, type SetupAction, type SetupProgress } from '@/features/dashboard/dashboard-setup'
 import { EventsDialog, EventsPanel, TicketDetails, useDashboardEvents } from '@/features/dashboard/events-panel'
 import { FinancePanel } from '@/features/dashboard/finance-panel'
@@ -28,6 +22,12 @@ const states = {
   moderation: 'Аккаунт на модерации',
   zero_payout: 'Нет денег к выводу',
 } as const
+const [loadStatistics] = import.meta.env.FIXLY_LOCAL_STATISTICS
+  ? Object.values(import.meta.glob<{ StatisticsReport: ComponentType<{ hasHistory?: boolean }> }>('/src/features/statistics/statistics-report.tsx'))
+  : []
+const StatisticsReport = loadStatistics
+  ? lazy(() => loadStatistics().then(({ StatisticsReport }) => ({ default: StatisticsReport })))
+  : null
 
 type DashboardState = keyof typeof states
 
@@ -41,34 +41,6 @@ function sectionHref(id: DashboardSection['id'], state: DashboardState, params?:
     if (value !== undefined) query.set(key, value)
   }
   return sitePath(`${path}${query.size ? `?${query}` : ''}`)
-}
-
-function DashboardLinks({ section, state, unreadTickets, onNavigate }: {
-  section: DashboardSection
-  state: DashboardState
-  unreadTickets: number
-  onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void
-}) {
-  return (
-    <nav className="preview-navigation" aria-label="Разделы">
-      {dashboardSectionGroups.map((group, index) => (
-        <Fragment key={group[0].id}>
-          {index > 0 && <Separator />}
-          {group.map(({ id, label, icon }) => (
-            <NavigationItem
-              key={id}
-              href={sectionHref(id, state)}
-              label={label}
-              icon={icon}
-              count={id === 'tickets' && state !== 'moderation' ? unreadTickets : 0}
-              aria-current={section.id === id ? 'page' : undefined}
-              onClick={onNavigate}
-            />
-          ))}
-        </Fragment>
-      ))}
-    </nav>
-  )
 }
 
 function readState(): DashboardState {
@@ -98,13 +70,6 @@ export function DashboardPreview() {
   const isDashboard = section.id === 'dashboard'
   const [state, setState] = useState(readState)
   const activityOfferHref = activityOffer && sitePath(`${offerDetailPath(activityOffer.offer.id)}${state === 'ok' ? '' : `?state=${state}`}`)
-  const [scrolled, setScrolled] = useState(() => window.scrollY > 0)
-  useEffect(() => {
-    const sync = () => setScrolled(window.scrollY > 0)
-    sync()
-    window.addEventListener('scroll', sync, { passive: true })
-    return () => window.removeEventListener('scroll', sync)
-  }, [])
   const [collapsed, setCollapsed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [setup, setSetup] = useState<{ action: SetupAction; requestedOffer?: string } | null>(null)
@@ -113,17 +78,6 @@ export function DashboardPreview() {
   const inbox = useDashboardEvents(true)
   const [requestedOffers, setRequestedOffers] = useState<ReadonlySet<string>>(() => new Set())
   const moderation = state === 'moderation'
-
-  useEffect(() => {
-    if (!menuOpen) return
-    const desktop = window.matchMedia('(width >= 1280px)')
-    const closeOnDesktop = () => {
-      if (desktop.matches) setMenuOpen(false)
-    }
-    desktop.addEventListener('change', closeOnDesktop)
-    closeOnDesktop()
-    return () => desktop.removeEventListener('change', closeOnDesktop)
-  }, [menuOpen])
 
   useEffect(() => {
     const sync = () => {
@@ -171,41 +125,19 @@ export function DashboardPreview() {
     setState(value)
   }
 
+  const navigation = {
+    activeSection: section.id,
+    sectionHref: (id: DashboardSection['id']) => sectionHref(id, state),
+    unreadTickets: moderation ? 0 : inbox.unreadTickets,
+    onNavigate: navigate,
+  }
+
   return (
-    <div className="preview-shell" data-collapsed={collapsed}>
-      <aside className="preview-sidebar" aria-label="Навигация предпросмотра">
-        <a href={sectionHref('dashboard', state)} className="preview-brand" aria-label="Fixly, главная" onClick={navigate}><FixlyBrand compact={collapsed} /></a>
-        <DashboardLinks section={section} state={state} unreadTickets={inbox.unreadTickets} onNavigate={navigate} />
-        <NavigationItem
-          className="preview-collapse"
-          label={collapsed ? 'Развернуть меню' : 'Свернуть меню'}
-          icon={<SidebarIcon collapsed={collapsed} />}
-          aria-expanded={!collapsed}
-          onClick={() => setCollapsed((value) => !value)}
-        />
-      </aside>
+    <div className="preview-shell">
+      <DashboardSidebar navigation={navigation} collapsed={collapsed} onToggle={() => setCollapsed((value) => !value)} />
       <div className="preview-column" data-section={section.id} data-offer-detail={offerDetail ? true : undefined}>
-        <header className="preview-header" data-scrolled={scrolled}>
-          <div className="preview-top">
-            <div className="preview-heading">
-              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-                <SheetTrigger render={<IconButton className="preview-menu-trigger" />} aria-label="Открыть меню"><MenuIcon /></SheetTrigger>
-                <SheetContent side="left" className="preview-mobile-menu" showCloseButton={false}>
-                  <SheetHeader>
-                    <SheetTitle className="sr-only">Меню кабинета</SheetTitle>
-                    <a className="preview-mobile-brand" href={sectionHref('dashboard', state)} aria-label="Fixly, главная" onClick={navigate}><FixlyBrand /></a>
-                  </SheetHeader>
-                  <DashboardLinks section={section} state={state} unreadTickets={inbox.unreadTickets} onNavigate={navigate} />
-                  <ManagerContact onSend={inbox.addTicket} />
-                </SheetContent>
-              </Sheet>
-              {isDashboard && <h1 className="sr-only">Главная</h1>}
-              <div className="preview-desktop-manager"><ManagerContact onSend={inbox.addTicket} /></div>
-            </div>
-            <DashboardHeaderControls state={state} inbox={inbox} dashboardPath={isDashboard ? '' : sectionHref('dashboard', state)} />
-          </div>
-          <Separator aria-hidden="true" className="preview-header-divider" />
-        </header>
+        <DashboardTopNavigation navigation={navigation} state={state} inbox={inbox} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen}
+          dashboardPath={isDashboard ? '' : sectionHref('dashboard', state)} title={isDashboard ? 'Главная' : undefined} />
         <main className="preview-main" id="main">
           {isDashboard ? (
             <>
@@ -249,6 +181,10 @@ export function DashboardPreview() {
                   onNavigate={navigate}
                   onRequest={createRequestTicket}
                 />
+              ) : section.id === 'statistics' && StatisticsReport ? (
+                <Suspense fallback={<p role="status">Загрузка…</p>}>
+                  <StatisticsReport hasHistory={!moderation} />
+                </Suspense>
               ) : section.id === 'tickets' ? (
                 <>
                   {selectedTicket && <TicketDetails number={selectedTicket} controller={inbox} backHref={sectionHref('tickets', state)} onNavigate={navigate} />}

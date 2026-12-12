@@ -2,27 +2,36 @@ import { FixlyIcon } from '@/components/fixly-icon'
 import { PercentBadge } from '@/components/ui/percent-badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { refusalReasonKeys, refusalReasons, type RefusalReason } from '@/features/contact-center/refusal-reasons'
 
 import { formatNumber, percent, splitToTotal } from './dashboard-data'
 
-const reasons = [
-  { label: 'Спам', weight: 58 },
-  { label: 'Не устроила цена', weight: 25 },
-  { label: 'Не устроили условия', weight: 11 },
-  { label: 'Не удалось связаться', weight: 4 },
-  { label: 'Другая причина', weight: 2 },
-]
+const demoWeights = {
+  spam: 58,
+  duplicate: 9,
+  unreachable: 14,
+  geography: 5,
+  reconsidered: 11,
+  otherProvider: 3,
+} satisfies Record<RefusalReason, number>
 
 export function RefusalSummary({ count, leads, today, moderation }: { count: number; leads: number; today: boolean; moderation: boolean }) {
-  const weights = reasons.map((reason) => reason.weight)
-  const useMinimum = today && count >= reasons.length
-  const amounts = useMinimum ? splitToTotal(weights, count - reasons.length).map((value) => value + 1) : splitToTotal(weights, count)
+  const weights = refusalReasonKeys.map((reason) => demoWeights[reason])
+  const minimum = Number(today && count >= refusalReasonKeys.length)
+  const amounts = splitToTotal(weights, count - minimum * refusalReasonKeys.length)
+  const reasons = refusalReasonKeys.map((reason, index) => ({ reason, amount: amounts[index] + minimum }))
+    .sort((a, b) => a.amount - b.amount)
   const segmentCount = 48
-  const segments = count ? splitToTotal(amounts, segmentCount).flatMap((total, index) => Array.from({ length: total }, () => index)) : []
-  const shares = count ? amounts.map((value) => value / count * 100) : amounts
+  let cumulative = 0
+  const segments = count ? reasons.flatMap(({ reason, amount }) => {
+    const start = Math.round(cumulative * segmentCount / count)
+    cumulative += amount
+    const end = Math.round(cumulative * segmentCount / count)
+    return Array.from({ length: end - start }, () => reason)
+  }) : []
+  const shares = reasons.map(({ amount }) => count ? amount / count * 100 : 0)
   const displayedShares = shares.map(Math.floor)
   const remainders = shares.map((value, index) => ({ index, fraction: value - displayedShares[index] })).sort((a, b) => b.fraction - a.fraction)
   const residue = count ? 100 - displayedShares.reduce((sum, value) => sum + value, 0) : 0
@@ -53,19 +62,19 @@ export function RefusalSummary({ count, leads, today, moderation }: { count: num
         {moderation ? (
           <div className="dashboard-refusal-placeholders">
             <p className="sr-only">Пока нет данных о причинах отказов</p>
-            {reasons.map(({ label }) => <Skeleton className="dashboard-analytics-placeholder" aria-hidden="true" key={label} />)}
+            {refusalReasonKeys.map((reason) => <Skeleton className="dashboard-analytics-placeholder" aria-hidden="true" key={reason} />)}
           </div>
         ) : count ? (
           <ul className="dashboard-refusal-list">
-            {reasons.map(({ label }, index) => (
-              <li key={label}>
-                <i data-reason={index} aria-hidden="true" />
-                <span>{label}</span>
-                <span className="dashboard-refusal-values"><PercentBadge>{displayedShares[index]}%</PercentBadge><b>{amounts[index]}</b></span>
+            {reasons.map(({ reason, amount }, index) => (
+              <li key={reason}>
+                <i data-reason={reason} aria-hidden="true" />
+                <span>{refusalReasons[reason]}</span>
+                <span className="dashboard-refusal-values"><PercentBadge>{displayedShares[index]}%</PercentBadge><b>{formatNumber(amount)}</b></span>
               </li>
             ))}
           </ul>
-        ) : <Empty className="p-0"><EmptyHeader><EmptyTitle className="empty-state-message">Отказов за период нет</EmptyTitle></EmptyHeader></Empty>}
+        ) : <p className="empty-state-message grid flex-1 place-items-center">Отказов за период нет</p>}
       </Card>
     </section>
   )

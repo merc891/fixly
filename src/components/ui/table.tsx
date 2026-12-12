@@ -4,17 +4,22 @@ import * as React from "react"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 
-type TableProps = React.ComponentProps<"table"> & { rowStyle?: "cards" }
+type TableProps = React.ComponentProps<"table"> & {
+  rowStyle?: "cards"
+  mobileLayout?: "cards"
+}
 
-function Table({ className, rowStyle, ...props }: TableProps) {
+function Table({ className, rowStyle, mobileLayout, ...props }: TableProps) {
   return (
     <div
       data-slot="table-container"
+      data-mobile-layout={mobileLayout}
       className="relative w-full overflow-x-auto"
     >
       <table
         data-slot="table"
         data-row-style={rowStyle}
+        role={mobileLayout === "cards" ? "table" : undefined}
         className={cn("w-full caption-bottom [font:var(--type-14)]", className)}
         {...props}
       />
@@ -81,7 +86,18 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
   )
 }
 
-function TableCell({ className, ...props }: React.ComponentProps<"td">) {
+function TableRowHeader({ className, ...props }: React.ComponentProps<"th">) {
+  return (
+    <th
+      data-slot="table-row-header"
+      scope="row"
+      className={cn("text-start align-middle [font:var(--type-14-semibold)] [overflow-wrap:anywhere]", className)}
+      {...props}
+    />
+  )
+}
+
+function TableCell({ className, mobileLabel, children, ...props }: React.ComponentProps<"td"> & { mobileLabel?: string }) {
   return (
     <td
       data-slot="table-cell"
@@ -90,7 +106,10 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
         className
       )}
       {...props}
-    />
+    >
+      {mobileLabel && <span data-slot="table-cell-label">{mobileLabel}</span>}
+      {children}
+    </td>
   )
 }
 
@@ -176,6 +195,7 @@ export {
   TableBody,
   TableFooter,
   TableHead,
+  TableRowHeader,
   TableRow,
   TableCell,
   TableCaption,

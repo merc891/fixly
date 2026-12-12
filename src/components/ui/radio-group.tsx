@@ -22,12 +22,30 @@ export function RadioGroupItem<Value>({ variant, ...props }: RadioGroupItemProps
   return <RadioPrimitive.Root data-slot="radio-group-item" data-variant={variant} {...props} />
 }
 
-export function RadioGroupOption<Value>({ children, ...props }: RadioGroupItemProps<Value> & { children: ReactNode }) {
-  const id = useId()
+export function RadioGroupOption<Value>({ children, description, action, ...props }: RadioGroupItemProps<Value> & {
+  children: ReactNode; description?: string; action?: ReactNode
+}) {
+  const generatedId = useId()
+  const id = props.id ?? generatedId
+  const titleId = id + '-title'
+  const descriptionId = id + '-description'
   return (
-    <div data-slot="radio-group-option">
-      <RadioGroupItem {...props} id={props.id ?? id} />
-      <Label htmlFor={props.id ?? id}>{children}</Label>
+    <div data-slot="radio-group-option" data-variant={description ? 'with-description' : undefined}>
+      <RadioGroupItem
+        aria-labelledby={description && !props['aria-label'] ? titleId : undefined}
+        {...props}
+        aria-describedby={cn(description && descriptionId, props['aria-describedby']) || undefined}
+        id={id}
+      />
+      <Label htmlFor={id}>
+        {description ? (
+          <>
+            <span id={titleId} data-slot="radio-group-option-title">{children}</span>
+            <span id={descriptionId} className="supporting-text">{description}</span>
+          </>
+        ) : children}
+      </Label>
+      {action && <span data-slot="radio-group-option-action">{action}</span>}
     </div>
   )
 }

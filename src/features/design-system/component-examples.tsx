@@ -3,7 +3,6 @@ import { useId, useState } from 'react'
 import managerPortrait from '../../../assets/events/mgrDmitry.webp'
 import { sitePath } from '@/lib/site-path'
 import { Chevron, FixlyIcon } from '@/components/fixly-icon'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -15,7 +14,6 @@ import { OfferRequestAlert, OfferRequestNotice, type RequestResult } from '@/fea
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { DropdownMenuSelect } from '@/components/ui/dropdown-menu-select'
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -183,20 +181,6 @@ function DropdownMenuPlayground() {
   )
 }
 
-export function EmptyExample() {
-  return (
-    <div className="catalog-example">
-      <Empty className="gap-2 p-4">
-        <EmptyHeader>
-          <EmptyMedia variant="icon"><FixlyIcon name="stats" /></EmptyMedia>
-          <EmptyTitle>Событий пока нет</EmptyTitle>
-          <EmptyDescription>Новые уведомления появятся здесь</EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    </div>
-  )
-}
-
 export function LabelExample() {
   return (
     <div className="catalog-example">
@@ -270,9 +254,9 @@ export function DialogExample({ defaultOpen = false }: { defaultOpen?: boolean }
   )
 }
 
-export function DrawerExample({ defaultOpen = false }: { defaultOpen?: boolean }) {
+export function DrawerExample() {
   const [offer, ...accessOffers] = privateAccessOffers
-  const [open, setOpen] = useState(defaultOpen)
+  const [open, setOpen] = useState(false)
   const [result, setResult] = useState<RequestResult>()
 
   return (
@@ -282,7 +266,7 @@ export function DrawerExample({ defaultOpen = false }: { defaultOpen?: boolean }
     }}>
       {result && <OfferRequestNotice result={result} onDismiss={() => setResult(undefined)} />}
       <DrawerTrigger render={<Button variant="secondary" />}>Запросить доступ</DrawerTrigger>
-      <OfferRequestDrawer offer={offer} accessOffers={accessOffers} initialFocus={defaultOpen ? false : undefined}
+      <OfferRequestDrawer offer={offer} accessOffers={accessOffers}
         onSubmit={(_offerId, _title, _description, next) => {
           setOpen(false)
           setResult(next)
@@ -323,30 +307,41 @@ export function SkeletonExample() {
 export function TabsExample() {
   return (
     <div className="catalog-tabs-examples">
-      {(['desktop', 'mobile'] as const).map(view => (
-        <section className="catalog-tabs-demo" data-viewport={view} key={view}>
-          <h2>{view === 'mobile' ? 'Мобильный вариант' : 'Десктопный вариант'}</h2>
-          <div className="catalog-tabs-surface">
-            <Tabs defaultValue="avito">
-              <TabsList aria-label={`Источник заявок, ${view === 'mobile' ? 'мобильный' : 'десктопный'} вариант`}>
-                <TabsTrigger value="avito">Авито</TabsTrigger>
-                <TabsTrigger value="site">Сайт</TabsTrigger>
-              </TabsList>
-              <TabsContent className="catalog-tab-content" value="avito">Заявки и звонки с объявлений на Авито</TabsContent>
-              <TabsContent className="catalog-tab-content" value="site">Заявки из формы на сайте</TabsContent>
-            </Tabs>
+      <section className="catalog-tabs-family" aria-labelledby="tabs-switchers-title">
+        <header>
+          <h2 id="tabs-switchers-title">Табы-свитчеры</h2>
+          <p>Переключают однотипное содержимое внутри одного блока. Например, показывают заявки из разных источников или статистику за разные периоды.</p>
+        </header>
+        {([
+          { title: 'Десктопный вариант', viewport: 'desktop', variant: 'default' },
+          { title: 'Мобильный вариант', viewport: 'mobile', variant: 'default' },
+          { title: 'Инвертированный вариант', viewport: undefined, variant: 'inverted' },
+        ] as const).map(({ title, variant, viewport }) => (
+          <div className="catalog-tabs-demo" data-viewport={viewport} key={title}>
+            <h3>{title}</h3>
+            <div className="catalog-tabs-surface">
+              <Tabs defaultValue="avito">
+                <TabsList variant={variant} aria-label={`Источник заявок, ${title.toLowerCase()}`}>
+                  <TabsTrigger value="avito">Авито</TabsTrigger>
+                  <TabsTrigger value="site">Сайт</TabsTrigger>
+                </TabsList>
+                <TabsContent className="catalog-tab-content" value="avito">Заявки и звонки с объявлений на Авито</TabsContent>
+                <TabsContent className="catalog-tab-content" value="site">Заявки из формы на сайте</TabsContent>
+              </Tabs>
+            </div>
           </div>
-        </section>
-      ))}
-      {([
-        ['inverted', 'Инвертированный вариант'],
-        ['line', 'Текстовый вариант'],
-      ] as const).map(([variant, title]) => (
-        <section className="catalog-tabs-demo" key={variant}>
-          <h2>{title}</h2>
+        ))}
+      </section>
+      <section className="catalog-tabs-family" aria-labelledby="tabs-sections-title">
+        <header>
+          <h2 id="tabs-sections-title">Табы</h2>
+          <p>Переключают разделы внутри страницы, например «Статистику», «Географию» и «Прайс» оффера.</p>
+        </header>
+        <div className="catalog-tabs-demo">
+          <h3>Текстовый вариант</h3>
           <div className="catalog-tabs-surface">
             <Tabs defaultValue="stats">
-              <TabsList variant={variant} aria-label={`Разделы оффера, ${title.toLowerCase()}`}>
+              <TabsList variant="line" aria-label="Разделы оффера">
                 <TabsTrigger value="stats">Статистика</TabsTrigger>
                 <TabsTrigger value="info">Информация</TabsTrigger>
                 <TabsTrigger value="geo">География</TabsTrigger>
@@ -358,8 +353,8 @@ export function TabsExample() {
               <TabsContent className="catalog-tab-content" value="price">Цены на услуги</TabsContent>
             </Tabs>
           </div>
-        </section>
-      ))}
+        </div>
+      </section>
     </div>
   )
 }
@@ -444,28 +439,28 @@ export function AlertExamples() {
   )
 }
 
-export function AlertDialogExample({ defaultOpen = false }: { defaultOpen?: boolean }) {
-  const [open, setOpen] = useState(defaultOpen)
+export function DialogConfirmationExample() {
+  const [open, setOpen] = useState(false)
   const [active, setActive] = useState(true)
 
   return (
     <div className="catalog-example">
       <div className="catalog-inline">
-        <AlertDialog open={open} onOpenChange={setOpen}>
-          <AlertDialogTrigger render={<Button variant="secondary" />}>
+        <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal>
+          <DialogTrigger render={<Button variant="secondary" />}>
             {active ? 'Приостановить поток' : 'Возобновить поток'}
-          </AlertDialogTrigger>
-          <AlertDialogContent initialFocus={defaultOpen ? false : undefined}>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{active ? 'Приостановить поток?' : 'Возобновить поток?'}</AlertDialogTitle>
-              <AlertDialogDescription>{active ? 'Новые заявки перестанут поступать в этот поток.' : 'Поток снова будет принимать заявки.'}</AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Отмена</AlertDialogCancel>
-              <AlertDialogAction onClick={() => { setOpen(false); setActive(!active) }}>Подтвердить</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          </DialogTrigger>
+          <DialogContent showCloseButton={false}>
+            <DialogHeader>
+              <DialogTitle>{active ? 'Приостановить поток?' : 'Возобновить поток?'}</DialogTitle>
+              <DialogDescription>{active ? 'Новые заявки перестанут поступать в этот поток.' : 'Поток снова будет принимать заявки.'}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogClose render={<Button variant="secondary" />}>Отмена</DialogClose>
+              <Button onClick={() => { setOpen(false); setActive((current) => !current) }}>Подтвердить</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
         <Badge role="status" variant="secondary">{active ? 'Активный' : 'Приостановлен'}</Badge>
       </div>
     </div>

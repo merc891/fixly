@@ -1,9 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import payoutSetupArt from '../../../assets/onboarding/payout-card-lavender-outline-1px.webp'
 import { Chevron } from '@/components/fixly-icon'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
@@ -44,6 +43,7 @@ function BalanceValue({ amount }: { amount: number }) {
 function PayoutBalanceCard({ amount, accountTail = '4477' }: { amount: number; accountTail?: string }) {
   const [open, setOpen] = useState(false)
   const [confirmed, setConfirmed] = useState(false)
+  const cancelRef = useRef<HTMLButtonElement>(null)
   const confirmation = <Alert className="dashboard-payout-message" role="status"><AlertDescription>Выплата подтверждена в демо</AlertDescription></Alert>
 
   return (
@@ -52,22 +52,22 @@ function PayoutBalanceCard({ amount, accountTail = '4477' }: { amount: number; a
         <BalanceValue amount={amount} />
         <div className="dashboard-payout-controls">
           {confirmed && <div className="dashboard-payout-status-desktop">{confirmation}</div>}
-          <AlertDialog open={open} onOpenChange={setOpen}>
-            <AlertDialogTrigger render={<Button className="dashboard-payout-action" aria-label="Вывести" />}>
+          <Dialog open={open} onOpenChange={setOpen} disablePointerDismissal>
+            <DialogTrigger render={<Button className="dashboard-payout-action" aria-label="Вывести" />}>
               <span>Вывести</span>
               <small>на счёт •••• {accountTail} <svg viewBox="0 0 18 12" role="img" aria-label="Mastercard"><circle cx="6" cy="6" r="6" fill="#EB001B" /><circle cx="12" cy="6" r="6" fill="#F79E1B" /><path d="M9 .804a6 6 0 0 1 0 10.392 6 6 0 0 1 0-10.392Z" fill="#FF5F00" /></svg>, завтра</small>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>Подтвердить выплату {rubles(amount)}?</AlertDialogTitle>
-                <AlertDialogDescription>Демонстрационное подтверждение запроса на выплату.</AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>Отмена</AlertDialogCancel>
-                <AlertDialogAction onClick={() => { setOpen(false); setConfirmed(true) }}>Подтвердить в демо</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+            </DialogTrigger>
+            <DialogContent showCloseButton={false} initialFocus={cancelRef}>
+              <DialogHeader>
+                <DialogTitle>Подтвердить выплату {rubles(amount)}?</DialogTitle>
+                <DialogDescription>Демонстрационное подтверждение запроса на выплату.</DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <DialogClose ref={cancelRef} render={<Button variant="secondary" />}>Отмена</DialogClose>
+                <Button onClick={() => { setOpen(false); setConfirmed(true) }}>Подтвердить в демо</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </Card>
       {confirmed && <div className="dashboard-payout-status-mobile">{confirmation}</div>}

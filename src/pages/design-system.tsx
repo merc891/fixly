@@ -31,14 +31,16 @@ import { OfferTableExample } from '@/features/offers/offer-summary'
 import { FlowStatisticsTableExample } from '@/features/offers/offer-statistics'
 import { NewsCarousel } from '@/features/dashboard/news-carousel'
 import { DashboardSetupDialog, SetupStepCard, setupSteps, type SetupProgress } from '@/features/dashboard/dashboard-setup'
-import { AlertDialogExample, AlertExamples, AvatarExample, CollapsibleExample, DialogExample, DrawerExample, DropdownMenuExample, EmptyExample, FormExamples, LabelExample, PopoverExample, ProgressExample, SeparatorExample, SheetExample, SkeletonExample, TabsExample, TextareaExample, ToggleExample, ToggleGroupExample } from '@/features/design-system/component-examples'
+import { AlertExamples, AvatarExample, CollapsibleExample, DialogConfirmationExample, DialogExample, DrawerExample, DropdownMenuExample, FormExamples, LabelExample, PopoverExample, ProgressExample, SeparatorExample, SheetExample, SkeletonExample, TabsExample, TextareaExample, ToggleExample, ToggleGroupExample } from '@/features/design-system/component-examples'
 import { MobileExampleFrame, SetupStepsExample, ViewportExamples } from '@/features/design-system/viewport-examples'
 import { RadioGroupExample } from '@/features/design-system/radio-group-example'
 import { FileUploadExample } from '@/features/design-system/file-upload-example'
+import { SidebarExample, TopNavigationExample } from '@/features/design-system/navigation-examples'
 import { CheckboxExample } from '@/features/design-system/checkbox-example'
 import { SwitchExample } from '@/features/design-system/switch-example'
 import { ComboboxExample, InputExample } from '@/features/design-system/input-examples'
 import { EmptyStateExamples } from '@/features/design-system/empty-state-examples'
+import { DateExamples, GeographyFiltersExample } from '@/features/design-system/pattern-examples'
 import { TypographySpecimens } from '@/features/design-system/typography'
 import tokenSource from '@/styles/tokens.css?raw'
 
@@ -201,10 +203,10 @@ const tokenNames = [
 
 const sections = [
   ['Токены', [['colors', 'Палитра'], ['type', 'Типографика'], ['icons', 'Иконки'], ['illustrations', 'Иллюстрации'], ['spacing', 'Отступы'], ['dimensions', 'Размеры и скругления'], ['shadows', 'Тени'], ['breakpoints', 'Брейкпоинты']]],
-  ['Паттерны', [['empty-states', 'Нулевые состояния']]],
+  ['Блоки', [['top-navigation', 'Верхняя навигация'], ['sidebar-navigation', 'Боковое меню']]],
+  ['Паттерны', [['dates', 'Даты'], ['responsive-filters', 'Адаптивные панели фильтров'], ['empty-states', 'Нулевые состояния']]],
   ['Компоненты', [
     ['alert', 'Alert'],
-    ['alert-dialog', 'AlertDialog'],
     ['feedback', 'Avatar'],
     ['badges', 'Badge'],
     ['buttons', 'Button'],
@@ -217,7 +219,6 @@ const sections = [
     ['overlays', 'Dialog'],
     ['drawer', 'Drawer'],
     ['dropdown-menu', 'DropdownMenu'],
-    ['empty', 'Empty'],
     ['fields', 'Field'],
     ['file-upload', 'FileUpload'],
     ['finance-total-card', 'FinanceTotalCard'],
@@ -401,8 +402,16 @@ function EventsBellLinkExamples() {
 
 function CarouselPaginationExample() {
   const [active, setActive] = useState(0)
+  const labels = ['Слайд 1', 'Слайд 2', 'Слайд 3']
 
-  return <CarouselPagination label="Переключение слайдов" labels={['Слайд 1', 'Слайд 2', 'Слайд 3']} active={active} onSelect={setActive} />
+  return (
+    <div className="max-w-sm rounded-(--radius-panel) bg-muted p-(--space-20)">
+      <Card size="sm">
+        <CardContent>{labels[active]}</CardContent>
+      </Card>
+      <CarouselPagination label="Переключение слайдов" labels={labels} active={active} onSelect={setActive} />
+    </div>
+  )
 }
 
 function CatalogNavigation({ current }: { current: string }) {
@@ -588,6 +597,8 @@ export function DesignSystem() {
         <CatalogSection id="spacing" title="Отступы">
           <div className="catalog-dimensions"><DimensionList tokens={spaces} label="Шкала отступов" /></div>
           <h2 className="catalog-spacing-guide-title">Как применять отступы</h2>
+          <p>От нижнего края блока с заголовком страницы до верхнего края первого блока контента оставляйте <strong>32 px</strong> на любой ширине экрана. Используйте <code>--page-heading-gap</code> (<code>--space-32</code>). Если страница начинается с фильтров, отмеряйте отступ до блока фильтров.</p>
+          <p>От нижнего края панели поиска и фильтров до заголовков колонок таблицы оставляйте <strong>24 px</strong> на любой ширине экрана. Если таблица показана карточками, отмеряйте до первой карточки. Используйте <code>--table-toolbar-gap</code> (<code>--space-24</code>).</p>
           {[
             { mode: 'desktop', title: 'Десктоп', width: 'От 1280 px', vertical: 40, inset: 24 },
             { mode: 'mobile', title: 'Мобильная версия', width: 'Меньше 1280 px', vertical: 32, inset: 20 },
@@ -694,10 +705,6 @@ export function DesignSystem() {
 
         <CatalogSection id="alert" title="Alert">
           <AlertExamples />
-        </CatalogSection>
-
-        <CatalogSection id="alert-dialog" title="AlertDialog">
-          <ViewportExamples desktop={<AlertDialogExample />} mobile={<MobileExampleFrame name="alert-dialog" />} />
         </CatalogSection>
 
         <CatalogSection id="feedback" title="Avatar">
@@ -924,6 +931,8 @@ export function DesignSystem() {
         </CatalogSection>
 
         <CatalogSection id="carousel-pagination" title="CarouselPagination">
+          <p>От нижнего края карточки до верхнего края области нажатия оставляйте 4 px (<code>--space-4</code>). Видимые точки начинаются в 18 px от карточки, поскольку точка диаметром 4 px расположена по центру области высотой 32 px.</p>
+          <p>Отступ до следующего блока измеряйте от нижнего края видимых точек. Например, от точек воронки до блока «Динамика» оставляйте 32 px (<code>--space-32</code>).</p>
           <CarouselPaginationExample />
         </CatalogSection>
 
@@ -937,6 +946,10 @@ export function DesignSystem() {
 
         <CatalogSection id="overlays" title="Dialog">
           <ViewportExamples desktop={<DialogExample />} mobile={<MobileExampleFrame name="dialog" />} />
+          <div className="grid gap-(--space-16)">
+            <h2>Подтверждение действия</h2>
+            <DialogConfirmationExample />
+          </div>
         </CatalogSection>
 
         <CatalogSection id="drawer" title="Drawer">
@@ -946,10 +959,6 @@ export function DesignSystem() {
         <CatalogSection id="dropdown-menu" title="DropdownMenu">
           <p>На страницах со списками и в формах Drawer выпадающие списки используют обводку. Перед значением можно добавить иконку размером 20 × 20 px со штрихом 1,5 px.</p>
           <DropdownMenuExample />
-        </CatalogSection>
-
-        <CatalogSection id="empty" title="Empty">
-          <EmptyExample />
         </CatalogSection>
 
         <CatalogSection id="fields" title="Field">
@@ -1007,23 +1016,15 @@ export function DesignSystem() {
                 <div><dt>Непрочитанные тикеты</dt><dd inert><NavigationItem label="Тикеты" icon="chat" count={3} /></dd></div>
               </dl>
             </div>
-            <div className="catalog-component-row catalog-button-state-section">
-              <h2>Интерактивный пример</h2>
-              <nav className="catalog-navigation-sample" aria-label="Пример бокового меню">
-                <NavigationItem href={sitePath('/preview/offers')} label="Офферы" icon="tag" />
-                <NavigationItem href={sitePath('/preview/dashboard')} label="Дашборд" icon="grid" aria-current="page" />
-                <NavigationItem href={sitePath('/preview/finance')} label="Финансы" icon="wallet" />
-                <Dialog>
-                  <DialogTrigger render={<NavigationItem label="Потоки" icon="branch" />} />
-                  <DialogContent showCloseButton={false}>
-                    <DialogHeader><DialogTitle>Потоки</DialogTitle><DialogDescription>Здесь появятся созданные потоки.</DialogDescription></DialogHeader>
-                    <DialogFooter><DialogClose render={<Button variant="secondary" />}>Закрыть</DialogClose></DialogFooter>
-                  </DialogContent>
-                </Dialog>
-                <NavigationItem href={sitePath('/preview/tickets')} label="Тикеты" icon="chat" count={3} />
-              </nav>
-            </div>
           </div>
+        </CatalogSection>
+
+        <CatalogSection id="top-navigation" title="Верхняя навигация">
+          <TopNavigationExample />
+        </CatalogSection>
+
+        <CatalogSection id="sidebar-navigation" title="Боковое меню">
+          <SidebarExample />
         </CatalogSection>
 
         <CatalogSection id="notification-count" title="NotificationCount">
@@ -1034,7 +1035,9 @@ export function DesignSystem() {
         </CatalogSection>
 
         <CatalogSection id="percent-badge" title="PercentBadge">
+          <p>В «Причинах отказов в КЦ» и таблице статистики используйте нейтральную плашку. Её положение в таблице описано в компоненте <Link href="#table">Table</Link>.</p>
           <div className="catalog-inline">
+            <PercentBadge>+7%</PercentBadge>
             <PercentBadge tone="positive">+7%</PercentBadge>
             <PercentBadge tone="negative">−12%</PercentBadge>
           </div>
@@ -1084,6 +1087,50 @@ export function DesignSystem() {
           <p>Примеры состояний без данных и правила оформления собраны на странице <Link href="#empty-states">«Нулевые состояния»</Link>.</p>
         </CatalogSection>
 
+        <CatalogSection id="dates" title="Даты">
+          <div className="grid min-w-0 gap-(--space-32)">
+            <section className="grid gap-(--space-12)" aria-labelledby="date-rules">
+              <h2 id="date-rules">Правила</h2>
+              <ol className="grid list-decimal gap-(--space-8) ps-(--space-20)">
+                <li>Определяйте текущую дату по московскому времени.</li>
+                <li>Пишите название месяца полностью. Для текущего года используйте «12 декабря», для другого года добавляйте год, например «12 декабря 2025».</li>
+                <li>Используйте «Сегодня» и «Вчера» во вкладках периода, событиях, новостях и карточках сводки. В таблицах пишите календарные даты даже для сегодняшних и вчерашних записей.</li>
+                <li>На осях графиков главной и статистики можно сокращать подписи до «12.12».</li>
+                <li>В полях ввода используйте формат «ДД.ММ.ГГГГ».</li>
+              </ol>
+            </section>
+            <DateExamples />
+          </div>
+        </CatalogSection>
+
+        <CatalogSection id="responsive-filters" title="Адаптивные панели фильтров">
+          <div className="grid min-w-0 gap-(--space-32)">
+            <section className="grid gap-(--space-12)" aria-labelledby="responsive-filter-rules">
+              <h2 id="responsive-filter-rules">Правила</h2>
+              <ol className="grid list-decimal gap-(--space-8) ps-(--space-20)">
+                <li>На десктопе располагайте основные фильтры слева, а дополнительные фильтры и действия справа в той же строке.</li>
+                <li>На компактной ширине переносите правую группу на отдельную строку во всю ширину панели. Выпадающие списки и поля заполняют свободное место, кнопки с иконками стоят у правого края. Между элементами оставляйте заданный отступ.</li>
+                <li>В «Офферах» под статусами размещайте поиск и выбор города, а кнопку избранного ставьте справа. В «Статистике» под вкладками периода размещайте выбор вида, фильтры и действия.</li>
+                <li>В «Статистике» переносите действия под вкладки при ширине содержимого меньше 960 px. При ширине от 520 до 959 px воронка образует два столбца. На более узком экране карточки воронки листаются горизонтально.</li>
+                <li>В мобильной таблице размещайте поиск на всю ширину. Сортировка и группировка делят ширину следующей строки. Карточки строк таблицы выстраивайте вертикально.</li>
+              </ol>
+            </section>
+            <section className="catalog-viewport-demo">
+              <h2>Пример · География оффера</h2>
+              <div className="hidden min-[1280px]:block">
+                <section className="catalog-viewport-demo">
+                  <h3>Десктоп</h3>
+                  <GeographyFiltersExample />
+                </section>
+              </div>
+              <section className="catalog-viewport-demo">
+                <h3>Компактная ширина</h3>
+                <MobileExampleFrame name="geography-filters" />
+              </section>
+            </section>
+          </div>
+        </CatalogSection>
+
         <CatalogSection id="empty-states" title="Нулевые состояния">
           <EmptyStateExamples />
         </CatalogSection>
@@ -1095,6 +1142,9 @@ export function DesignSystem() {
         <CatalogSection id="table" title="Table">
           <div className="grid min-w-0 gap-(--space-48)">
             <div className="grid min-w-0 gap-(--space-16)">
+              <p><strong>Первая колонка всегда выровнена по левому краю.</strong> Её заголовок начинается у левого края таблицы. Названия строк и заголовки мобильных карточек также выравниваются слева.</p>
+              <p>Если у таблицы есть заголовок, размещайте его внутри плашки над колонками. В десктопной таблице статистики показывайте изменение к предыдущему периоду в нейтральной плашке <code>PercentBadge</code> слева от основного значения. Основные значения выравнивайте по правому краю.</p>
+              <p>В мобильных карточках статистики показатели идут по два в строку. Под каждой подписью выравнивайте основное число и <code>PercentBadge</code> по левому краю. Число стоит первым, плашка — сразу после него.</p>
               <p>Подписи показателей в карточках офферов используют Type 14 и тот же цвет, что и заголовки колонок таблицы.</p>
               <ViewportExamples
                 desktop={<div className="catalog-table-viewport"><OfferTableExample showAll /></div>}
@@ -1103,7 +1153,7 @@ export function DesignSystem() {
             </div>
             <div className="grid min-w-0 gap-(--space-16)">
               <div className="catalog-mobile-viewport"><FlowStatisticsTableExample /></div>
-              <p>На мобильных показатели идут по два в строку. Перед каждой следующей парой или последним одиночным значением проходит разделитель.</p>
+              <p>На мобильных показатели идут по два в строку. Длинные названия и подписи переносятся. Перед каждой следующей парой или последним одиночным значением проходит разделитель.</p>
             </div>
             <section aria-labelledby="key-value-table-title" className="grid min-w-0 gap-(--space-16)">
               <h2 id="key-value-table-title" className="[font:var(--type-16)] text-heading">Таблица из двух или трёх колонок</h2>

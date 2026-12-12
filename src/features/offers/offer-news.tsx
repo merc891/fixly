@@ -1,6 +1,7 @@
 import { Drawer, DrawerBody, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle, DrawerTrigger } from '@/components/ui/drawer'
 import { KeyValueTable } from '@/components/ui/table'
 import { DetailPanel } from '@/features/offers/offer-detail-panel'
+import { formatDate } from '@/lib/date-format'
 
 type NewsItem = {
   id: string
@@ -11,7 +12,6 @@ type NewsItem = {
   paragraphs: readonly string[]
 }
 
-const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' })
 const news: readonly NewsItem[] = [
   {
     id: 'insect-rates', offerId: 'cockroach', date: '2026-10-05',
@@ -44,7 +44,7 @@ function OfferNewsArticle({ item }: { item: NewsItem }) {
             {item.paragraphs.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
           </DrawerDescription>
           <time className="mt-auto [font:var(--type-14)] text-muted-foreground" dateTime={item.date}>
-            {dateFormat.format(new Date(item.date))}
+            {formatDate(item.date, 'relative')}
           </time>
         </DrawerBody>
       </DrawerContent>
@@ -59,9 +59,9 @@ export function getOfferNews(offerId: string) {
 export function OfferNews({ items }: { items: readonly NewsItem[] }) {
   return (
     <DetailPanel title="Новости" boxed={false}>
-      <KeyValueTable aria-label="Новости" rowStyle="cards" className="[&>colgroup>col:first-child]:w-[calc(var(--size-96)+var(--size-16))] [&_[data-slot=table-row]>*]:align-middle [&_th[scope=row]]:whitespace-nowrap"
+      <KeyValueTable aria-label="Новости" rowStyle="cards" className="[&>colgroup>col:first-child]:w-[calc(var(--size-96)+var(--size-16))] [&_[data-slot=table-row]>*]:align-middle"
         rows={items.map(item => [
-          item.date.split('-').reverse().join('.'),
+          formatDate(item.date),
           <OfferNewsArticle item={item} />,
           item.id,
         ])} />

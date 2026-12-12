@@ -1,4 +1,5 @@
-import { copyFile, cp, mkdir, readdir } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { copyFile, cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
@@ -17,8 +18,12 @@ const appPages = [
   ...offerDetailIds.map((id) => offerDetailPath(id).slice(1)),
 ]
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base: `${(process.env.FIXLY_BASE_PATH ?? '').replace(/\/+$/, '')}/`,
+  define: {
+    'import.meta.env.FIXLY_LOCAL_STATISTICS': JSON.stringify(command === 'serve'
+      && existsSync(resolve(root, 'src/features/statistics/statistics-report.tsx'))),
+  },
   build: {
     rollupOptions: {
       input: [resolve(root, 'index.html'), resolve(root, mobileTypographyPreviewFile)],
@@ -43,7 +48,11 @@ export default defineConfig({
             recursive: true,
             filter: (source) => !source.endsWith('/.DS_Store'),
           }),
-          ...prototypes.map((file) => copyFile(resolve(root, file), resolve(dir, file))),
+          ...prototypes.map(async (file) => {
+            const html = await readFile(resolve(root, file), 'utf8')
+            // Hide the legacy navigation placeholder in the public copies.
+            await writeFile(resolve(dir, file), html.replace(/^[\t ]*<a href="#" title="Статистика">[^\r\n]*<\/a>\r?\n/gm, ''))
+          }),
           // Pages serves directory indexes for direct links and refreshes.
           ...appPages.map(async (page) => {
             const folder = resolve(dir, page)
@@ -59,4 +68,4 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-})
+}))

@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react'
 
 import { buttonVariants } from '@/components/ui/button'
-import { Empty } from '@/components/ui/empty'
 import { DashboardSetupDialog, type SetupProgress } from '@/features/dashboard/dashboard-setup'
 import { OfferDirectoryPlaceholder } from '@/features/offers/offer-directory'
 import { OfferGeographyEmpty } from '@/features/offers/offer-geography'
@@ -29,13 +28,13 @@ export function EmptyStateExamples() {
       <section className="grid min-w-0 gap-(--space-16)">
         <h2>Пустое избранное</h2>
         <div className="preview-column" data-section="offers">
-          <Empty className="offer-directory-empty">
+          <div className="offer-directory-empty">
             <OfferDirectoryPlaceholder />
             <div className="grid justify-items-center gap-(--space-12)">
               <p className="empty-state-message">Добавьте офферы в избранное</p>
               <a className={buttonVariants()} href={sitePath('/preview/offers')}>Перейти к офферам</a>
             </div>
-          </Empty>
+          </div>
         </div>
       </section>
 

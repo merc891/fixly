@@ -4,7 +4,6 @@ import { HeartIcon } from '@/components/fixly-icon'
 import { Button } from '@/components/ui/button'
 import { FilterButton } from '@/components/ui/filter-button'
 import { DropdownMenuSelect } from '@/components/ui/dropdown-menu-select'
-import { Empty } from '@/components/ui/empty'
 import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -92,18 +91,18 @@ export function OfferDirectory({ onCreateFlow, requestedOffers, onRequest, onNav
           })}
         </div>
         <div className="offer-filter-fields">
-          <IconButton ref={favoritesToggle} type="button" aria-label="Избранные офферы" aria-pressed={favoritesOnly}
-            onClick={() => setFavoritesOnly((value) => !value)}>
-            <HeartIcon />
-          </IconButton>
           <Input variant="search" aria-label="Поиск офферов" placeholder="Поиск"
             value={search} onValueChange={setSearch} />
           <DropdownMenuSelect label="Города" options={directoryCities} value={selectedCities}
             onValueChange={setSelectedCities} placeholder="Все города" multiple fullWidth hideLabel />
+          <IconButton ref={favoritesToggle} type="button" aria-label="Избранные офферы" aria-pressed={favoritesOnly}
+            onClick={() => setFavoritesOnly((value) => !value)}>
+            <HeartIcon />
+          </IconButton>
         </div>
       </div>
       {visibleOffers.length === 0 ? (
-        <Empty className="offer-directory-empty">
+        <div className="offer-directory-empty">
           <OfferDirectoryPlaceholder />
           <div className="grid justify-items-center gap-(--space-12)">
             <p className="empty-state-message" role="status">
@@ -121,7 +120,7 @@ export function OfferDirectory({ onCreateFlow, requestedOffers, onRequest, onNav
               Перейти к офферам
             </Button>
           </div>
-        </Empty>
+        </div>
       ) : (
         <ul className="offer-directory-results" role="list" aria-label="Каталог офферов">
           {visibleOffers.map(({ offer, state }) => (

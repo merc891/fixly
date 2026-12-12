@@ -32,7 +32,7 @@
   outline: none;
   pointer-events: auto;
   transform: translateX(max(0px, var(--drawer-swipe-movement-x, 0px)));
-  transition: transform var(--drawer-duration) var(--drawer-ease);
+  transition: transform var(--drawer-duration) var(--overlay-ease);
 }
 
 .fixly-drawer-overlay:is([data-starting-style], [data-ending-style]) { opacity: 0; }
@@ -55,12 +55,6 @@
   inset-block-start: var(--drawer-padding);
   inset-inline-end: var(--drawer-padding);
 }
-@media (hover: hover) {
-  .fixly-drawer-viewport .fixly-drawer-close[data-slot="icon-button"]:hover:not(:disabled) {
-    background: var(--fixly-indigo-pale);
-    color: var(--heading);
-  }
-}
 .fixly-drawer-body {
   flex: 1;
   min-block-size: 0;
@@ -80,9 +74,4 @@
 @media (width < 560px) {
   .fixly-drawer-viewport { --drawer-inset: var(--space-8); }
   [data-slot="drawer-content"] { --drawer-padding: var(--space-16); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fixly-drawer-overlay { transition: none; }
-  [data-slot="drawer-content"]:not([data-swiping]) { transition: none; }
 }

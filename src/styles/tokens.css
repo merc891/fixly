@@ -72,11 +72,13 @@
   --space-96: var(--dimension-96);
   --space-120: var(--dimension-120);
 
+  --page-heading-gap: var(--space-32);
   --dashboard-section-gap: var(--space-40);
   --panel-padding-block-start: var(--space-24);
   --panel-padding-block-end: var(--space-24);
   --panel-padding-inline: var(--space-24);
   --panel-heading-gap: var(--space-16);
+  --table-toolbar-gap: var(--space-24);
 
   --size-0: var(--dimension-0);
   --size-4: var(--dimension-4);
@@ -104,8 +106,9 @@
   --drawer-padding: var(--space-24);
   --drawer-overlay: color-mix(in srgb, var(--heading) 32%, transparent);
   --drawer-blur: var(--size-4);
-  --drawer-duration: 240ms;
-  --drawer-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --drawer-duration: 280ms;
+  --dialog-duration: 200ms;
+  --overlay-ease: cubic-bezier(0.32, 0.72, 0, 1);
 
   --font-ui: 'Golos Text', Arial, sans-serif;
   --type-percent: 400 10px / 125% var(--font-ui);

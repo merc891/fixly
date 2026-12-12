@@ -11,7 +11,6 @@ import { BackLink } from '@/components/ui/back-link'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/ui/empty'
 import { NotificationCount } from '@/components/ui/notification-count'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,6 +27,7 @@ type DashboardEvent = {
   detailTitle?: string
   description: string
   time: string
+  date?: string
   image: string
   unread: boolean
 }
@@ -42,8 +42,8 @@ const events: DashboardEvent[] = [
   { id: 'lead-44166533', title: 'Лид подтверждён', summary: 'Начислено 1450 ₽', detailTitle: 'Лид подтверждён: +1450 ₽', description: 'Заявка #44166533 по офферу «Ремонт холодильников» прошла проверку и переведена в оплату.', time: 'сегодня, 12:16', image: leadArt, unread: true },
   { id: 'quiet-flow', title: 'Поток без заявок 8 дней', summary: '«Авито · тараканы СПб»', detailTitle: 'Поток «Авито · тараканы СПб» без заявок 8 дней', description: 'Проверьте баланс объявлений в Авито и статус автоприёма чатов, чтобы не потерять позиции.', time: 'сегодня, 10:05', image: flowArt, unread: true },
   { id: 'ticket-5802', title: 'Тикет ждёт ответа', summary: 'Тикет #5802', detailTitle: 'Тикет #5802 ждёт вашего ответа', description: 'Менеджер запросил скриншот кампании для повышения индивидуальной ставки по ДЕЗ.', time: 'сегодня, 09:18', image: ticketArt, unread: true },
-  { id: 'rate', title: 'Ставка выросла до 1800 ₽', summary: 'Оффер «Уничтожение клопов»', detailTitle: 'Ставка на «Уничтожение клопов» выросла до 1800 ₽', description: 'Повышенная выплата уже активна во всех действующих потоках ДЕЗ до 30 ноября.', time: '22 ноября, 12:00', image: rateArt, unread: false },
-  { id: 'payout', title: 'Выплата 148 500 ₽ отправлена', summary: 'Платёжное поручение #PP-9042', detailTitle: 'Выплата 148 500 ₽ отправлена на счёт •••• 4417', description: 'Платёжное поручение #PP-9042 исполнено банком, средства зачислены.', time: '20 ноября, 10:00', image: payoutArt, unread: false },
+  { id: 'rate', title: 'Ставка выросла до 1800 ₽', summary: 'Оффер «Уничтожение клопов»', detailTitle: 'Ставка на «Уничтожение клопов» выросла до 1800 ₽', description: 'Повышенная выплата уже активна во всех действующих потоках ДЕЗ до 30 ноября.', date: '2026-11-22', time: '12:00', image: rateArt, unread: false },
+  { id: 'payout', title: 'Выплата 148 500 ₽ отправлена', summary: 'Платёжное поручение #PP-9042', detailTitle: 'Выплата 148 500 ₽ отправлена на счёт •••• 4417', description: 'Платёжное поручение #PP-9042 исполнено банком, средства зачислены.', date: '2026-11-20', time: '10:00', image: payoutArt, unread: false },
 ]
 
 const previewEventIds = new Set(['ticket-5821', 'lead-44166533', 'quiet-flow'])
@@ -258,12 +258,10 @@ export function EventsPanel({ id = 'events', moderation = false, controller }: {
 
 function EventsEmpty() {
   return (
-    <Empty className="p-6">
-      <EmptyHeader>
-        <FixlyIcon name="stats" />
-        <EmptyTitle className="empty-state-message">Событий пока нет</EmptyTitle>
-        <EmptyDescription className="empty-state-message">Новые уведомления появятся здесь</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <div className="grid justify-items-center gap-(--space-8) p-(--space-24)">
+      <FixlyIcon name="stats" />
+      <p className="empty-state-message">Событий пока нет</p>
+      <p className="empty-state-message">Новые уведомления появятся здесь</p>
+    </div>
   )
 }

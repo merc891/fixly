@@ -63,6 +63,13 @@ export function RadioGroupExample() {
               </RadioGroup>
             </FieldSet>
           ))}
+          <FieldSet className="max-w-sm">
+            <FieldLegend variant="label">С заголовком и описанием</FieldLegend>
+            <RadioGroup variant="filled-cards" aria-label="Вид статистики" defaultValue="standard">
+              <RadioGroupOption value="standard" description="Этот месяц · По дате · дни">Стандартный вид</RadioGroupOption>
+              <RadioGroupOption value="offers" description="Этот месяц · По офферу · Фильтров: 1">Статистика по офферам</RadioGroupOption>
+            </RadioGroup>
+          </FieldSet>
         </div>
       </section>
     </div>

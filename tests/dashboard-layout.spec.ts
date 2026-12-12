@@ -3,6 +3,101 @@ import { expect, test } from '@playwright/test'
 const mobileWidths = [320, 375, 393, 430, 640, 1279]
 const states = ['ok', 'moderation', 'zero_payout'] as const
 
+test('В географии оффера выбор города и скачивание заполняют строку под поиском на мобильном', async ({ page }) => {
+  await page.goto('./preview/offers/odor-removal')
+  await page.getByRole('tab', { name: 'География', exact: true }).click()
+  const search = page.getByRole('searchbox', { name: 'Поиск по городам' })
+  const cities = page.getByRole('button', { name: 'Группа городов: Все города' })
+  const download = page.getByRole('button', { name: 'Скачать географию' })
+  const toolbar = page.locator('.offer-geo-toolbar')
+
+  for (const width of [320, 640, 1279, 1280]) {
+    await page.setViewportSize({ width, height: 900 })
+    const [field, dropdown, action, panel] = await Promise.all(
+      [search, cities, download, toolbar].map(async (locator) => (await locator.boundingBox())!),
+    )
+    expect(dropdown.y).toBeCloseTo(action.y, 0)
+    expect(action.x + action.width).toBeCloseTo(panel.x + panel.width, 0)
+    if (width < 1280) {
+      expect(dropdown.y).toBeGreaterThanOrEqual(field.y + field.height)
+      expect(dropdown.x).toBeCloseTo(field.x, 0)
+      expect(field.width).toBeCloseTo(panel.width, 0)
+    } else {
+      expect(dropdown.y).toBeCloseTo(field.y, 0)
+    }
+  }
+})
+
+test('Боковое меню плавно меняет ширину в обоих режимах движения', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+
+  for (const [mode, duration] of [['no-preference', 280], ['reduce', 160]] as const) {
+    await page.emulateMedia({ reducedMotion: mode })
+
+    for (const path of ['./preview/dashboard', './design-system#sidebar-navigation']) {
+      await test.step(`${mode} · ${path}`, async () => {
+        await page.goto(path)
+        const sidebar = page.getByRole('complementary', { name: 'Боковое меню кабинета' })
+        await expect(sidebar).toHaveCSS('width', '268px')
+        await sidebar.getByRole('button', { name: 'Свернуть меню' }).click()
+        const transition = await sidebar.evaluate((menu) => {
+          const [animation] = menu.getAnimations()
+          const time = animation?.effect?.getComputedTiming().duration
+          if (typeof time !== 'number') return null
+
+          animation.pause()
+          animation.currentTime = time / 4
+          const width = menu.getBoundingClientRect().width
+          const adjacentColumn = menu.parentElement?.querySelector('.preview-column')?.getBoundingClientRect().left
+          animation.finish()
+          return { time, width, adjacentColumn }
+        })
+
+        expect(transition?.time).toBe(duration)
+        expect(transition!.width).toBeGreaterThan(76)
+        expect(transition!.width).toBeLessThan(268)
+        if (transition?.adjacentColumn !== undefined) expect(transition.adjacentColumn).toBeCloseTo(transition.width, 1)
+        await expect(sidebar).toHaveCSS('width', '76px')
+        await sidebar.getByRole('button', { name: 'Развернуть меню' }).click()
+        await expect(sidebar).toHaveCSS('width', '268px')
+      })
+    }
+  }
+})
+
+test('Шапка сохраняет положение при переходе из главной в каталог офферов', async ({ page }) => {
+  const sidebar = page.locator('.preview-sidebar')
+  const header = page.locator('.preview-header')
+  const controls = () => header.locator('.dashboard-header-controls > *').evaluateAll((elements) =>
+    elements.map((element) => {
+      const { x, y, width, height } = element.getBoundingClientRect()
+      return [x, y, width, height]
+    }),
+  )
+
+  for (const [width, collapsed] of [[393, false], [1279, false], [1280, false], [1280, true]] as const) {
+    await test.step(`${width} px${collapsed ? ', свёрнутое меню' : ''}`, async () => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto('./preview/dashboard')
+      await expect(header.getByRole('link', { name: /Уведомления/ })).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      if (collapsed) {
+        await sidebar.getByRole('button', { name: 'Свернуть меню' }).click()
+        await expect(sidebar).toHaveCSS('width', '76px')
+      }
+      const before = await controls()
+      expect(before).toHaveLength(4)
+
+      if (width < 1280) await header.getByRole('button', { name: 'Открыть меню' }).click()
+      const menu = width < 1280 ? page.getByRole('dialog', { name: 'Меню кабинета' }) : sidebar
+      await menu.getByRole('link', { name: 'Офферы', exact: true }).click()
+      await expect(page.getByRole('heading', { name: 'Офферы', exact: true, level: 1 })).toBeVisible()
+      if (width < 1280) await expect(menu).toBeHidden()
+      await expect.poll(controls).toEqual(before)
+    })
+  }
+})
+
 for (const state of states) {
   test(`Главная в состоянии ${state}`, async ({ page }) => {
     await page.goto(`./preview/dashboard?state=${state}`)
@@ -61,7 +156,7 @@ for (const state of states) {
               clipped: button.scrollWidth > button.clientWidth,
             })),
           )
-          expect(tabs).toHaveLength(4)
+          expect(tabs).toHaveLength(5)
           expect(new Set(tabs.map(({ top }) => top)).size).toBe(1)
           expect(tabs.some(({ clipped }) => clipped)).toBe(false)
           const track = await page.locator('.dashboard-metrics').evaluate((element) => {
@@ -81,6 +176,9 @@ for (const state of states) {
           expect(track.leftInset).toBeCloseTo(20, 1)
           expect(track.rightInset).toBeCloseTo(0, 1)
           expect(track.bottomClearance).toBeCloseTo(4, 1)
+          const metricCard = (await page.locator('.dashboard-metrics .dashboard-metric').first().boundingBox())!
+          const metricDot = (await page.getByRole('group', { name: 'Переключение показателей' }).getByRole('button').first().boundingBox())!
+          expect(metricDot.y - (metricCard.y + metricCard.height)).toBeCloseTo(4, 1)
           expect(track.border).toBe('1px')
           expect([...new Set(track.metricText)]).toEqual(['14px'])
         } else {
@@ -154,6 +252,11 @@ test('Выбор периода и показателя на мобильном'
   await page.clock.setFixedTime(new Date('2026-12-08T12:00:00Z'))
   await page.goto('./preview/dashboard')
 
+  const yesterday = page.getByRole('button', { name: 'Вчера', exact: true })
+  await yesterday.tap()
+  await expect(yesterday).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.dashboard-chart-targets button').first()).toHaveAttribute('aria-label', /^07\.12, 8:00\. Вчера/)
+
   const week = page.getByRole('button', { name: '7 дней', exact: true })
   await week.tap()
   await expect(week).toHaveAttribute('aria-pressed', 'true')
@@ -200,16 +303,16 @@ test('Выбор периода и показателя на мобильном'
   }
   await page.getByRole('button', { name: 'Применить' }).tap()
   const customPeriod = page.locator('.dashboard-periods [data-custom="true"]')
-  await expect(customPeriod).toHaveText('18.11 — 23.11')
+  await expect(customPeriod).toHaveText('18–23 ноября')
   await customPeriod.tap()
   await page.getByLabel('С', { exact: true }).fill('10.12.2025')
   await page.getByLabel('По', { exact: true }).fill('01.01.2026')
   await page.getByRole('button', { name: 'Применить' }).tap()
-  await expect(customPeriod).toHaveText('10.12.2025 — 01.01')
+  await expect(customPeriod).toHaveText('10 декабря 2025 — 1 января')
   await customPeriod.tap()
   await page.getByLabel('По', { exact: true }).fill('20.12.2025')
   await page.getByRole('button', { name: 'Применить' }).tap()
-  await expect(customPeriod).toHaveText('10.12.2025 — 20.12.2025')
+  await expect(customPeriod).toHaveText('10–20 декабря 2025')
   await page.setViewportSize({ width: 320, height: 852 })
   expect(await customPeriod.evaluate((button) => button.scrollWidth <= button.clientWidth)).toBe(true)
 
@@ -252,7 +355,7 @@ test('Свой период ограничен сегодняшним днём �
   await expect(to).toHaveValue('08.12.2026')
   await apply.tap()
   await expect(period).toBeHidden()
-  await expect(page.getByRole('button', { name: '08.12 — 08.12', exact: true })).toBeVisible()
+  await expect(page.locator('.dashboard-periods [data-custom="true"]')).toHaveText('Сегодня')
 })
 
 test('Подтверждение выплаты на узком экране', async ({ page }) => {

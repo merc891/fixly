@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 
 import { CloseIcon } from "@/components/fixly-icon"
 import { Button } from "@/components/ui/button"
+import { IconButton } from "@/components/ui/icon-button"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -62,16 +63,10 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            render={
-              <Button
-                variant="ghost"
-                className="absolute top-4 right-4"
-                size="icon-sm"
-              />
-            }
+            render={<IconButton variant="secondary" className="fixly-dialog-close" size="sm" />}
+            aria-label="Закрыть"
           >
             <CloseIcon />
-            <span className="sr-only">Закрыть</span>
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

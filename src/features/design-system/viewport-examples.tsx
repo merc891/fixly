@@ -3,7 +3,8 @@ import { useRef, useState, type ReactNode } from 'react'
 import { DashboardSetupDialog, DashboardSetupSteps, type SetupAction, type SetupProgress } from '@/features/dashboard/dashboard-setup'
 import { EventsPanel } from '@/features/dashboard/events-panel'
 import { NewsCarousel } from '@/features/dashboard/news-carousel'
-import { AlertDialogExample, DialogExample, DrawerExample, SheetExample } from './component-examples'
+import { DialogExample, DrawerExample, SheetExample } from './component-examples'
+import { GeographyFiltersExample } from './pattern-examples'
 import { sitePath } from '@/lib/site-path'
 
 export function ViewportExamples({ desktop, mobile, heading: Heading = 'h2' }: { desktop: ReactNode; mobile: ReactNode; heading?: 'h2' | 'h3' }) {
@@ -47,10 +48,10 @@ const mobileExamples = {
   carousel: { label: 'Carousel', height: 380, render: () => <NewsCarousel basePath={sitePath('/preview/dashboard')} /> },
   'carousel-compact': { label: 'Carousel Compact', height: 330, render: () => <NewsCarousel compact section="offers" basePath={sitePath('/preview/dashboard')} /> },
   'event-cards': { label: 'Event Cards', height: 380, render: () => <div className="px-(--space-16)"><EventsPanel /></div> },
+  'geography-filters': { label: 'Фильтры географии оффера', height: 360, render: () => <GeographyFiltersExample /> },
   'setup-steps': { label: 'Первые шаги', height: 360, render: () => <SetupStepsExample /> },
   dialog: { label: 'Dialog', height: 340, render: () => <DialogExample defaultOpen /> },
-  'alert-dialog': { label: 'AlertDialog', height: 340, render: () => <AlertDialogExample defaultOpen /> },
-  drawer: { label: 'Drawer', height: 560, render: () => <DrawerExample defaultOpen /> },
+  drawer: { label: 'Drawer', height: 560, render: () => <DrawerExample /> },
   sheet: { label: 'Sheet', height: 320, render: () => <SheetExample defaultOpen /> },
 } as const
 

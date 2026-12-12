@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { formatDate } from '@/lib/date-format'
 
 export function DashboardEventCard({ event, art, unread = false, onRead, showSummary = true }: {
   event: {
@@ -9,6 +10,7 @@ export function DashboardEventCard({ event, art, unread = false, onRead, showSum
     detailTitle?: string
     description: string
     time: string
+    date?: string
     image: string
   }
   art?: string
@@ -24,7 +26,7 @@ export function DashboardEventCard({ event, art, unread = false, onRead, showSum
           <span className="dashboard-event-copy" data-summary={showSummary ? undefined : 'hidden'}>
             <span className="dashboard-event-heading"><strong>{event.title}</strong>{unread && <i aria-hidden="true" />}</span>
             {showSummary && <small className="supporting-text">{event.summary ?? event.description}</small>}
-            <time>{event.time}</time>
+            <time>{event.date ? `${formatDate(event.date, 'relative')}, ${event.time}` : event.time}</time>
           </span>
         </DialogTrigger>
       </Card>

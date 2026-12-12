@@ -3,7 +3,6 @@ import { useId, useRef, useState } from 'react'
 import { PercentBadge } from '@/components/ui/percent-badge'
 import { Button } from '@/components/ui/button'
 import { CarouselPagination } from '@/components/ui/carousel-pagination'
-import { Empty, EmptyDescription, EmptyHeader } from '@/components/ui/empty'
 import { DateInput, parseDateInput } from '@/components/ui/date-input'
 import { Field, FieldError, FieldGroup } from '@/components/ui/field'
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
@@ -45,7 +44,7 @@ function PeriodPicker({ period, onChange }: { period: Period; onChange: (value: 
           setOpen(next)
           if (!next) setErrors([])
         }}>
-          <PopoverTrigger data-custom={typeof period !== 'string'}>{typeof period === 'string' ? 'Свой период' : rangeLabel(period, true)}</PopoverTrigger>
+          <PopoverTrigger data-custom={typeof period !== 'string'}>{typeof period === 'string' ? 'Свой период' : rangeLabel(period)}</PopoverTrigger>
           <PopoverContent align="start" className="dashboard-period-picker">
             <PopoverTitle className="[font:var(--type-14-semibold)]">Выберите период</PopoverTitle>
             <form className="grid gap-4" noValidate onSubmit={(event) => {
@@ -160,14 +159,12 @@ export function DashboardAnalytics({ moderation, onCreateFlow }: { moderation: b
           )}
           <div id={id} className="dashboard-stat-plot">
             {moderation ? (
-              <Empty className="dashboard-chart-empty">
-                <EmptyHeader>
-                  <EmptyDescription className="empty-state-message">
-                    Создайте поток —<br className="dashboard-chart-message-break" />{' '}здесь появится статистика по вашим заявкам
-                  </EmptyDescription>
-                </EmptyHeader>
+              <div className="dashboard-chart-empty">
+                <p className="empty-state-message max-w-sm text-balance">
+                  Создайте поток —<br className="dashboard-chart-message-break" />{' '}здесь появится статистика по вашим заявкам
+                </p>
                 <Button onClick={(event) => onCreateFlow(event.currentTarget)}>Создать поток</Button>
-              </Empty>
+              </div>
             ) : (
               <DashboardChart key={`${metric}-${analytics.currentLabel}`} labels={analytics.labels} pointLabels={analytics.pointLabels} current={current} previous={previous} title={metrics[metric].title} currentLabel={analytics.currentLabel} previousLabel={analytics.previousLabel} format={metrics[metric].format} />
             )}

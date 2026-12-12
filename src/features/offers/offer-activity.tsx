@@ -4,12 +4,11 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Link } from '@/components/ui/link'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { formatNumber, rubles, type Preset } from '@/features/dashboard/dashboard-data'
+import { formatNumber, rubles } from '@/features/dashboard/dashboard-data'
+import { formatDate } from '@/lib/date-format'
 
-import { getOfferStatistics, isConvertedLead, leadStatuses, type StatisticsOffer } from './offer-statistics-data'
+import { getOfferStatistics, isConvertedLead, leadStatuses, type OfferStatisticsPeriod, type StatisticsOffer } from './offer-statistics-data'
 import type { OfferActivityHref } from './offer-statistics'
-
-const dateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', timeZone: 'Europe/Moscow' })
 
 export function OfferActivity({ entry, section, search, activityHref, onNavigate }: {
   entry: StatisticsOffer
@@ -19,7 +18,7 @@ export function OfferActivity({ entry, section, search, activityHref, onNavigate
   onNavigate: MouseEventHandler<HTMLAnchorElement>
 }) {
   const requestedPeriod = search.get('period')
-  const period: Preset = requestedPeriod === 'today' || requestedPeriod === 'month' ? requestedPeriod : 'week'
+  const period: OfferStatisticsPeriod = requestedPeriod === 'today' || requestedPeriod === 'month' ? requestedPeriod : 'week'
   const statistics = getOfferStatistics(entry, period)
   const offerId = entry.offer.id
 
@@ -82,7 +81,7 @@ export function OfferActivity({ entry, section, search, activityHref, onNavigate
             {matchingLeads.map(lead => (
               <TableRow key={lead.id}>
                 <TableCell>#{lead.id}</TableCell>
-                <TableCell><time dateTime={lead.date}>{dateFormat.format(new Date(lead.date))}</time></TableCell>
+                <TableCell><time dateTime={lead.date}>{formatDate(lead.date)}</time></TableCell>
                 <TableCell>{lead.city}</TableCell>
                 <TableCell>
                   <Link href={activityHref('flows', { offer: offerId, period, flow: lead.flowId })} onClick={onNavigate}>{flowNames.get(lead.flowId)}</Link>

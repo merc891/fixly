@@ -17,6 +17,7 @@ import { OfferGeography } from '@/features/offers/offer-geography'
 import { geographyFor } from '@/features/offers/offer-geography-data'
 import { OfferStatistics, OfferStatisticsEmpty, type OfferActivityHref } from '@/features/offers/offer-statistics'
 import { getOfferStatisticsState, type StatisticsOffer } from '@/features/offers/offer-statistics-data'
+import { formatDate } from '@/lib/date-format'
 
 const descriptions: Record<string, string> = {
   'odor-removal': 'Устранение стойких запахов в квартирах и коммерческих помещениях',
@@ -56,9 +57,9 @@ const trafficRules = [
 ] as const
 const excludedServices = ['Обработку сельхозугодий', 'Работы по госконтрактам', 'Обработку транспорта']
 const insectChanges = [
-  ['05.10.2026', 'Обновили таблицу ставок по городам'],
-  ['22.09.2026', 'Добавили сценарий «Частный мастер» для всех городов'],
-  ['01.09.2026', 'Запуск оффера'],
+  ['2026-10-05', 'Обновили таблицу ставок по городам'],
+  ['2026-09-22', 'Добавили сценарий «Частный мастер» для всех городов'],
+  ['2026-09-01', 'Запуск оффера'],
 ] as const
 
 type Entry = StatisticsOffer
@@ -114,7 +115,7 @@ function OfferInformation({ offer, description, services, onContact }: {
       </div>
     ) }] : []),
     ...(isInsectOffer ? [{ id: 'offer-info-changes', title: 'Изменения', boxed: false, content: (
-      <KeyValueTable aria-label="Изменения" rowStyle="cards" rows={insectChanges} />
+      <KeyValueTable aria-label="Изменения" rowStyle="cards" rows={insectChanges.map(([date, change]) => [formatDate(date), change, date])} />
     ) }] : []),
   ]
 

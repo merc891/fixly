@@ -45,13 +45,13 @@
 
 .catalog-header h1 { font: var(--type-36); color: var(--heading); }
 .catalog-header p { color: var(--muted-foreground); font: var(--type-14); margin-bottom: var(--space-8); }
-.catalog-section { margin-top: var(--space-32); min-width: 0; }
+.catalog-section { margin-block-start: var(--page-heading-gap); min-width: 0; }
 .catalog-section [id] { scroll-margin-top: var(--space-24); }
 .catalog-section > :is(h2,h4),
 .catalog-component-row > h2,
 .catalog-button-subsection > h2,
 .catalog-button-subsection h3,
-.catalog-tabs-demo > h2,
+.catalog-tabs-family > header > h2,
 .catalog-viewport-demo > :is(h2,h3),
 .catalog-card-variant > :is(h2,h3),
 .catalog-example > h2,
@@ -130,6 +130,7 @@
 .catalog-radii div > div { display: grid; }
 .catalog-radii span { font: var(--type-12); color: var(--muted-foreground); }
 .catalog-spacing-guide-title { margin-block-start: var(--space-32); }
+.catalog-spacing-guide-title + p { margin-block-start: var(--space-8); }
 .catalog-spacing-guide { margin-block-start: var(--space-16); border: 1px solid var(--border); border-radius: var(--radius-panel); }
 .catalog-spacing-rules { display: grid; gap: var(--space-12); padding: var(--space-24); background: var(--muted); border-start-start-radius: inherit; border-start-end-radius: inherit; }
 .catalog-spacing-rules ul { display: grid; gap: var(--space-8); padding-inline-start: var(--space-24); list-style: disc; }
@@ -222,7 +223,8 @@
 .catalog-icon-rules a { color: var(--primary); }
 .catalog-icon-rules a:hover { color: var(--link-hover); }
 
-.catalog-navigation-sample { display: grid; max-width: var(--dashboard-sidebar-width); padding: var(--space-16); border-radius: var(--radius-panel); background: var(--muted); }
+.catalog-top-navigation > .preview-header { border: 1px solid var(--border); border-radius: var(--radius-panel); }
+.catalog-sidebar-example > .preview-sidebar { border-radius: var(--radius-panel); }
 .catalog-control-states { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr)); gap: var(--space-8); }
 .catalog-control-states > div { display: grid; align-content: start; gap: var(--space-8); padding: var(--space-12); border-radius: var(--radius-card); background: var(--muted); }
 :is(#checkbox, #radio-group) .catalog-control-states > div { border: 1px solid var(--border); background: var(--card); }
@@ -255,9 +257,11 @@
 }
 .catalog-arrow-preview[data-context="setup"] { --arrow-button-hover-background: var(--accent); }
 .catalog-tabs-examples, .catalog-viewport-examples { display: grid; gap: var(--space-32); }
-.catalog-tabs-demo, .catalog-viewport-demo { display: grid; gap: var(--space-16); min-width: 0; }
+.catalog-tabs-family, .catalog-viewport-demo { display: grid; gap: var(--space-16); min-width: 0; }
+.catalog-tabs-family > header, .catalog-tabs-demo { display: grid; gap: var(--space-8); min-width: 0; }
+.catalog-tabs-demo > h3 { color: var(--text-caption); font: var(--type-14); }
 .catalog-tabs-surface { padding: var(--space-24); background: var(--muted); border-radius: var(--radius-panel); }
-.catalog-tabs-surface:has(.tabs-line) { background: var(--card); }
+.catalog-tabs-surface:has(:is(.tabs-line, [data-slot="tabs-list"][data-variant="inverted"])) { background: var(--card); }
 .catalog-tabs-demo[data-viewport="mobile"] { max-width: 320px; }
 .catalog-tabs-demo[data-viewport="mobile"] .catalog-tabs-surface { padding: var(--space-16); }
 .catalog-tabs-demo[data-viewport="mobile"] [data-slot="tabs-trigger"] { padding-inline: var(--space-8); }
@@ -379,6 +383,14 @@
 .catalog-step-progress > span:not([data-slot]) { color: var(--muted-foreground); font: var(--type-12); }
 .catalog-date-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-8); }
 .catalog-date-fields input { padding-inline: var(--space-8); }
+.catalog-date-formats { table-layout: auto; }
+.catalog-date-formats col:first-child { width: auto; }
+.catalog-date-formats tr > :first-child { white-space: nowrap; overflow-wrap: normal; }
+.catalog-date-formats tr > :nth-child(2) { padding-inline-start: var(--space-24); }
+@media (width < 380px) {
+  .catalog-date-formats tr > :first-child { font: var(--type-12); }
+  .catalog-date-formats tr > :nth-child(2) { padding-inline-start: var(--space-16); }
+}
 .catalog-overlays { margin-bottom: var(--space-12); }
 .catalog-carousel { max-width: var(--dashboard-mobile-width); }
 .catalog-mobile-frame, .catalog-mobile-viewport { width: min(100%, 390px); }
