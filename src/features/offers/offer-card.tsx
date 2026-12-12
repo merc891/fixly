@@ -103,7 +103,7 @@ export function OfferCard({ offer, state, onCreateFlow, favorite: controlledFavo
   const upcoming = state.kind === 'upcoming'
   const rate = `до ${rubles(offer.rate)}`
   const cities = state.kind === 'with-flows' ? formatCount(state.cities, ['город', 'города', 'городов']) : ''
-  const requestLabel = upcoming ? 'В лист ожидания' : 'Запросить доступ'
+  const requestLabel = upcoming ? 'Уведомить' : 'Запросить'
   const showRequestResult = onRequestResult ?? setDemoResult
 
   function changeRequestOpen(open: boolean) {
@@ -190,7 +190,7 @@ export function OfferIdeaCard(props: Omit<ComponentProps<typeof OfferIdeaDrawer>
         <h3 id={titleId}>Есть идея для нового оффера?</h3>
         <p className="offer-promo-card-description">Предложите нужную клиентам услугу, рассмотрим, ответим</p>
         <footer className="offer-promo-card-footer">
-          <DrawerTrigger render={<Button size="sm" />}>Предложить идею</DrawerTrigger>
+          <DrawerTrigger render={<Button size="sm" />}>Предложить</DrawerTrigger>
         </footer>
       </article>
     </OfferIdeaDrawer>

@@ -265,7 +265,7 @@ export function DrawerExample() {
       if (next) setResult(undefined)
     }}>
       {result && <OfferRequestNotice result={result} onDismiss={() => setResult(undefined)} />}
-      <DrawerTrigger render={<Button variant="secondary" />}>Запросить доступ</DrawerTrigger>
+      <DrawerTrigger render={<Button variant="secondary" />}>Запросить</DrawerTrigger>
       <OfferRequestDrawer offer={offer} accessOffers={accessOffers}
         onSubmit={(_offerId, _title, _description, next) => {
           setOpen(false)

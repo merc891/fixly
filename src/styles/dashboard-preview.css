@@ -69,10 +69,7 @@ html:has(.preview-column > .preview-header) { scroll-padding-top: calc(var(--siz
 }
 .offer-directory-results {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(
-    calc(var(--size-120) + var(--size-48) + var(--size-24)),
-    calc((100% - var(--offer-grid-gap)) / 2)
-  )), 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--offer-grid-gap);
 }
 .offer-directory-card { min-width: 0; container-type: inline-size; }
@@ -115,7 +112,17 @@ html:has(.preview-column > .preview-header) { scroll-padding-top: calc(var(--siz
   .offer-directory-card .offer-promo-card[data-state="upcoming"] .offer-promo-card-tags { inset-inline: var(--space-4); }
 }
 @container (width < 164px) {
-  .offer-directory-card .offer-promo-card-metrics-row > [data-slot="badge"] { padding-inline: var(--space-4); }
+  .offer-directory-card :is(.offer-promo-card-tags, .offer-promo-card-metrics-row) { flex-wrap: wrap; }
+  .offer-directory-card .offer-promo-card-tags > [data-slot="badge"] {
+    height: auto;
+    min-height: var(--size-20);
+    max-inline-size: 100%;
+    padding-block: 0;
+    padding-inline: var(--space-4);
+    white-space: normal;
+  }
+  .offer-directory-card .offer-promo-card-metrics [data-slot="badge"] { padding-inline: var(--space-4); }
+  .offer-directory-card .offer-promo-card h3 { overflow-wrap: anywhere; }
 }
 .offer-filters {
   display: flex;

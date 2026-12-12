@@ -3,6 +3,24 @@ import { expect, test } from '@playwright/test'
 const mobileWidths = [320, 375, 393, 430, 640, 1279]
 const states = ['ok', 'moderation', 'zero_payout'] as const
 
+test('На мобильном каталог офферов показывает две карточки в ряд', async ({ page }) => {
+  await page.goto('./preview/offers')
+  const cards = page.getByRole('list', { name: 'Каталог офферов' }).getByRole('listitem')
+  await expect(cards.nth(1)).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+
+  for (const width of [320, 393, 430, 640, 1279]) {
+    await page.setViewportSize({ width, height: 900 })
+    const [left, right, next] = await Promise.all([0, 1, 2].map(index => cards.nth(index).boundingBox()))
+    expect(right!.y).toBeCloseTo(left!.y, 1)
+    expect(right!.width).toBeCloseTo(left!.width, 1)
+    expect(right!.x - left!.x - left!.width).toBeCloseTo(12, 1)
+    expect(next!.x).toBeCloseTo(left!.x, 1)
+    expect(next!.y).toBeGreaterThan(left!.y)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
+})
+
 test('В географии оффера выбор города и скачивание заполняют строку под поиском на мобильном', async ({ page }) => {
   await page.goto('./preview/offers/odor-removal')
   await page.getByRole('tab', { name: 'География', exact: true }).click()
@@ -39,19 +57,34 @@ test('Боковое меню плавно меняет ширину в обои
         await page.goto(path)
         const sidebar = page.getByRole('complementary', { name: 'Боковое меню кабинета' })
         await expect(sidebar).toHaveCSS('width', '268px')
-        await sidebar.getByRole('button', { name: 'Свернуть меню' }).click()
-        const transition = await sidebar.evaluate((menu) => {
-          const [animation] = menu.getAnimations()
-          const time = animation?.effect?.getComputedTiming().duration
-          if (typeof time !== 'number') return null
+        const transition = await sidebar.evaluate((menu) => new Promise<{
+          time: number; width: number; adjacentColumn?: number
+        } | null>((resolve) => {
+          const events = new AbortController()
+          const timeout = window.setTimeout(() => {
+            events.abort()
+            resolve(null)
+          }, 1500)
+          menu.addEventListener('transitionrun', (event) => {
+            if (event.target !== menu) return
+            window.clearTimeout(timeout)
+            events.abort()
+            const [animation] = menu.getAnimations()
+            const time = animation?.effect?.getComputedTiming().duration
+            if (typeof time !== 'number') {
+              resolve(null)
+              return
+            }
 
-          animation.pause()
-          animation.currentTime = time / 4
-          const width = menu.getBoundingClientRect().width
-          const adjacentColumn = menu.parentElement?.querySelector('.preview-column')?.getBoundingClientRect().left
-          animation.finish()
-          return { time, width, adjacentColumn }
-        })
+            animation.pause()
+            animation.currentTime = time / 4
+            const width = menu.getBoundingClientRect().width
+            const adjacentColumn = menu.parentElement?.querySelector('.preview-column')?.getBoundingClientRect().left
+            animation.finish()
+            resolve({ time, width, adjacentColumn })
+          }, { signal: events.signal })
+          menu.querySelector<HTMLButtonElement>('.preview-collapse')!.click()
+        }))
 
         expect(transition?.time).toBe(duration)
         expect(transition!.width).toBeGreaterThan(76)
