@@ -1,11 +1,12 @@
+import { useContentTransition } from '@/lib/use-content-transition'
 import { useState, type MouseEventHandler, type ReactNode } from 'react'
 
 import { Chevron } from '@/components/fixly-icon'
 import { Button } from '@/components/ui/button'
 import { PercentBadge } from '@/components/ui/percent-badge'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { formatNumber, percent, rubles } from '@/features/dashboard/dashboard-data'
-import { DashboardMetricDetails } from '@/features/dashboard/dashboard-metric-details'
+import { formatNumber, getRange, percent, rangeLabel, rubles } from '@/features/dashboard/dashboard-data'
+import { DashboardMetricCard, DashboardMetricCards } from '@/features/dashboard/dashboard-metric-card'
 
 import { getOfferStatistics, type OfferStatisticsPeriod, type StatisticsOffer } from './offer-statistics-data'
 import { OfferApproval, OfferTable, OfferTableMetric } from './offer-table'
@@ -80,15 +81,6 @@ function flowValues({ leads, conversions, confirmed, earned, hold }: {
   ]
 }
 
-export function FlowStatisticsTableExample() {
-  return (
-    <div className="offer-detail-tables">
-      <StatisticsTable className="offer-detail-flow-table" title="Сводка по потокам" columns={flowColumns}
-        rows={[{ id: 'example-flow', title: 'Поток 1', values: flowValues({ leads: 18, conversions: 12, confirmed: 8, earned: 14400, hold: 7200 }) }]} />
-    </div>
-  )
-}
-
 const emptyMetrics = [
   { label: 'Лиды', value: '0', details: [['Формы', ''], ['Звонки', '']] },
   { label: 'Конверсии', value: '0', details: [['Подтверждено', '']] },
@@ -99,22 +91,18 @@ const emptyMetrics = [
 export function OfferStatisticsEmpty({ onCreateFlow }: { onCreateFlow: (trigger: HTMLElement) => void }) {
   return (
     <div className="offer-statistics-empty">
-      <div className="dashboard-stat-filters flex-wrap items-center justify-between gap-(--space-8)">
+      <div className="dashboard-stat-filters offer-stat-period flex-wrap items-center justify-between gap-(--space-8)">
         <ToggleGroup aria-label="Период статистики" className="segmented-control" size="sm" value={['week']} disabled>
           {periodKeys.map(value => <ToggleGroupItem key={value} value={value}>{periods[value]}</ToggleGroupItem>)}
         </ToggleGroup>
-        <p className="supporting-text">Текущие 7 дней</p>
+        <p className="supporting-text">{rangeLabel(getRange('week'))}</p>
       </div>
       <div className="grid gap-(--space-32)">
-        <div className="offer-detail-metric-grid">
+        <DashboardMetricCards className="offer-detail-metric-grid" label="Показатели оффера" labels={emptyMetrics.map(({ label }) => label)}>
           {emptyMetrics.map(({ label, value, details }) => (
-            <div className="dashboard-metric" key={label}>
-              <div className="dashboard-metric-value"><strong>{value}</strong></div>
-              <p className="supporting-text">{label}</p>
-              <DashboardMetricDetails details={details} moderation />
-            </div>
+            <DashboardMetricCard key={label} label={label} value={value} details={details} moderation />
           ))}
-        </div>
+        </DashboardMetricCards>
         <div className="dashboard-chart-empty">
           <p className="empty-state-message max-w-sm text-balance">
             Создайте поток —<br className="dashboard-chart-message-break" />{' '}здесь появится статистика по вашим заявкам
@@ -132,6 +120,7 @@ export function OfferStatistics({ entry, activityHref, onNavigate }: {
   onNavigate: Navigate
 }) {
   const [period, setPeriod] = useState<OfferStatisticsPeriod>('week')
+  const results = useContentTransition<HTMLDivElement>(period)
   const statistics = getOfferStatistics(entry, period)
   if (!statistics) return null
 
@@ -158,24 +147,20 @@ export function OfferStatistics({ entry, activityHref, onNavigate }: {
 
   return (
     <div>
-      <div className="dashboard-stat-filters flex-wrap items-center justify-between gap-(--space-8)">
+      <div className="dashboard-stat-filters offer-stat-period flex-wrap items-center justify-between gap-(--space-8)">
         <ToggleGroup aria-label="Период статистики" className="segmented-control" size="sm" value={[period]}
           onValueChange={([next]) => { if (next && Object.hasOwn(periods, next)) setPeriod(next as OfferStatisticsPeriod) }}>
           {periodKeys.map(value => <ToggleGroupItem key={value} value={value}>{periods[value]}</ToggleGroupItem>)}
         </ToggleGroup>
         <p className="text-muted-foreground">{periodLabel}</p>
       </div>
-      <div className="grid gap-(--space-32)">
-        <div className="offer-detail-metric-grid">
+      <div ref={results} className="grid gap-(--space-32)">
+        <DashboardMetricCards className="offer-detail-metric-grid" label="Показатели оффера" labels={metrics.map(({ label }) => label)}>
           {metrics.map(({ label, value, href, details }) => (
-            <div className="dashboard-metric" key={label}>
-              <a className="dashboard-metric-select" href={href} onClick={onNavigate} aria-label={`${label}: открыть лиды по офферу`} />
-              <div className="dashboard-metric-value"><strong>{value}</strong></div>
-              <p className="supporting-text">{label}</p>
-              <DashboardMetricDetails details={details} />
-            </div>
+            <DashboardMetricCard key={label} label={label} value={value} details={details}
+              action={<a className="dashboard-metric-select" href={href} onClick={onNavigate} aria-label={`${label}: открыть лиды по офферу`} />} />
           ))}
-        </div>
+        </DashboardMetricCards>
         <div className="offer-detail-tables">
           <div className="offer-detail-table-grid">
             <StatisticsTable className="offer-detail-flow-table" title="Сводка по потокам" onNavigate={onNavigate}

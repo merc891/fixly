@@ -1,6 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 import { sitePath } from '@/lib/site-path'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { FixlyBrand } from '@/components/fixly-brand'
 import { BellIcon, HeaderWalletIcon, HeartIcon, Chevron, FixlyIcon, type IconName, type IconSize } from '@/components/fixly-icon'
 import { ArrowButton } from '@/components/ui/arrow-button'
@@ -23,15 +24,14 @@ import { NavigationItem } from '@/components/ui/navigation-item'
 import { SimpleTable } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { EventsPanel, EventsBellLink, useDashboardEvents } from '@/features/dashboard/events-panel'
-import { FinanceTotalCard, balances, payoutSetupArt } from '@/features/dashboard/finance-panel'
+import { FinanceTotalCard, balances } from '@/features/dashboard/finance-panel'
 import { BusinessOfferArt } from '@/features/offers/business-offer-art'
 import { OfferIdeaCard, OfferCard } from '@/features/offers/offer-card'
 import { directoryOffers, offerCardExamples, privateAccessOffers } from '@/features/offers/offer-catalog'
 import { OfferTableExample } from '@/features/offers/offer-summary'
-import { FlowStatisticsTableExample } from '@/features/offers/offer-statistics'
 import { NewsCarousel } from '@/features/dashboard/news-carousel'
 import { DashboardSetupDialog, SetupStepCard, setupSteps, type SetupProgress } from '@/features/dashboard/dashboard-setup'
-import { AlertExamples, AvatarExample, CollapsibleExample, DialogConfirmationExample, DialogExample, DrawerExample, DropdownMenuExample, FormExamples, LabelExample, PopoverExample, ProgressExample, SeparatorExample, SheetExample, SkeletonExample, TabsExample, TextareaExample, ToggleExample, ToggleGroupExample } from '@/features/design-system/component-examples'
+import { AlertExamples, AvatarExample, DialogConfirmationExample, DialogExample, DrawerExample, DropdownMenuExample, FormExamples, LabelExample, ProgressExample, SeparatorExample, SheetExample, SkeletonExample, TabsExample, TextareaExample, ToggleExample } from '@/features/design-system/component-examples'
 import { MobileExampleFrame, SetupStepsExample, ViewportExamples } from '@/features/design-system/viewport-examples'
 import { RadioGroupExample } from '@/features/design-system/radio-group-example'
 import { FileUploadExample } from '@/features/design-system/file-upload-example'
@@ -40,6 +40,8 @@ import { CheckboxExample } from '@/features/design-system/checkbox-example'
 import { SwitchExample } from '@/features/design-system/switch-example'
 import { ComboboxExample, InputExample } from '@/features/design-system/input-examples'
 import { EmptyStateExamples } from '@/features/design-system/empty-state-examples'
+import { MetricCardExample } from '@/features/design-system/metric-card-example'
+import { MobileTableExample } from '@/features/design-system/mobile-table-example'
 import { DateExamples, GeographyFiltersExample } from '@/features/design-system/pattern-examples'
 import { TypographySpecimens } from '@/features/design-system/typography'
 import tokenSource from '@/styles/tokens.css?raw'
@@ -204,7 +206,7 @@ const tokenNames = [
 const sections = [
   ['Токены', [['colors', 'Палитра'], ['type', 'Типографика'], ['icons', 'Иконки'], ['illustrations', 'Иллюстрации'], ['spacing', 'Отступы'], ['dimensions', 'Размеры и скругления'], ['shadows', 'Тени'], ['breakpoints', 'Брейкпоинты']]],
   ['Блоки', [['top-navigation', 'Верхняя навигация'], ['sidebar-navigation', 'Боковое меню']]],
-  ['Паттерны', [['dates', 'Даты'], ['responsive-filters', 'Адаптивные панели фильтров'], ['empty-states', 'Нулевые состояния']]],
+  ['Паттерны', [['animation', 'Анимация'], ['dates', 'Даты'], ['tab-options', 'Опции во вкладках'], ['responsive-filters', 'Адаптивные фильтры'], ['empty-states', 'Нулевые состояния']]],
   ['Компоненты', [
     ['alert', 'Alert'],
     ['feedback', 'Avatar'],
@@ -214,14 +216,12 @@ const sections = [
     ['carousel', 'Carousel'],
     ['carousel-pagination', 'CarouselPagination'],
     ['checkbox', 'Checkbox'],
-    ['collapsible', 'Collapsible'],
     ['combobox', 'Combobox'],
     ['overlays', 'Dialog'],
     ['drawer', 'Drawer'],
     ['dropdown-menu', 'DropdownMenu'],
     ['fields', 'Field'],
     ['file-upload', 'FileUpload'],
-    ['finance-total-card', 'FinanceTotalCard'],
     ['icon-badge', 'IconBadge'],
     ['input', 'Input'],
     ['label', 'Label'],
@@ -229,7 +229,6 @@ const sections = [
     ['navigation-item', 'NavigationItem'],
     ['notification-count', 'NotificationCount'],
     ['percent-badge', 'PercentBadge'],
-    ['popover', 'Popover'],
     ['progress', 'Progress'],
     ['radio-group', 'RadioGroup'],
     ['separator', 'Separator'],
@@ -240,7 +239,6 @@ const sections = [
     ['tabs', 'Tabs'],
     ['textarea', 'Textarea'],
     ['toggle', 'Toggle'],
-    ['selectors', 'ToggleGroup'],
     ['tooltip', 'Tooltip'],
   ]],
 ] as const
@@ -254,7 +252,7 @@ const subsectionPages: Record<string, string> = {
   'illustration-style': 'illustrations', 'offer-illustrations': 'illustrations', 'onboarding-illustrations': 'illustrations',
   'spacing-guide-title': 'spacing', 'spacing-events-example': 'spacing', 'spacing-finance-title': 'spacing',
   'spacing-offers-title': 'spacing', 'empty-state-rules': 'empty-states',
-  'event-cards': 'card', 'offer-card': 'card', 'setup-step-card': 'card', 'scroll-area': 'card',
+  'event-cards': 'card', 'offer-card': 'card', 'metric-card': 'card', 'setup-step-card': 'card', 'scroll-area': 'card',
   'native-select': 'dropdown-menu', 'native-select-title': 'dropdown-menu',
 }
 
@@ -341,7 +339,7 @@ function SetupStepCardExample() {
 
   return (
     <>
-      <h3>Состояния</h3>
+      <h3 className="catalog-state-label">Состояния</h3>
       <dl className="catalog-control-states">
         <div>
           <dt>По умолчанию</dt>
@@ -374,18 +372,18 @@ function OfferCardExample() {
 
   return (
     <>
-      <div className="flex flex-wrap gap-(--space-16)">
+      <div className="catalog-offer-states">
         {offerCardExamples.map(({ offer, state }) => (
-          <section className="grid gap-(--space-8)" key={offer.id}>
-            <h3 className="[font:var(--type-14-semibold)]">{labels[state.kind]}</h3>
+          <section className="grid gap-(--space-12)" key={offer.id}>
+            <h3 className="catalog-state-label">{labels[state.kind]}</h3>
             <OfferCard offer={offer} state={state} accessOffers={privateAccessOffers} onCreateFlow={(element) => {
               trigger.current = element
               setRequestedOffer(offer.id)
             }} />
           </section>
         ))}
-        <section className="grid gap-(--space-8)">
-          <h3 className="[font:var(--type-14-semibold)]">Предложение идеи</h3>
+        <section className="grid gap-(--space-12)">
+          <h3 className="catalog-state-label">Предложение идеи</h3>
           <OfferIdeaCard />
         </section>
       </div>
@@ -556,10 +554,9 @@ export function DesignSystem() {
             <section id="onboarding-illustrations" aria-labelledby="onboarding-illustrations-title">
               <h2 id="onboarding-illustrations-title">Иллюстрации онбординга</h2>
               <div className="catalog-art-grid">
-                {[...setupSteps, { title: 'Укажите реквизиты для выплат', image: payoutSetupArt }].map(({ title, image }) => (
+                {setupSteps.map(({ title, image }) => (
                   <figure key={image}>
-                    <a href={image} aria-label={`Открыть исходник — ${title}`} className="catalog-art-original"
-                      data-surface={image === payoutSetupArt ? 'balance' : undefined}>
+                    <a href={image} aria-label={`Открыть исходник — ${title}`} className="catalog-art-original">
                       <img src={image} alt="" loading="lazy" />
                     </a>
                     <figcaption>{title}</figcaption>
@@ -738,7 +735,7 @@ export function DesignSystem() {
         <CatalogSection id="buttons" title="Button">
           <div className="catalog-component-board catalog-button-board">
             <div className="catalog-component-row catalog-button-state-section">
-              <h2>Состояния</h2>
+              <h2 className="catalog-state-label">Состояния</h2>
               <div className="catalog-button-matrix">
                 <table aria-label="Состояния кнопок">
                   <thead>
@@ -829,7 +826,7 @@ export function DesignSystem() {
             <h2 id="arrow-button-title">ArrowButton</h2>
             <div className="catalog-component-board">
               <div className="catalog-component-row catalog-button-state-section">
-                <h3>Состояния</h3>
+                <h3 className="catalog-state-label">Состояния</h3>
                 <dl className="catalog-control-states">
                   {[
                     { state: 'default', label: 'Белая · обычное состояние' },
@@ -870,7 +867,7 @@ export function DesignSystem() {
             <h2>IconButton</h2>
             <div className="catalog-component-board">
               <div className="catalog-component-row catalog-button-state-section">
-                <h2>Состояния</h2>
+                <h2 className="catalog-state-label">Состояния</h2>
                 <dl className="catalog-control-states">
                   {buttonStates.map(([state, label]) => (
                     <div key={state}>
@@ -887,7 +884,7 @@ export function DesignSystem() {
               <div className="catalog-component-row catalog-button-state-section">
                 <h2>White · компактный</h2>
                 <dl className="catalog-control-states">
-                  {[...buttonStates, ['selected', 'В избранном'] as const].map(([state, label]) => (
+                  {[...buttonStates, ['selected', 'Нажатая'] as const].map(([state, label]) => (
                     <div key={state}>
                       <dt>{label}</dt>
                       <dd inert>
@@ -903,6 +900,7 @@ export function DesignSystem() {
                   <div className="catalog-button-preview" data-variant="white"><FavoriteIconButtonExample /></div>
                   <span>32 × 32 px · иконка 16 × 16 px</span>
                 </div>
+                <p>У кнопки избранного с <code>aria-pressed="true"</code> сердечко залито цветом <code>--primary</code>.</p>
               </div>
               <div className="catalog-component-row catalog-button-state-section">
                 <h2>Интерактивный пример</h2>
@@ -923,11 +921,6 @@ export function DesignSystem() {
             desktop={<div className="catalog-carousel"><NewsCarousel basePath={sitePath('/preview/dashboard')} /></div>}
             mobile={<MobileExampleFrame name="carousel" />}
           />
-          <h2 className="mt-(--space-24) mb-(--space-16)">Компактный вариант</h2>
-          <ViewportExamples
-            desktop={<div className="catalog-carousel"><NewsCarousel compact section="offers" basePath={sitePath('/preview/dashboard')} /></div>}
-            mobile={<MobileExampleFrame name="carousel-compact" />}
-          />
         </CatalogSection>
 
         <CatalogSection id="carousel-pagination" title="CarouselPagination">
@@ -938,10 +931,6 @@ export function DesignSystem() {
 
         <CatalogSection id="checkbox" title="Checkbox">
           <CheckboxExample />
-        </CatalogSection>
-
-        <CatalogSection id="collapsible" title="Collapsible">
-          <CollapsibleExample />
         </CatalogSection>
 
         <CatalogSection id="overlays" title="Dialog">
@@ -967,13 +956,6 @@ export function DesignSystem() {
 
         <CatalogSection id="file-upload" title="FileUpload">
           <FileUploadExample />
-        </CatalogSection>
-
-        <CatalogSection id="finance-total-card" title="FinanceTotalCard">
-          <div className="dashboard-finance-totals catalog-finance-totals">
-            <FinanceTotalCard amount={balances.ok.tomorrow} label="Завтра станет доступно" />
-            <FinanceTotalCard amount={balances.ok.held} label="В холде до подтверждения" />
-          </div>
         </CatalogSection>
 
         <CatalogSection id="combobox" title="Combobox">
@@ -1008,7 +990,7 @@ export function DesignSystem() {
         <CatalogSection id="navigation-item" title="NavigationItem">
           <div className="catalog-component-board">
             <div className="catalog-component-row catalog-button-state-section">
-              <h2>Состояния</h2>
+              <h2 className="catalog-state-label">Состояния</h2>
               <dl className="catalog-control-states">
                 <div><dt>По умолчанию</dt><dd inert><NavigationItem label="Офферы" icon="tag" /></dd></div>
                 <div><dt>Выбран</dt><dd inert><NavigationItem label="Офферы" icon="tag" aria-current="page" /></dd></div>
@@ -1043,10 +1025,6 @@ export function DesignSystem() {
           </div>
         </CatalogSection>
 
-        <CatalogSection id="popover" title="Popover">
-          <PopoverExample />
-        </CatalogSection>
-
         <CatalogSection id="progress" title="Progress">
           <ProgressExample />
         </CatalogSection>
@@ -1066,6 +1044,21 @@ export function DesignSystem() {
           <section className="catalog-card-variant" id="offer-card" aria-labelledby="offer-card-title">
             <h2 id="offer-card-title">Offer Card</h2>
             <OfferCardExample />
+          </section>
+          <section className="catalog-card-variant" id="finance-total-card" aria-labelledby="finance-total-card-title">
+            <h2 id="finance-total-card-title">FinanceTotalCard</h2>
+            <div className="dashboard-finance-totals catalog-finance-totals">
+              <FinanceTotalCard amount={balances.ok.tomorrow} label="Завтра станет доступно" />
+              <FinanceTotalCard amount={balances.ok.held} label="В холде до подтверждения" />
+            </div>
+          </section>
+          <section className="catalog-card-variant" id="metric-card" aria-labelledby="metric-card-title">
+            <h2 id="metric-card-title">Карточка показателя</h2>
+            <p>Раскладку задаёт ширина области содержимого. От 960 px показывайте четыре карточки в ряд, от 520 до 959 px — две. Ниже 520 px показывайте по одной карточке на всю ширину со свайпом и точками переключения.</p>
+            <ViewportExamples heading="h3"
+              desktop={<div className="catalog-table-viewport"><div className="min-w-[960px]"><MetricCardExample /></div></div>}
+              mobile={<div className="catalog-mobile-viewport"><MetricCardExample /></div>}
+            />
           </section>
           <section className="catalog-card-variant" id="setup-step-card" aria-labelledby="setup-step-card-title">
             <h2 id="setup-step-card-title">Setup Step Card</h2>
@@ -1087,6 +1080,33 @@ export function DesignSystem() {
           <p>Примеры состояний без данных и правила оформления собраны на странице <Link href="#empty-states">«Нулевые состояния»</Link>.</p>
         </CatalogSection>
 
+        <CatalogSection id="animation" title="Анимация">
+          <div className="grid min-w-0 gap-(--space-32)">
+            <ol className="grid list-decimal gap-(--space-8) ps-(--space-20)">
+              <li>При наведении и уходе указателя плавно меняйте цвет фона, обводки, текста и иконок, если эти цвета отличаются между состояниями.</li>
+              <li>Используйте длительность 150 мс (<code>--interaction-color-duration</code>), кривую <code>ease-in-out</code> (<code>--interaction-color-ease</code>) и нулевую задержку.</li>
+              <li>Задавайте переход в основном состоянии компонента, чтобы он работал в обе стороны. Если цвет меняется у вложенного элемента, задавайте переход на нём.</li>
+              <li>При переключении вкладки, состояния экрана или показателя, а также при обновлении выдачи после фильтрации, сортировки или поиска плавно проявляйте новый контент за 150 мс с кривой <code>ease-in-out</code>. При включённом уменьшении движения сохраняйте переход прозрачности. Обновляйте выдачу сразу и запускайте переход, когда меняется состав или порядок результатов.</li>
+            </ol>
+            <div className="catalog-inline">
+              <a className={buttonVariants({ variant: 'secondary' })} href="#buttons">Примеры кнопок</a>
+              <a className={buttonVariants({ variant: 'ghost', outlined: true })} href="#input">Примеры полей</a>
+            </div>
+            <section className="catalog-viewport-demo" aria-labelledby="animation-state-example">
+              <h2 id="animation-state-example">Переключение состояний</h2>
+              <Tabs defaultValue="avito" className="gap-(--space-16)">
+                <TabsList aria-label="Источник заявок">
+                  <TabsTrigger value="avito">Авито</TabsTrigger>
+                  <TabsTrigger value="site">Сайт</TabsTrigger>
+                </TabsList>
+                <TabsContent value="avito">Заявки и звонки с объявлений на Авито</TabsContent>
+                <TabsContent value="site">Заявки из формы на сайте</TabsContent>
+              </Tabs>
+              <Link href={sitePath('/preview/offers')}>Попробовать фильтры и поиск в офферах</Link>
+            </section>
+          </div>
+        </CatalogSection>
+
         <CatalogSection id="dates" title="Даты">
           <div className="grid min-w-0 gap-(--space-32)">
             <section className="grid gap-(--space-12)" aria-labelledby="date-rules">
@@ -1096,37 +1116,40 @@ export function DesignSystem() {
                 <li>Пишите название месяца полностью. Для текущего года используйте «12 декабря», для другого года добавляйте год, например «12 декабря 2025».</li>
                 <li>Используйте «Сегодня» и «Вчера» во вкладках периода, событиях, новостях и карточках сводки. В таблицах пишите календарные даты даже для сегодняшних и вчерашних записей.</li>
                 <li>На осях графиков главной и статистики можно сокращать подписи до «12.12».</li>
-                <li>В полях ввода используйте формат «ДД.ММ.ГГГГ».</li>
+                <li>В полях даты пишите месяц словом и указывайте год, например «11 декабря 2026». При ручном вводе также принимайте формат «ДД.ММ.ГГГГ».</li>
               </ol>
             </section>
             <DateExamples />
           </div>
         </CatalogSection>
 
-        <CatalogSection id="responsive-filters" title="Адаптивные панели фильтров">
+        <CatalogSection id="tab-options" title="Опции во вкладках">
+          <ol className="grid list-decimal gap-(--space-8) ps-(--space-20)">
+            <li>Если опция в ряду вкладок требует дополнительных данных, открывайте форму в модальном диалоге. Например, «Свой период» на главной и в статистике открывает диалог с двумя датами.</li>
+            <li>Обновляйте выбранное значение и подпись опции после нажатия «Применить».</li>
+            <li>При отмене сохраняйте текущий выбор.</li>
+            <li>После закрытия возвращайте фокус на кнопку, открывшую диалог.</li>
+          </ol>
+        </CatalogSection>
+
+        <CatalogSection id="responsive-filters" title="Адаптивные фильтры">
           <div className="grid min-w-0 gap-(--space-32)">
             <section className="grid gap-(--space-12)" aria-labelledby="responsive-filter-rules">
               <h2 id="responsive-filter-rules">Правила</h2>
               <ol className="grid list-decimal gap-(--space-8) ps-(--space-20)">
-                <li>На десктопе располагайте основные фильтры слева, а дополнительные фильтры и действия справа в той же строке.</li>
-                <li>На компактной ширине переносите правую группу на отдельную строку во всю ширину панели. Выпадающие списки и поля заполняют свободное место, кнопки с иконками стоят у правого края. Между элементами оставляйте заданный отступ.</li>
-                <li>В «Офферах» под статусами размещайте поиск и выбор города, а кнопку избранного ставьте справа. В «Статистике» под вкладками периода размещайте выбор вида, фильтры и действия.</li>
-                <li>В «Статистике» переносите действия под вкладки при ширине содержимого меньше 960 px. При ширине от 520 до 959 px воронка образует два столбца. На более узком экране карточки воронки листаются горизонтально.</li>
-                <li>В мобильной таблице размещайте поиск на всю ширину. Сортировка и группировка делят ширину следующей строки. Карточки строк таблицы выстраивайте вертикально.</li>
+                <li>На десктопе располагайте основные фильтры или поиск слева, а дополнительные фильтры и действия — справа в той же строке.</li>
+                <li>На компактной ширине сохраняйте одну строку и ставьте кнопки действий слева. Если фильтры занимают много места, объедините их под кнопкой с иконкой фильтра в начале панели. Выделяйте кнопку, когда внутри есть активные фильтры.</li>
+                <li>Если есть поиск, размещайте его сразу после кнопок и растягивайте на всё оставшееся место.</li>
+                <li>Если поиска нет, размещайте вкладки или другие элементы выбора после кнопок. При нехватке места прокручивайте эту часть горизонтально, оставляя кнопки на месте.</li>
               </ol>
             </section>
             <section className="catalog-viewport-demo">
-              <h2>Пример · География оффера</h2>
-              <div className="hidden min-[1280px]:block">
-                <section className="catalog-viewport-demo">
-                  <h3>Десктоп</h3>
-                  <GeographyFiltersExample />
-                </section>
-              </div>
-              <section className="catalog-viewport-demo">
-                <h3>Компактная ширина</h3>
-                <MobileExampleFrame name="geography-filters" />
-              </section>
+              <h3>Десктоп</h3>
+              <GeographyFiltersExample />
+            </section>
+            <section className="catalog-viewport-demo">
+              <h3>Компактная ширина</h3>
+              <MobileExampleFrame name="geography-filters" />
             </section>
           </div>
         </CatalogSection>
@@ -1141,22 +1164,29 @@ export function DesignSystem() {
 
         <CatalogSection id="table" title="Table">
           <div className="grid min-w-0 gap-(--space-48)">
-            <div className="grid min-w-0 gap-(--space-16)">
-              <p><strong>Первая колонка всегда выровнена по левому краю.</strong> Её заголовок начинается у левого края таблицы. Названия строк и заголовки мобильных карточек также выравниваются слева.</p>
-              <p>Если у таблицы есть заголовок, размещайте его внутри плашки над колонками. В десктопной таблице статистики показывайте изменение к предыдущему периоду в нейтральной плашке <code>PercentBadge</code> слева от основного значения. Основные значения выравнивайте по правому краю.</p>
-              <p>В мобильных карточках статистики показатели идут по два в строку. Под каждой подписью выравнивайте основное число и <code>PercentBadge</code> по левому краю. Число стоит первым, плашка — сразу после него.</p>
-              <p>Подписи показателей в карточках офферов используют Type 14 и тот же цвет, что и заголовки колонок таблицы.</p>
+            <div className="grid min-w-0 gap-(--space-32)">
+              <ol className="grid list-decimal gap-(--space-8) ps-(--space-20)">
+                <li><strong>Первая колонка всегда выровнена по левому краю.</strong> Её заголовок начинается у левого края таблицы. Названия строк и заголовки мобильных карточек также выравниваются слева.</li>
+                <li>Если у таблицы есть заголовок, размещайте его внутри плашки над колонками. В десктопной таблице статистики показывайте изменение к предыдущему периоду в нейтральной плашке <code>PercentBadge</code> слева от основного значения. Основные значения выравнивайте по правому краю.</li>
+                <li>В мобильных карточках статистики показатели идут по два в строку. Подпись и основное число используют Type 14. Под каждой подписью выравнивайте число и <code>PercentBadge</code> по левому краю. Число стоит первым, плашка — сразу после него.</li>
+                <li>Подписи показателей в карточках офферов используют Type 14 и тот же цвет, что и заголовки колонок таблицы.</li>
+              </ol>
               <ViewportExamples
                 desktop={<div className="catalog-table-viewport"><OfferTableExample showAll /></div>}
-                mobile={<div className="catalog-mobile-viewport"><OfferTableExample showAll /></div>}
+                mobile={(
+                  <div className="catalog-mobile-viewport grid gap-(--space-32)">
+                    <OfferTableExample showAll />
+                    <section className="catalog-viewport-demo">
+                      <h3>Мобильный вариант 2</h3>
+                      <div className="catalog-offer-table catalog-mobile-table-example"><MobileTableExample /></div>
+                    </section>
+                    <p>Длинные названия и подписи переносятся. Перед каждой следующей парой или последним одиночным значением проходит разделитель.</p>
+                  </div>
+                )}
               />
             </div>
-            <div className="grid min-w-0 gap-(--space-16)">
-              <div className="catalog-mobile-viewport"><FlowStatisticsTableExample /></div>
-              <p>На мобильных показатели идут по два в строку. Длинные названия и подписи переносятся. Перед каждой следующей парой или последним одиночным значением проходит разделитель.</p>
-            </div>
             <section aria-labelledby="key-value-table-title" className="grid min-w-0 gap-(--space-16)">
-              <h2 id="key-value-table-title" className="[font:var(--type-16)] text-heading">Таблица из двух или трёх колонок</h2>
+              <h2 id="key-value-table-title" className="[font:var(--type-16)] text-heading">Таблица из двух колонок</h2>
               <Card size="sm" className="min-w-0 rounded-(--radius-panel)">
                 <CardContent>
                   <SimpleTable aria-label="Пример с двумя колонками" rows={[
@@ -1166,19 +1196,20 @@ export function DesignSystem() {
                   ]} />
                 </CardContent>
               </Card>
-              <Card size="sm" className="min-w-0 rounded-(--radius-panel)">
-                <CardContent>
-                  <SimpleTable aria-label="Пример с тремя колонками" columns={['Услуга', 'Компания', 'Частный мастер']} rows={[
-                    { label: 'Обработка однокомнатной квартиры', values: ['от 2900 ₽', 'от 2400 ₽'] },
-                    { label: 'Обработка двухкомнатной квартиры', values: ['от 3500 ₽', 'от 2900 ₽'] },
-                  ]} />
-                </CardContent>
-              </Card>
             </section>
           </div>
         </CatalogSection>
 
         <CatalogSection id="tabs" title="Tabs">
+          <section className="catalog-viewport-demo mb-(--space-32)" aria-labelledby="mobile-tab-rules">
+            <h2 id="mobile-tab-rules">Правила для мобильных вкладок</h2>
+            <ol className="grid list-decimal gap-(--space-8) ps-(--space-20)">
+              <li>Размещайте вкладки в одну строку. Сохраняйте размер текста, высоту и внутренние отступы вкладок.</li>
+              <li>Область свайпа занимает всю ширину плашки. Вне плашки она занимает всю ширину экрана.</li>
+              <li>Перед первой вкладкой оставляйте отступ по краю содержимого, после последней — 24 px. Оба отступа прокручиваются вместе с вкладками.</li>
+              <li>Если вкладки выходят за пределы видимой области, прокручивайте горизонтально только полоску вкладок.</li>
+            </ol>
+          </section>
           <TabsExample />
         </CatalogSection>
 
@@ -1191,10 +1222,6 @@ export function DesignSystem() {
           <ToggleExample />
         </CatalogSection>
 
-        <CatalogSection id="selectors" title="ToggleGroup">
-          <ToggleGroupExample />
-        </CatalogSection>
-
         <CatalogSection id="tooltip" title="Tooltip">
           <div className="catalog-example-grid">
             <section className="catalog-example">
@@ -1205,7 +1232,7 @@ export function DesignSystem() {
               <h2>Интерактивный пример</h2>
               <div>
                 <Tooltip>
-                  <TooltipTrigger aria-describedby="approval-tooltip" render={<Button variant="secondary" />}><FixlyIcon name="help" /> О подтверждении</TooltipTrigger>
+                  <TooltipTrigger delay={0} aria-describedby="approval-tooltip" render={<Button variant="secondary" />}><FixlyIcon name="help" /> О подтверждении</TooltipTrigger>
                   <TooltipContent id="approval-tooltip">Доля подтверждённых лидов за выбранный период</TooltipContent>
                 </Tooltip>
               </div>

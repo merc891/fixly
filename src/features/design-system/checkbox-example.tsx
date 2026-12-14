@@ -30,7 +30,7 @@ export function CheckboxExample() {
   return (
     <div className="grid gap-(--space-16)">
       <section className="catalog-example" aria-labelledby="checkbox-states-title">
-        <h2 id="checkbox-states-title">Состояния</h2>
+        <h2 id="checkbox-states-title" className="catalog-state-label">Состояния</h2>
         <dl className="catalog-control-states">
           {states.map(({ title, props }) => (
             <div key={title}>

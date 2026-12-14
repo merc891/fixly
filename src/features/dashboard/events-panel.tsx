@@ -1,3 +1,4 @@
+import { useContentTransition } from '@/lib/use-content-transition'
 import { useEffect, useRef, useState, type MouseEventHandler, type ReactElement, type ReactNode } from 'react'
 
 import criticalArt from '../../../assets/events/notifCrit.png'
@@ -127,9 +128,9 @@ export function TicketDetails({ number, controller, backHref, onNavigate }: {
 
   return (
     <Card className="justify-self-stretch">
-      <header className="flex items-center gap-(--space-8)">
+      <header className="back-heading [--back-heading-font:var(--type-16)]">
         <BackLink href={backHref} label="Назад к тикетам" onClick={onNavigate} />
-        <h2 ref={heading} tabIndex={-1} className="[font:var(--type-16)] text-heading">Тикет №{number}</h2>
+        <h2 ref={heading} tabIndex={-1} className="text-heading">Тикет №{number}</h2>
       </header>
       <strong className="[font:var(--type-14-semibold)] text-heading">{ticket.detailTitle ?? ticket.title}</strong>
       <p className="whitespace-pre-wrap [font:var(--type-14)] text-muted-foreground">{ticket.description}</p>
@@ -193,7 +194,7 @@ export function EventsDialog({ trigger, label, children, controller, moderation 
   const [filter, setFilter] = useState(initialFilter)
   const current = moderation ? controller.tickets : [...controller.tickets, ...events]
   const visible = filter === 'all' ? current : current.filter((event) => getCategory(event) === filter)
-
+  const results = useContentTransition<HTMLDivElement>(visible.map(event => event.id).join())
 
   return (
     <Dialog onOpenChange={(open) => { if (open) setFilter(initialFilter) }}>
@@ -208,11 +209,13 @@ export function EventsDialog({ trigger, label, children, controller, moderation 
           </ToggleGroup>
           {!moderation && controller.unread > 0 && <Button variant="link" size="sm" onClick={controller.markAllRead}>Прочитать все</Button>}
         </div>
-        {visible.length === 0 ? <EventsEmpty /> : (
-          <ScrollArea className="dashboard-event-full">
-            <EventGroups items={visible} controller={controller} />
-          </ScrollArea>
-        )}
+        <div ref={results}>
+          {visible.length === 0 ? <EventsEmpty /> : (
+            <ScrollArea className="dashboard-event-full">
+              <EventGroups items={visible} controller={controller} />
+            </ScrollArea>
+          )}
+        </div>
         <DialogFooter>
           <a className="dashboard-events-reference" href={eventsPageHref(moderation)}>Открыть страницу событий</a>
           <DialogClose render={<Button variant="secondary" />}>Закрыть</DialogClose>

@@ -24,8 +24,8 @@ export function formatCount(value: number, [one, few, many]: [string, string, st
 export const rubles = (value: number) => `${formatNumber(value)}\u00a0₽`
 export const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
 export const percent = (part: number, total: number) => total ? Math.round(part / total * 100) : 0
-export function rangeLabel({ from, to }: DateRange) {
-  if (from === to) return formatDate(from, 'relative')
+export function rangeLabel({ from, to }: DateRange, singleDay: 'date' | 'relative' = 'relative') {
+  if (from === to) return formatDate(from, singleDay)
   if (from.slice(0, 7) === to.slice(0, 7)) return `${Number(from.slice(8))}–${formatDate(to)}`
   return `${formatDate(from)} — ${formatDate(to)}`
 }

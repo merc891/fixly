@@ -34,7 +34,7 @@ function OfferNewsArticle({ item }: { item: NewsItem }) {
   return (
     <Drawer>
       <DrawerTrigger type="button"
-        className="flex min-h-(--size-24) w-fit max-w-full items-center rounded-sm text-start [font:var(--type-14-semibold)] text-heading button-hover:text-primary focus-visible:text-primary focus-visible:outline-2 focus-visible:outline-ring">
+        className="offer-news-title flex min-h-(--size-24) w-fit max-w-full items-center rounded-sm text-start [font:var(--type-14-semibold)] text-heading button-hover:text-primary focus-visible:text-primary focus-visible:outline-2 focus-visible:outline-ring">
         {item.title}
       </DrawerTrigger>
       <DrawerContent>
@@ -59,7 +59,7 @@ export function getOfferNews(offerId: string) {
 export function OfferNews({ items }: { items: readonly NewsItem[] }) {
   return (
     <DetailPanel title="Новости" boxed={false}>
-      <KeyValueTable aria-label="Новости" rowStyle="cards" className="[&>colgroup>col:first-child]:w-[calc(var(--size-96)+var(--size-16))] [&_[data-slot=table-row]>*]:align-middle"
+      <KeyValueTable aria-label="Новости" rowStyle="cards" className="offer-news-table [&>colgroup>col:first-child]:w-[calc(var(--size-96)+var(--size-16))]"
         rows={items.map(item => [
           formatDate(item.date),
           <OfferNewsArticle item={item} />,

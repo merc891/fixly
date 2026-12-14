@@ -42,7 +42,7 @@ export function RefusalSummary({ count, leads, today, moderation }: { count: num
       <header className="dashboard-stat-heading">
         <h2 id="dashboard-refusal-title">Причины отказов в КЦ</h2>
         <Tooltip>
-          <TooltipTrigger render={<Button size="icon-xs" variant="ghost" />} aria-label="Что означают причины отказов"><FixlyIcon name="help" /></TooltipTrigger>
+          <TooltipTrigger delay={0} render={<Button size="icon-xs" variant="ghost" />} aria-label="Что означают причины отказов"><FixlyIcon name="help" /></TooltipTrigger>
           <TooltipContent>Отказы после получения лидов в колл-центре</TooltipContent>
         </Tooltip>
       </header>

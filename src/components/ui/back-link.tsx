@@ -10,7 +10,7 @@ export function BackLink({ href, label, onClick }: {
 }) {
   return (
     <IconButton nativeButton={false} render={<a href={href} role="link" onClick={onClick} />}
-      aria-label={label} className="focus-visible:outline-2 focus-visible:outline-ring">
+      aria-label={label} data-back-link="" className="focus-visible:outline-2 focus-visible:outline-ring">
       <FixlyIcon name="chevronLeft" size="large" />
     </IconButton>
   )

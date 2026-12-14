@@ -8,7 +8,7 @@ export function Link({ className, ...props }: ComponentProps<'a'>) {
   return (
     <a
       data-slot="link"
-      className={cn(linkColorClasses, 'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', className)}
+      className={cn(linkColorClasses, 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', className)}
       {...props}
     />
   )

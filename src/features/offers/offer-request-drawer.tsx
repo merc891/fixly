@@ -29,7 +29,7 @@ const volumes = ['до 10 лидов в день', '10–50 в день', '50+ �
 function FieldHint({ label, children }: { label: string; children: string }) {
   return (
     <Tooltip>
-      <TooltipTrigger type="button" className="inline-grid size-(--size-24) place-items-center rounded-full text-muted-foreground focus-visible:outline-ring"
+      <TooltipTrigger delay={0} type="button" className="inline-grid size-(--size-24) place-items-center rounded-full text-muted-foreground focus-visible:outline-ring"
         aria-label={label}>
         <FixlyIcon name="help" size="inline" />
       </TooltipTrigger>
@@ -133,7 +133,7 @@ function OfferRequestForm({ offer, accessOffers = [], upcoming, onSubmit }: Offe
             <div className="flex items-center gap-(--space-4)">
               <FieldLabel htmlFor={`${id}-reason`}>{upcoming ? 'Почему хотите быть первым' : isAccessRequest ? 'Почему хотите работать с оффером' : 'Описание'} *</FieldLabel>
               {upcoming && (
-                <FieldHint label="Кто увидит обоснование">Обоснование увидит руководитель сети.</FieldHint>
+                <FieldHint label="Кто увидит обоснование">Обоснование увидит руководитель сети</FieldHint>
               )}
             </div>
             <Textarea
@@ -158,7 +158,7 @@ function OfferRequestForm({ offer, accessOffers = [], upcoming, onSubmit }: Offe
               <DropdownMenuSelect fullWidth label="Ожидаемый объём" options={volumes} value={volume} onValueChange={setVolume}
                 labelAction={
                   <FieldHint label="Что указать в ожидаемом объёме">
-                    Укажите, сколько обращений в день готовы привести на старте. Это поможет руководителю сети спланировать запуск.
+                    Укажите, сколько обращений в день готовы привести на старте. Это поможет руководителю сети спланировать запуск
                   </FieldHint>
                 }
               />

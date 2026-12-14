@@ -29,7 +29,6 @@ const offerSlides = [slides.idea, slides.pest, slides.cities, slides.cleaning]
 const options = {
   loop: true,
   watchFocus: false,
-  breakpoints: { '(prefers-reduced-motion: reduce)': { duration: 0 } },
 }
 
 type CreateRequestTicket = (offerId: string | undefined, title: string, description: string) => RequestTicketLink

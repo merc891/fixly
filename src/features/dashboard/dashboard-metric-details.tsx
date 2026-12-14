@@ -18,10 +18,10 @@ export function DashboardMetricDetails({ details, moderation = false }: {
             {title}
             {title === 'Конверсия' && !moderation && (
               <Tooltip open={conversionHelpOpen} onOpenChange={setConversionHelpOpen}>
-                <TooltipTrigger className="dashboard-conversion-help" aria-label="Как рассчитывается конверсия" closeOnClick={false} onClick={() => setConversionHelpOpen(true)}>
+                <TooltipTrigger delay={0} className="dashboard-conversion-help" aria-label="Как рассчитывается конверсия" closeOnClick={false} onClick={() => setConversionHelpOpen(true)}>
                   <FixlyIcon name="help" />
                 </TooltipTrigger>
-                <TooltipContent>Доля подтверждённых лидов от всех пришедших за выбранный период.</TooltipContent>
+                <TooltipContent>Доля подтверждённых лидов от всех пришедших за выбранный период</TooltipContent>
               </Tooltip>
             )}
           </dt>

@@ -15,7 +15,7 @@ const inputTypes = [
   { key: 'mask', title: 'С маской', label: 'КПП', type: 'text', placeholder: '000-000-000', sample: '770-101-001', pattern: '[0-9]{3}-[0-9]{3}-[0-9]{3}', error: 'Введите 9 цифр КПП' },
   { key: 'password', title: 'Пароль', label: 'Пароль', type: 'password', placeholder: 'Введите пароль', sample: 'example-28', error: 'Введите пароль' },
   { key: 'phone', title: 'Телефон', label: 'Телефон', type: 'tel', placeholder: '+7 000 000-00-00', sample: '+7 999 123-45-67', pattern: '\\+7 [0-9]{3} [0-9]{3}-[0-9]{2}-[0-9]{2}', error: 'Введите номер целиком' },
-  { key: 'date', title: 'Дата', label: 'Дата начала', type: 'text', sample: '08.12.2026', error: 'Введите дату в формате ДД.ММ.ГГГГ или выберите её в календаре' },
+  { key: 'date', title: 'Дата', label: 'Дата начала', type: 'text', sample: '08.12.2026', error: 'Введите дату целиком или выберите её в календаре' },
   { key: 'search', title: 'Поиск', label: 'Поиск офферов', placeholder: 'Введите название оффера', sample: '', error: 'Введите запрос' },
   { key: 'search-white', title: 'Поиск на белом фоне', label: 'Поиск городов', placeholder: 'Город', sample: '', error: 'Введите запрос' },
 ] as const

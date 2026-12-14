@@ -30,7 +30,7 @@ export function SwitchExample() {
   return (
     <div className="grid gap-(--space-16)">
       <section className="catalog-example" aria-labelledby="switch-states-title">
-        <h2 id="switch-states-title">Состояния</h2>
+        <h2 id="switch-states-title" className="catalog-state-label">Состояния</h2>
         <dl className="catalog-control-states">
           {states.map(({ title, props }) => (
             <div key={title}>

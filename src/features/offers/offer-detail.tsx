@@ -5,7 +5,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { BackLink } from '@/components/ui/back-link'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { KeyValueTable, SimpleTable } from '@/components/ui/table'
+import { KeyValueTable } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { formatCount, rubles } from '@/features/dashboard/dashboard-data'
 import { ManagerContactDialog } from '@/features/dashboard/dashboard-header-controls'
@@ -13,6 +13,7 @@ import { OfferCardArtwork, OfferCardHighlights } from '@/features/offers/offer-c
 import { offerDetailArtwork } from '@/features/offers/offer-detail-artwork'
 import { DetailPanel } from '@/features/offers/offer-detail-panel'
 import { getOfferNews, OfferNews } from '@/features/offers/offer-news'
+import { OfferPriceTable, type OfferPrice } from '@/features/offers/offer-price-table'
 import { OfferGeography } from '@/features/offers/offer-geography'
 import { geographyFor } from '@/features/offers/offer-geography-data'
 import { OfferStatistics, OfferStatisticsEmpty, type OfferActivityHref } from '@/features/offers/offer-statistics'
@@ -41,7 +42,7 @@ const prices = {
     ['Дезинфекция офиса за м²', 40, 34],
     ['Обработка после болезни', 4200, 3600],
   ],
-} satisfies Record<string, readonly (readonly [string, number, number])[]>
+} satisfies Record<string, readonly OfferPrice[]>
 
 const insectClientDetails = [
   'Квартиры, частные дома, офисы и склады',
@@ -154,7 +155,7 @@ export function OfferDetail({ entry, catalogHref, activityHref, onNavigate, onCr
     ? formatCount(state.flows, ['поток', 'потока', 'потоков'])
     : null
   const [tab, setTab] = useState(initialTab ?? '')
-  const offerPrices: readonly (readonly [string, number, number])[] = prices[offer.id as keyof typeof prices] ?? []
+  const offerPrices: readonly OfferPrice[] = prices[offer.id as keyof typeof prices] ?? []
   const description = state.kind === 'available' ? state.description : descriptions[offer.id]
   const rate = `до ${rubles(offer.rate)}`
   const cities = geographyFor(offer.id)
@@ -170,8 +171,7 @@ export function OfferDetail({ entry, catalogHref, activityHref, onNavigate, onCr
     cities.length > 0 && { id: 'geo', label: 'География', content: <OfferGeography cities={cities} /> },
     offerPrices.length > 0 && { id: 'price', label: 'Прайс', content: (
       <DetailPanel title="Прайс-лист" boxed={false}>
-        <SimpleTable aria-label="Прайс-лист" rowStyle="cards" columns={['Услуга', 'Компания', 'Частный мастер']}
-          rows={offerPrices.map(([label, company, contractor]) => ({ label, values: [`от ${rubles(company)}`, `от ${rubles(contractor)}`] }))} />
+        <OfferPriceTable prices={offerPrices} />
       </DetailPanel>
     ) },
     news.length > 0 && { id: 'news', label: 'Новости', content: <OfferNews items={news} /> },
@@ -180,9 +180,9 @@ export function OfferDetail({ entry, catalogHref, activityHref, onNavigate, onCr
 
   return (
     <div className="@container/offer-detail grid min-w-0 grid-cols-[minmax(0,1fr)] gap-(--space-32)">
-      <header className="flex items-center gap-(--space-8)">
+      <header className="back-heading">
         <BackLink href={catalogHref} label="Назад к офферам" onClick={onNavigate} />
-        <h1 className="[font:var(--type-32)] text-heading">{offer.title}</h1>
+        <h1 className="text-heading">{offer.title}</h1>
       </header>
       <div className="offer-detail-hero">
         {image && (
@@ -213,9 +213,11 @@ export function OfferDetail({ entry, catalogHref, activityHref, onNavigate, onCr
         </div>
       </div>
       <Tabs value={selectedTab} onValueChange={setTab} className="min-w-0">
-        <TabsList variant="line" className="offer-detail-tabs" aria-label="Разделы оффера">
-          {tabs.map(({ id, label }) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
-        </TabsList>
+        <div className="tab-bar-scroll">
+          <TabsList variant="line" aria-label="Разделы оффера">
+            {tabs.map(({ id, label }) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
+          </TabsList>
+        </div>
         <div className="preview-analytics min-w-0">
           {tabs.map(({ id, content }) => <TabsContent key={id} value={id}>{content}</TabsContent>)}
         </div>

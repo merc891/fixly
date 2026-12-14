@@ -105,10 +105,12 @@
   --drawer-inset: var(--space-12);
   --drawer-padding: var(--space-24);
   --drawer-overlay: color-mix(in srgb, var(--heading) 32%, transparent);
-  --drawer-blur: var(--size-4);
+  --overlay-blur: var(--size-4);
   --drawer-duration: 280ms;
   --dialog-duration: 200ms;
   --overlay-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --interaction-color-duration: 150ms;
+  --interaction-color-ease: ease-in-out;
 
   --font-ui: 'Golos Text', Arial, sans-serif;
   --type-percent: 400 10px / 125% var(--font-ui);

@@ -65,7 +65,7 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        "border-b hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
         className
       )}
       {...props}
@@ -128,23 +128,20 @@ function TableCaption({
 
 type SimpleTableRow = {
   label: string
-  values: readonly [React.ReactNode] | readonly [React.ReactNode, React.ReactNode]
+  values: readonly [React.ReactNode]
   key?: string
 }
 
 function SimpleTable({ columns, rows, empty, className, rowStyle, ...props }: Omit<TableProps, "children"> & {
-  columns?: readonly [string, string] | readonly [string, string, string]
+  columns?: readonly [string, string]
   rows: readonly SimpleTableRow[]
   empty?: React.ReactNode
 }) {
-  const columnCount = columns?.length ?? (rows[0]?.values.length === 2 ? 3 : 2)
-
   return (
     <Table data-variant="simple" {...props} rowStyle={rowStyle} className={cn("table-fixed", className)}>
       <colgroup>
-        <col className={columnCount === 2 ? "w-2/5 sm:w-[calc(var(--size-120)+var(--size-32))]" : "w-2/5"} />
+        <col className="w-2/5 sm:w-[calc(var(--size-120)+var(--size-32))]" />
         <col />
-        {columnCount === 3 && <col />}
       </colgroup>
       {columns && (
         <TableHeader>
@@ -158,23 +155,21 @@ function SimpleTable({ columns, rows, empty, className, rowStyle, ...props }: Om
         </TableHeader>
       )}
       <TableBody>
-        {rows.map(({ label, values, key }, index) => (
+        {rows.map(({ label, values: [value], key }, index) => (
           <React.Fragment key={key ?? label}>
             {index > 0 && rowStyle !== "cards" && (
               <tr aria-hidden="true">
-                <td colSpan={columnCount} className="p-0"><Separator /></td>
+                <td colSpan={2} className="p-0"><Separator /></td>
               </tr>
             )}
             <tr data-slot="table-row">
               <th scope="row" className="py-(--space-12) text-start align-top font-normal text-muted-foreground [overflow-wrap:anywhere]">{label}</th>
-              {values.map((value, valueIndex) => (
-                <TableCell key={valueIndex} className="p-0 py-(--space-12) ps-(--space-12) align-top [overflow-wrap:anywhere]">{value}</TableCell>
-              ))}
+              <TableCell className="p-0 py-(--space-12) ps-(--space-12) align-top [overflow-wrap:anywhere]">{value}</TableCell>
             </tr>
           </React.Fragment>
         ))}
         {rows.length === 0 && empty && (
-          <tr data-slot="table-row"><TableCell colSpan={columnCount} className="px-0 text-muted-foreground">{empty}</TableCell></tr>
+          <tr data-slot="table-row"><TableCell colSpan={2} className="px-0 text-muted-foreground">{empty}</TableCell></tr>
         )}
       </TableBody>
     </Table>

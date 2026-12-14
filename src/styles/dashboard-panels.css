@@ -207,7 +207,7 @@ button.dashboard-event:hover .dashboard-event-heading i { background: var(--prim
 :is(.dashboard-event-heading, .dashboard-finance-total strong) { color: var(--foreground); font: var(--type-14-semibold); }
 .dashboard-event-heading { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); }
 .dashboard-event :is(strong, small) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dashboard-event strong { flex: 1; font: inherit; transition: color .15s ease; }
+.dashboard-event strong { flex: 1; font: inherit; }
 .dashboard-event small { margin-block-start: var(--space-4); }
 .dashboard-event-heading i {
   flex: none;

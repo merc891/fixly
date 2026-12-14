@@ -1,4 +1,4 @@
-import { getPeriod, today, type Preset } from '@/features/dashboard/dashboard-data'
+import { getRange, rangeLabel, type Preset } from '@/features/dashboard/dashboard-data'
 
 import type { directoryOffers } from './offer-catalog'
 import { dashboardOffers } from './offer-summary'
@@ -56,10 +56,10 @@ export function getOfferStatistics(entry: StatisticsOffer, period: OfferStatisti
   const state = getOfferStatisticsState(entry)
   if (!state) return null
 
-  const selected = getPeriod(period)
+  const range = getRange(period)
   const source = dashboardOffers.find(item => item.id === offer.id)
   const dailyLeads = source?.leads ?? demoLeads
-  const todayMs = Date.parse(`${today()}T00:00:00Z`)
+  const todayMs = Date.parse(`${range.to}T00:00:00Z`)
   const flows = Array.from({ length: state.flows }, (_, index) => {
     if (offer.id === 'cockroach' && insectFlows[index]) return insectFlows[index]
     return { id: `flow-${index + 1}`, title: `Поток ${index + 1}`, source: sources[index % sources.length] }
@@ -83,20 +83,21 @@ export function getOfferStatistics(entry: StatisticsOffer, period: OfferStatisti
     }))
   }).flat()
 
-  const leads = history.filter(lead => lead.daysAgo < selected.days)
+  const isInRange = ({ date }: OfferLead) => date >= range.from && date <= range.to
+  const leads = history.filter(isInRange)
   const activeCities = new Set(leads.map(lead => lead.city))
   const cityStats = [...activeCities].map(city => {
     const conversions = history.filter(lead => lead.city === city && isConvertedLead(lead))
     return {
       city,
-      conversions: conversions.filter(lead => lead.daysAgo < selected.days).length,
+      conversions: conversions.filter(isInRange).length,
       week: conversions.filter(lead => lead.daysAgo >= 1 && lead.daysAgo <= 7).length,
       month: conversions.filter(lead => lead.daysAgo >= 1 && lead.daysAgo <= 30).length,
     }
   }).sort((a, b) => b.conversions - a.conversions || a.city.localeCompare(b.city, 'ru')).slice(0, 6)
 
   return {
-    periodLabel: selected.currentLabel,
+    periodLabel: rangeLabel(range, 'date'),
     leads,
     activeCities: activeCities.size,
     totals: summarize(leads, offer.rate),

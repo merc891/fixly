@@ -1,16 +1,19 @@
+import { useContentTransition } from '@/lib/use-content-transition'
 import { useState, type ReactNode } from 'react'
 
-import { Chevron } from '@/components/fixly-icon'
+import { Chevron, FixlyIcon } from '@/components/fixly-icon'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
 import { rubles } from '@/features/dashboard/dashboard-data'
 import { geographyFor, groupNames } from './offer-geography-data'
 
 type City = ReturnType<typeof geographyFor>[number]
+const cityRateLabel = 'Цена в городе'
+const suburbRateLabel = 'Цена в пригороде'
 
 function downloadDirectory(cities: City[]) {
   const rows = [['Город', 'Группа', 'Граница выезда', 'Приём заявок', 'Ставка города, ₽', 'Зона', 'Ставка за лид, ₽']]
@@ -30,16 +33,16 @@ function downloadDirectory(cities: City[]) {
 
 function GeographyTable({ children }: { children: ReactNode }) {
   return (
-    <Table aria-label="Города и ставки" rowStyle="cards" className="offer-geo-table">
+    <Table aria-label="Города и ставки" rowStyle="cards" mobileLayout="cards" className="offer-geo-table">
       <colgroup><col className="w-2/5" /><col /><col /></colgroup>
       <TableHeader>
         <TableRow className="border-0 hover:bg-transparent">
           <TableHead scope="col">Город</TableHead>
-          <TableHead scope="col">Цена в городе</TableHead>
-          <TableHead scope="col">Цена в пригороде</TableHead>
+          <TableHead scope="col">{cityRateLabel}</TableHead>
+          <TableHead scope="col">{suburbRateLabel}</TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody>{children}</TableBody>
+      <TableBody role="rowgroup">{children}</TableBody>
     </Table>
   )
 }
@@ -50,10 +53,10 @@ export function OfferGeographyEmpty() {
       <div className="[mask-image:var(--placeholder-fade)]" aria-hidden="true">
         <GeographyTable>
           {[0, 1, 2].map(row => (
-            <TableRow key={row}>
-              <TableCell><Skeleton className="h-(--placeholder-line-compact) w-4/5" /></TableCell>
-              <TableCell><Skeleton className="ms-auto h-(--placeholder-line-compact) w-1/2" /></TableCell>
-              <TableCell><Skeleton className="ms-auto h-(--placeholder-line-compact) w-1/2" /></TableCell>
+            <TableRow key={row} role="row">
+              <TableRowHeader role="rowheader"><Skeleton className="h-(--placeholder-line-compact) w-4/5" /></TableRowHeader>
+              <TableCell role="cell" mobileLabel={cityRateLabel}><Skeleton className="h-(--placeholder-line-compact) w-1/2" /></TableCell>
+              <TableCell role="cell" mobileLabel={suburbRateLabel}><Skeleton className="h-(--placeholder-line-compact) w-1/2" /></TableCell>
             </TableRow>
           ))}
         </GeographyTable>
@@ -70,56 +73,74 @@ export function OfferGeography({ cities }: { cities: City[] }) {
   const visible = cities
     .filter(city => (group === -1 || city.group === group) && city.name.toLowerCase().includes(search))
     .sort((a, b) => a.group - b.group)
+  const results = useContentTransition<HTMLDivElement>(visible.map(city => city.name).join())
+
+  const groupMenu = (
+    <DropdownMenuContent align="end" sideOffset={8} className="menu-surface w-[min(16rem,var(--available-width))] min-w-0">
+      <DropdownMenuRadioGroup aria-label="Группы городов" value={String(group)} onValueChange={value => setGroup(Number(value))}>
+        {['Все города', ...groupNames].map((name, i) => {
+          const groupIndex = i - 1
+          const count = i === 0 ? cities.length : cities.filter(city => city.group === groupIndex).length
+          return (
+            <DropdownMenuRadioItem key={name} value={String(groupIndex)} label={name} closeOnClick>
+              <span className="min-w-0 truncate">{name} · {count}</span>
+            </DropdownMenuRadioItem>
+          )
+        })}
+      </DropdownMenuRadioGroup>
+    </DropdownMenuContent>
+  )
 
   return (
     <div className="offer-geo">
       <div className="offer-geo-toolbar fields-on-muted">
         <Input variant="search" aria-label="Поиск по городам" placeholder="Город" value={query} onValueChange={setQuery} />
         <div className="offer-geo-tools">
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="ghost" className="dropdown-select-trigger" />}
-              aria-label={`Группа городов: ${groupNames[group] ?? 'Все города'}`}>
-              <span className="whitespace-nowrap">{groupNames[group] ?? 'Все города'}</span>
-              <Chevron direction="down" data-menu-chevron="" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" sideOffset={8} className="menu-surface w-[min(16rem,var(--available-width))] min-w-0">
-              <DropdownMenuRadioGroup aria-label="Группы городов" value={String(group)} onValueChange={value => setGroup(Number(value))}>
-                {['Все города', ...groupNames].map((name, i) => {
-                  const groupIndex = i - 1
-                  const count = i === 0 ? cities.length : cities.filter(city => city.group === groupIndex).length
-                  return (
-                    <DropdownMenuRadioItem key={name} value={String(groupIndex)} label={name} closeOnClick>
-                      <span className="min-w-0 truncate">{name} · {count}</span>
-                    </DropdownMenuRadioItem>
-                  )
-                })}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="filters-wide">
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="ghost" className="dropdown-select-trigger" />}
+                aria-label={`Группа городов: ${groupNames[group] ?? 'Все города'}`}>
+                <span className="whitespace-nowrap">{groupNames[group] ?? 'Все города'}</span>
+                <Chevron direction="down" data-menu-chevron="" />
+              </DropdownMenuTrigger>
+              {groupMenu}
+            </DropdownMenu>
+          </div>
           <IconButton type="button" variant="white" aria-label="Скачать географию" title="Скачать географию" onClick={() => downloadDirectory(cities)}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>
           </IconButton>
+          <div className="filters-compact">
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<IconButton variant="white" className="adaptive-filter-icon" />}
+                aria-label="Фильтры городов" title="Фильтры городов" data-filtered={group !== -1 || undefined}>
+                <FixlyIcon name="filter" size="large" />
+              </DropdownMenuTrigger>
+              {groupMenu}
+            </DropdownMenu>
+          </div>
         </div>
       </div>
-      {visible.length > 0 ? (
-        <GeographyTable>
-          {visible.map(city => {
-            const suburb = city.zones.find(zone => zone.name === 'Пригород')
-            return (
-              <TableRow key={city.name}>
-                <th scope="row" className="offer-name text-start align-middle">
-                  <span className="min-w-0">
-                    {city.name}
-                    {city.pausedSince && <small className="block [font:var(--type-12)] text-muted-foreground">На паузе</small>}
-                  </span>
-                </th>
-                <TableCell>{rubles(city.rate)}</TableCell>
-                <TableCell>{suburb ? rubles(suburb.rate) : <span aria-label="Ставка не указана">—</span>}</TableCell>
-              </TableRow>
-            )
-          })}
-        </GeographyTable>
-      ) : <OfferGeographyEmpty />}
+      <div ref={results}>
+        {visible.length > 0 ? (
+          <GeographyTable>
+            {visible.map(city => {
+              const suburb = city.zones.find(zone => zone.name === 'Пригород')
+              return (
+                <TableRow key={city.name} role="row">
+                  <TableRowHeader role="rowheader">
+                    <span className="min-w-0">
+                      {city.name}
+                      {city.pausedSince && <small className="block [font:var(--type-12)] text-muted-foreground">На паузе</small>}
+                    </span>
+                  </TableRowHeader>
+                  <TableCell className="text-end" role="cell" mobileLabel={cityRateLabel}>{rubles(city.rate)}</TableCell>
+                  <TableCell className="text-end" role="cell" mobileLabel={suburbRateLabel}>{suburb ? rubles(suburb.rate) : <span aria-label="Ставка не указана">—</span>}</TableCell>
+                </TableRow>
+              )
+            })}
+          </GeographyTable>
+        ) : <OfferGeographyEmpty />}
+      </div>
     </div>
   )
 }

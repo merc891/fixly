@@ -1,3 +1,4 @@
+import { useContentTransition } from '@/lib/use-content-transition'
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type MouseEvent } from 'react'
 
 import { BackLink } from '@/components/ui/back-link'
@@ -69,7 +70,8 @@ export function DashboardPreview() {
   const selectedTicket = params.get('ticket')
   const isDashboard = section.id === 'dashboard'
   const [state, setState] = useState(readState)
-  const activityOfferHref = activityOffer && sitePath(`${offerDetailPath(activityOffer.offer.id)}${state === 'ok' ? '' : `?state=${state}`}`)
+  const content = useContentTransition<HTMLElement>(state)
+  const activityOfferHref = activityOffer && offerHref(activityOffer.offer.id)
   const [collapsed, setCollapsed] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [setup, setSetup] = useState<{ action: SetupAction; requestedOffer?: string } | null>(null)
@@ -93,6 +95,10 @@ export function DashboardPreview() {
   useEffect(() => {
     document.title = `Fixly · ${offerDetail?.offer.title ?? (isDashboard ? 'Главная' : section.label)}`
   }, [isDashboard, offerDetail, section.label])
+
+  function offerHref(id: string) {
+    return sitePath(`${offerDetailPath(id)}${state === 'ok' ? '' : `?state=${state}`}`)
+  }
 
   function navigate(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
@@ -138,7 +144,7 @@ export function DashboardPreview() {
       <div className="preview-column" data-section={section.id} data-offer-detail={offerDetail ? true : undefined}>
         <DashboardTopNavigation navigation={navigation} state={state} inbox={inbox} menuOpen={menuOpen} onMenuOpenChange={setMenuOpen}
           dashboardPath={isDashboard ? '' : sectionHref('dashboard', state)} title={isDashboard ? 'Главная' : undefined} />
-        <main className="preview-main" id="main">
+        <main ref={content} className="preview-main" id="main">
           {isDashboard ? (
             <>
               {moderation && <DashboardSetupSteps progress={setupProgress} onAction={openSetup} />}
@@ -148,7 +154,8 @@ export function DashboardPreview() {
                 <EventsPanel moderation={moderation} controller={inbox} />
                 <FinancePanel state={state} payoutTail={setupProgress.payoutTail} onPayoutSetup={(trigger) => openSetup('payout', trigger)} />
               </div>
-              <DashboardAnalytics moderation={moderation} onCreateFlow={(trigger) => openSetup('flow', trigger)} />
+              <DashboardAnalytics moderation={moderation} onCreateFlow={(trigger) => openSetup('flow', trigger)}
+                offerHref={offerHref} onNavigate={navigate} />
             </>
           ) : offerDetail ? (
             <OfferDetail key={`${offerPath}:${initialOfferTab ?? ''}`} entry={offerDetail} initialTab={initialOfferTab}
@@ -157,7 +164,7 @@ export function DashboardPreview() {
               onCreateFlow={(trigger) => openSetup('flow', trigger, offerDetail.offer.id)} onContact={inbox.addTicket} />
           ) : (
             <section className="preview-section-content" data-section={section.id}>
-              <header className="flex items-center gap-(--space-8)">
+              <header className="back-heading">
                 {activityOfferHref && <BackLink href={activityOfferHref} label="Назад к офферу" onClick={navigate} />}
                 <h1>{section.label}</h1>
               </header>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEventHandler } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEventHandler } from 'react'
 import { createPortal } from 'react-dom'
 
 import { FixlyIcon } from '@/components/fixly-icon'
@@ -76,9 +76,37 @@ export function OfferRequestAlert({ result, ticket, className, onDismiss, onTick
   )
 }
 
-export function OfferRequestNotice(props: Omit<RequestAlertProps, 'className'>) {
+type FloatingNoticeProps = Omit<RequestAlertProps, 'className' | 'onDismiss'> & { onDismiss: () => void }
+
+function FloatingNotice({ onDismiss, ...props }: FloatingNoticeProps) {
+  const [closing, setClosing] = useState(false)
+  const notice = useRef<HTMLDivElement>(null)
+  const close = useCallback(() => setClosing(true), [])
+
+  useEffect(() => {
+    const timer = window.setTimeout(close, 10_000)
+    return () => window.clearTimeout(timer)
+  }, [close])
+
+  useEffect(() => {
+    if (!closing || !notice.current) return
+    let active = true
+    Promise.allSettled(notice.current.getAnimations().map(animation => animation.finished)).then(() => {
+      if (active) onDismiss()
+    })
+    return () => { active = false }
+  }, [closing, onDismiss])
+
+  return (
+    <div ref={notice} className="offer-request-notice" data-closing={closing || undefined}>
+      <OfferRequestAlert {...props} onDismiss={close} />
+    </div>
+  )
+}
+
+export function OfferRequestNotice(props: FloatingNoticeProps) {
   return createPortal(
-    <OfferRequestAlert {...props} className="fixed end-(--space-12) top-(--space-12) z-40 max-w-[calc(100%_-_2*var(--space-12))]" />,
+    <FloatingNotice key={`${props.result}-${props.ticket?.number ?? ''}`} {...props} />,
     document.body,
   )
 }

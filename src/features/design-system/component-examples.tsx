@@ -6,7 +6,6 @@ import { Chevron, FixlyIcon } from '@/components/fixly-icon'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { Drawer, DrawerTrigger } from '@/components/ui/drawer'
 import { privateAccessOffers } from '@/features/offers/offer-catalog'
 import { OfferRequestDrawer } from '@/features/offers/offer-request-drawer'
@@ -17,7 +16,6 @@ import { DropdownMenuSelect } from '@/components/ui/dropdown-menu-select'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Popover, PopoverClose, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { Progress, ProgressLabel } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
@@ -26,7 +24,6 @@ import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { Toggle } from '@/components/ui/toggle'
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ProfileMenu } from '@/features/dashboard/dashboard-header-controls'
 
 export function FormExamples() {
@@ -65,12 +62,6 @@ export function FormExamples() {
   )
 }
 
-const periods = {
-  today: { label: 'Сегодня', leadCount: 32 },
-  week: { label: '7 дней', leadCount: 243 },
-  month: { label: 'Месяц', leadCount: 1031 },
-} as const
-
 export function AvatarExample() {
   return (
     <div className="catalog-example">
@@ -78,23 +69,6 @@ export function AvatarExample() {
         <Avatar><AvatarImage src={managerPortrait} alt="" /><AvatarFallback aria-hidden="true">Д</AvatarFallback></Avatar>
         <div><strong>Дмитрий</strong><small>Личный менеджер</small></div>
       </div>
-    </div>
-  )
-}
-
-export function CollapsibleExample() {
-  return (
-    <div className="catalog-example">
-      <Collapsible>
-        <CollapsibleTrigger render={<Button variant="secondary" />}>Первые шаги <Chevron direction="down" /></CollapsibleTrigger>
-        <CollapsibleContent className="catalog-step-list">
-          <ul>
-            <li>Заполни реквизиты <Badge variant="outline">Готово</Badge></li>
-            <li>Выбери оффер</li>
-            <li>Создай поток</li>
-          </ul>
-        </CollapsibleContent>
-      </Collapsible>
     </div>
   )
 }
@@ -188,29 +162,6 @@ export function LabelExample() {
         <Label htmlFor="catalog-account">ID аккаунта</Label>
         <Input id="catalog-account" disabled value="45348" />
       </Field>
-    </div>
-  )
-}
-
-export function PopoverExample() {
-  const [from, setFrom] = useState('2026-11-18')
-  const [to, setTo] = useState('2026-11-24')
-
-  return (
-    <div className="catalog-example">
-      <div>
-        <Popover>
-          <PopoverTrigger render={<Button variant="secondary" />}>Свой период <Chevron direction="down" /></PopoverTrigger>
-          <PopoverContent align="start">
-            <PopoverHeader><PopoverTitle>Выбор периода</PopoverTitle></PopoverHeader>
-            <div className="catalog-date-fields">
-              <Field><FieldLabel htmlFor="catalog-from">С</FieldLabel><Input type="date" id="catalog-from" value={from} max={to || undefined} onChange={(event) => setFrom(event.target.value)} /></Field>
-              <Field><FieldLabel htmlFor="catalog-to">По</FieldLabel><Input type="date" id="catalog-to" value={to} min={from || undefined} onChange={(event) => setTo(event.target.value)} /></Field>
-            </div>
-            <PopoverClose render={<Button size="sm" />}>Готово</PopoverClose>
-          </PopoverContent>
-        </Popover>
-      </div>
     </div>
   )
 }
@@ -321,10 +272,12 @@ export function TabsExample() {
             <h3>{title}</h3>
             <div className="catalog-tabs-surface">
               <Tabs defaultValue="avito">
-                <TabsList variant={variant} aria-label={`Источник заявок, ${title.toLowerCase()}`}>
-                  <TabsTrigger value="avito">Авито</TabsTrigger>
-                  <TabsTrigger value="site">Сайт</TabsTrigger>
-                </TabsList>
+                <div className="tab-bar-scroll">
+                  <TabsList variant={variant} aria-label={`Источник заявок, ${title.toLowerCase()}`}>
+                    <TabsTrigger value="avito">Авито</TabsTrigger>
+                    <TabsTrigger value="site">Сайт</TabsTrigger>
+                  </TabsList>
+                </div>
                 <TabsContent className="catalog-tab-content" value="avito">Заявки и звонки с объявлений на Авито</TabsContent>
                 <TabsContent className="catalog-tab-content" value="site">Заявки из формы на сайте</TabsContent>
               </Tabs>
@@ -341,12 +294,14 @@ export function TabsExample() {
           <h3>Текстовый вариант</h3>
           <div className="catalog-tabs-surface">
             <Tabs defaultValue="stats">
-              <TabsList variant="line" aria-label="Разделы оффера">
-                <TabsTrigger value="stats">Статистика</TabsTrigger>
-                <TabsTrigger value="info">Информация</TabsTrigger>
-                <TabsTrigger value="geo">География</TabsTrigger>
-                <TabsTrigger value="price">Прайс</TabsTrigger>
-              </TabsList>
+              <div className="tab-bar-scroll">
+                <TabsList variant="line" aria-label="Разделы оффера">
+                  <TabsTrigger value="stats">Статистика</TabsTrigger>
+                  <TabsTrigger value="info">Информация</TabsTrigger>
+                  <TabsTrigger value="geo">География</TabsTrigger>
+                  <TabsTrigger value="price">Прайс</TabsTrigger>
+                </TabsList>
+              </div>
               <TabsContent className="catalog-tab-content" value="stats">Лиды, конверсии и начисления за период</TabsContent>
               <TabsContent className="catalog-tab-content" value="info">Условия оффера и виды работ</TabsContent>
               <TabsContent className="catalog-tab-content" value="geo">Города и ставки за подтверждённый лид</TabsContent>
@@ -408,21 +363,6 @@ export function ToggleExample() {
         <Toggle size="sm" variant="outline" pressed={onlyNew} onPressedChange={setOnlyNew}>Только новые</Toggle>
         <span aria-live="polite">{onlyNew ? '3 новых события' : '9 событий'}</span>
       </div>
-    </div>
-  )
-}
-
-export function ToggleGroupExample() {
-  const [period, setPeriod] = useState<keyof typeof periods>('today')
-
-  return (
-    <div className="catalog-example">
-      <ToggleGroup size="sm" spacing={1} className="segmented-control" aria-label="Период статистики" value={[period]} onValueChange={([next]) => {
-        if (next === 'today' || next === 'week' || next === 'month') setPeriod(next)
-      }}>
-        {Object.entries(periods).map(([key, { label }]) => <ToggleGroupItem key={key} value={key}>{label}</ToggleGroupItem>)}
-      </ToggleGroup>
-      <p aria-live="polite">Лидов за период <strong>{periods[period].leadCount.toLocaleString('ru-RU')}</strong></p>
     </div>
   )
 }

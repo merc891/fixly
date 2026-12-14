@@ -55,7 +55,7 @@ function InputControl({ className, type, ...props }: NativeInputProps) {
       type={type}
       data-slot="input"
       className={cn(
-        "h-(--control-default) w-full min-w-0 rounded-lg border border-input bg-transparent px-3 [font:var(--type-14)] text-foreground transition-colors outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:[font:var(--type-14)] file:text-foreground placeholder:text-(--text-caption) [@media(hover:hover)]:[&:hover:not(:disabled,:focus,[aria-invalid=true])]:border-(--icon-subtle) focus:border-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50",
+        "h-(--control-default) w-full min-w-0 rounded-lg border border-input bg-transparent px-3 [font:var(--type-14)] text-foreground outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:[font:var(--type-14)] file:text-foreground placeholder:text-(--text-caption) [@media(hover:hover)]:[&:hover:not(:disabled,:focus,[aria-invalid=true])]:border-(--icon-subtle) focus:border-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50",
         className
       )}
       {...props}
