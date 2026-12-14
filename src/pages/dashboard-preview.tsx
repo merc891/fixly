@@ -1,5 +1,5 @@
 import { useContentTransition } from '@/lib/use-content-transition'
-import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type MouseEvent } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from 'react'
 
 import { BackLink } from '@/components/ui/back-link'
 import { Button } from '@/components/ui/button'
@@ -23,12 +23,7 @@ const states = {
   moderation: 'Аккаунт на модерации',
   zero_payout: 'Нет денег к выводу',
 } as const
-const [loadStatistics] = import.meta.env.FIXLY_LOCAL_STATISTICS
-  ? Object.values(import.meta.glob<{ StatisticsReport: ComponentType<{ hasHistory?: boolean }> }>('/src/features/statistics/statistics-report.tsx'))
-  : []
-const StatisticsReport = loadStatistics
-  ? lazy(() => loadStatistics().then(({ StatisticsReport }) => ({ default: StatisticsReport })))
-  : null
+const StatisticsReport = lazy(() => import('@/features/statistics/statistics-report').then(({ StatisticsReport }) => ({ default: StatisticsReport })))
 
 type DashboardState = keyof typeof states
 
@@ -188,7 +183,7 @@ export function DashboardPreview() {
                   onNavigate={navigate}
                   onRequest={createRequestTicket}
                 />
-              ) : section.id === 'statistics' && StatisticsReport ? (
+              ) : section.id === 'statistics' ? (
                 <Suspense fallback={<p role="status">Загрузка…</p>}>
                   <StatisticsReport hasHistory={!moderation} />
                 </Suspense>

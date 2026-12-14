@@ -460,6 +460,13 @@ test('Боковое меню и выделение текущего разде�
   await page.setViewportSize({ width: 1280, height: 852 })
   await expect(menu).toBeHidden()
   await expect(page.locator('.preview-sidebar').getByRole('link', { name: 'Потоки', exact: true })).toHaveAttribute('aria-current', 'page')
+
+  const statistics = page.locator('.preview-sidebar').getByRole('link', { name: 'Статистика', exact: true })
+  await statistics.click()
+  await expect(page.getByRole('heading', { name: 'Статистика', exact: true })).toBeVisible()
+  await expect(statistics).toHaveAttribute('aria-current', 'page')
+  await page.reload()
+  await expect(page.getByRole('table', { name: 'Статистика', exact: true })).toBeVisible()
 })
 
 test('Выбор периода и показателя на мобильном', async ({ page }) => {

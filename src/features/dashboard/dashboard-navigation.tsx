@@ -8,7 +8,7 @@ import { Separator } from '@/components/ui/separator'
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
 
 import { DashboardHeaderControls, ManagerContact } from './dashboard-header-controls'
-import { dashboardNavigationGroups, type DashboardSection } from './dashboard-sections'
+import { dashboardSectionGroups, type DashboardSection } from './dashboard-sections'
 
 type SectionId = DashboardSection['id']
 type Navigation = {
@@ -21,7 +21,7 @@ type Navigation = {
 function DashboardLinks({ activeSection, sectionHref, unreadTickets, onNavigate }: Navigation) {
   return (
     <nav className="preview-navigation" aria-label="Разделы">
-      {dashboardNavigationGroups.map((group, index) => (
+      {dashboardSectionGroups.map((group, index) => (
         <Fragment key={group[0].id}>
           {index > 0 && <Separator />}
           {group.map(({ id, label, icon }) => (

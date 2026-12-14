@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 
 test('Порядок и выравнивание показателей в таблице и мобильной карточке', async ({ page }) => {
-  test.skip(Boolean(process.env.FIXLY_TEST_URL), 'Статистика доступна в локальном режиме Vite')
   await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'))
   await page.goto('./preview/statistics')
 
@@ -40,7 +39,6 @@ test('Порядок и выравнивание показателей в та�
 })
 
 test('Таблица показывает календарные даты и добавляет год для прошлогодних строк', async ({ page }) => {
-  test.skip(Boolean(process.env.FIXLY_TEST_URL), 'Статистика доступна в локальном режиме Vite')
   await page.clock.setFixedTime(new Date('2027-01-02T12:00:00Z'))
   await page.goto('./preview/statistics')
 
@@ -58,7 +56,6 @@ test('Таблица показывает календарные даты и д�
 })
 
 test('Отступы мобильных вкладок динамики прокручиваются вместе с вкладками', async ({ page }) => {
-  test.skip(Boolean(process.env.FIXLY_TEST_URL), 'Статистика доступна в локальном режиме Vite')
   await page.setViewportSize({ width: 393, height: 852 })
   await page.goto('./preview/statistics')
   const dynamics = page.getByRole('region', { name: 'Динамика', exact: true })
@@ -103,7 +100,6 @@ test('Отступы мобильных вкладок динамики прок
 })
 
 test('На узком экране воронка листается, а настройки таблицы открываются слева от поиска', async ({ page }) => {
-  test.skip(Boolean(process.env.FIXLY_TEST_URL), 'Статистика доступна в локальном режиме Vite')
   await page.setViewportSize({ width: 360, height: 800 })
   await page.goto('./preview/statistics')
 
@@ -144,7 +140,6 @@ test('На узком экране воронка листается, а нас�
 })
 
 test('На компактной ширине действия находятся в одной строке слева от периодов', async ({ page }) => {
-  test.skip(Boolean(process.env.FIXLY_TEST_URL), 'Статистика доступна в локальном режиме Vite')
   await page.setViewportSize({ width: 1279, height: 900 })
   await page.goto('./preview/statistics')
 
@@ -210,7 +205,6 @@ test('На компактной ширине действия находятся
 })
 
 test('Мои сборки применяют выбранный вид и задают сборку по умолчанию', async ({ page }) => {
-  test.skip(Boolean(process.env.FIXLY_TEST_URL), 'Статистика доступна в локальном режиме Vite')
   await page.setViewportSize({ width: 1600, height: 900 })
   await page.goto('./preview/statistics')
 
@@ -256,7 +250,6 @@ test('Мои сборки применяют выбранный вид и зад
 
 test('Группировка по дате зависит от длительности периода', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 })
-  test.skip(Boolean(process.env.FIXLY_TEST_URL), 'Статистика доступна в локальном режиме Vite')
   await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'))
   await page.goto('./preview/statistics')
 
@@ -288,7 +281,6 @@ test('Группировка по дате зависит от длительн�
 })
 
 test('Воронка считает конверсии как разницу между лидами и отказами КЦ', async ({ page }) => {
-  test.skip(Boolean(process.env.FIXLY_TEST_URL), 'Статистика доступна в локальном режиме Vite')
 
   await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'))
   await page.goto('./preview/statistics')

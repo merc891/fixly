@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs'
 import { copyFile, cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,12 +17,8 @@ const appPages = [
   ...offerDetailIds.map((id) => offerDetailPath(id).slice(1)),
 ]
 
-export default defineConfig(({ command }) => ({
+export default defineConfig({
   base: `${(process.env.FIXLY_BASE_PATH ?? '').replace(/\/+$/, '')}/`,
-  define: {
-    'import.meta.env.FIXLY_LOCAL_STATISTICS': JSON.stringify(command === 'serve'
-      && existsSync(resolve(root, 'src/features/statistics/statistics-report.tsx'))),
-  },
   build: {
     rollupOptions: {
       input: [resolve(root, 'index.html'), resolve(root, mobileTypographyPreviewFile)],
@@ -68,4 +63,4 @@ export default defineConfig(({ command }) => ({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
-}))
+})
