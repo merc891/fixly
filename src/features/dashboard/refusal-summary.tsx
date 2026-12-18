@@ -1,9 +1,7 @@
-import { FixlyIcon } from '@/components/fixly-icon'
 import { PercentBadge } from '@/components/ui/percent-badge'
-import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { FieldHint } from '@/components/ui/field-hint'
 import { refusalReasonKeys, refusalReasons, type RefusalReason } from '@/features/contact-center/refusal-reasons'
 
 import { formatNumber, percent, splitToTotal } from './dashboard-data'
@@ -39,12 +37,9 @@ export function RefusalSummary({ count, leads, today, moderation }: { count: num
 
   return (
     <section className="dashboard-refusals" aria-labelledby="dashboard-refusal-title">
-      <header className="dashboard-stat-heading">
+      <header className="dashboard-stat-heading field-hint-label">
         <h2 id="dashboard-refusal-title">Причины отказов в КЦ</h2>
-        <Tooltip>
-          <TooltipTrigger delay={0} render={<Button size="icon-xs" variant="ghost" />} aria-label="Что означают причины отказов"><FixlyIcon name="help" /></TooltipTrigger>
-          <TooltipContent>Отказы после получения лидов в колл-центре</TooltipContent>
-        </Tooltip>
+        <FieldHint label="Что означают причины отказов">Отказы после получения лидов в колл-центре</FieldHint>
       </header>
       <Card className="dashboard-refusal-card">
         <div className="dashboard-gauge">

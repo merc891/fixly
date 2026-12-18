@@ -186,3 +186,12 @@
   --offer-art-top: 18%;
   --offer-art-overhang: -.67;
 }
+
+.offer-promo-card[data-variant="summary"] {
+  inline-size: min(100%, calc(var(--size-120) + var(--size-96)));
+  min-block-size: 0;
+  background: var(--card);
+  gap: var(--space-12);
+}
+.offer-promo-card[data-variant="summary"] h3 { margin-block-start: 0; }
+.offer-promo-card[data-variant="summary"] .offer-promo-card-metrics-row { flex-wrap: wrap; }

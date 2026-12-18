@@ -45,7 +45,21 @@
 
 .catalog-header h1 { font: var(--type-36); color: var(--heading); }
 .catalog-header p { color: var(--muted-foreground); font: var(--type-14); margin-bottom: var(--space-8); }
-.catalog-section { margin-block-start: var(--page-heading-gap); min-width: 0; }
+.catalog-section {
+  --catalog-description-gap: var(--space-32);
+  margin-block-start: var(--page-heading-gap);
+  min-width: 0;
+}
+.catalog-section > :is(p, ol, ul) + :not(p, h2, h3, h4) {
+  margin-block-start: var(--catalog-description-gap);
+}
+.catalog-section :is(.catalog-example, .catalog-viewport-demo, .catalog-card-variant) > :is(p, ol) + :not(p, h2, h3, h4),
+.catalog-tabs-family > header:has(> p) + .catalog-tabs-demo {
+  margin-block-start: calc(var(--catalog-description-gap) - var(--space-16));
+}
+.catalog-icon-group > p + .catalog-icons {
+  margin-block-start: calc(var(--catalog-description-gap) - var(--space-8));
+}
 .catalog-section [id] { scroll-margin-top: var(--space-24); }
 .catalog-section > :is(h2,h4),
 .catalog-component-row > h2,
@@ -474,3 +488,6 @@
 .catalog-business-art { position: relative; }
 .catalog-art-original > img { width: 100%; height: 100%; object-fit: contain; }
 .catalog-art-grid figcaption { margin-top: var(--space-8); font: var(--type-14-semibold); }
+
+.catalog-input-password:has(.input-clear) [data-slot="input"] { padding-inline-end: calc(var(--space-40) + var(--space-40)); }
+.catalog-input-password .input-clear { inset-inline-end: calc(var(--space-40) + var(--space-4)); }

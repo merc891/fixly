@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { ArrowDown, ArrowUp } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
 
@@ -83,6 +84,23 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
       )}
       {...props}
     />
+  )
+}
+
+function SortableTableHead({ direction, onSort, children, ...props }: Omit<React.ComponentProps<"th">, "aria-sort" | "scope"> & {
+  direction?: 1 | -1
+  onSort: (direction: 1 | -1) => void
+}) {
+  const Arrow = direction === 1 ? ArrowUp : ArrowDown
+
+  return (
+    <TableHead {...props} scope="col" aria-sort={direction === undefined ? undefined : direction === 1 ? "ascending" : "descending"}>
+      <button type="button" data-slot="table-sort-button" className="flex items-center gap-(--space-4) hover:text-foreground"
+        onClick={() => onSort(direction === 1 ? -1 : 1)}>
+        {children}
+        {direction !== undefined && <Arrow aria-hidden="true" className="size-(--size-12) shrink-0" />}
+      </button>
+    </TableHead>
   )
 }
 
@@ -190,6 +208,7 @@ export {
   TableBody,
   TableFooter,
   TableHead,
+  SortableTableHead,
   TableRowHeader,
   TableRow,
   TableCell,

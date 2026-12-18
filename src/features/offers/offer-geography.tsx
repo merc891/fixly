@@ -1,4 +1,5 @@
 import { useContentTransition } from '@/lib/use-content-transition'
+import { useDemoSearch } from '@/lib/use-demo-search'
 import { useState, type ReactNode } from 'react'
 
 import { Chevron, FixlyIcon } from '@/components/fixly-icon'
@@ -6,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
+import { SearchSpinner } from '@/components/ui/spinner'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
 import { rubles } from '@/features/dashboard/dashboard-data'
@@ -47,9 +49,9 @@ function GeographyTable({ children }: { children: ReactNode }) {
   )
 }
 
-export function OfferGeographyEmpty() {
+export function OfferGeographyEmpty({ isSearching = false }: { isSearching?: boolean }) {
   return (
-    <div className="grid gap-(--space-16)">
+    <div className="relative grid gap-(--space-16)">
       <div className="[mask-image:var(--placeholder-fade)]" aria-hidden="true">
         <GeographyTable>
           {[0, 1, 2].map(row => (
@@ -61,19 +63,20 @@ export function OfferGeographyEmpty() {
           ))}
         </GeographyTable>
       </div>
-      <p className="empty-state-message" role="status">По выбранным фильтрам города не найдены</p>
+      {isSearching && <SearchSpinner />}
+      {!isSearching && <p className="empty-state-message" role="status">По выбранным фильтрам города не найдены</p>}
     </div>
   )
 }
 
 export function OfferGeography({ cities }: { cities: City[] }) {
   const [group, setGroup] = useState(-1)
-  const [query, setQuery] = useState('')
+  const { query, setQuery, isSearching } = useDemoSearch()
   const search = query.trim().toLowerCase()
   const visible = cities
     .filter(city => (group === -1 || city.group === group) && city.name.toLowerCase().includes(search))
     .sort((a, b) => a.group - b.group)
-  const results = useContentTransition<HTMLDivElement>(visible.map(city => city.name).join())
+  const results = useContentTransition<HTMLDivElement>(isSearching ? null : JSON.stringify(visible.map(city => city.name)))
 
   const groupMenu = (
     <DropdownMenuContent align="end" sideOffset={8} className="menu-surface w-[min(16rem,var(--available-width))] min-w-0">
@@ -93,7 +96,7 @@ export function OfferGeography({ cities }: { cities: City[] }) {
 
   return (
     <div className="offer-geo">
-      <div className="offer-geo-toolbar fields-on-muted">
+      <div className="offer-geo-toolbar fields-on-muted mobile-sticky-filters">
         <Input variant="search" aria-label="Поиск по городам" placeholder="Город" value={query} onValueChange={setQuery} />
         <div className="offer-geo-tools">
           <div className="filters-wide">
@@ -120,8 +123,8 @@ export function OfferGeography({ cities }: { cities: City[] }) {
           </div>
         </div>
       </div>
-      <div ref={results}>
-        {visible.length > 0 ? (
+      <div ref={results} aria-busy={isSearching || undefined}>
+        {!isSearching && visible.length > 0 ? (
           <GeographyTable>
             {visible.map(city => {
               const suburb = city.zones.find(zone => zone.name === 'Пригород')
@@ -139,7 +142,7 @@ export function OfferGeography({ cities }: { cities: City[] }) {
               )
             })}
           </GeographyTable>
-        ) : <OfferGeographyEmpty />}
+        ) : <OfferGeographyEmpty isSearching={isSearching} />}
       </div>
     </div>
   )

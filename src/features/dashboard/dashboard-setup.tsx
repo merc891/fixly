@@ -5,17 +5,17 @@ import payoutArt from '../../../assets/onboarding/step-payout.webp'
 import offerArt from '../../../assets/onboarding/step-offer.webp'
 import flowArt from '../../../assets/onboarding/step-flow.webp'
 import leadArt from '../../../assets/onboarding/step-lead.webp'
-import { CheckIcon } from '@/components/fixly-icon'
-import { ArrowButton } from '@/components/ui/arrow-button'
 import { Button } from '@/components/ui/button'
+import { StepIndicator } from '@/components/ui/step-indicator'
 import { Card } from '@/components/ui/card'
 import { CarouselPagination } from '@/components/ui/carousel-pagination'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Accordion, AccordionContent, AccordionHeader, AccordionTrigger } from '@/components/ui/accordion'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Progress } from '@/components/ui/progress'
+import { flowSources, type Flow, type FlowSettings } from '@/features/flows/flows-data'
 import { connectableOffers as offers } from '@/features/offers/offer-catalog'
 
 import { rubles } from './dashboard-data'
@@ -25,7 +25,7 @@ export type SetupAction = 'payout' | 'offer' | 'flow'
 export type SetupProgress = {
   payoutTail?: string
   offer?: string
-  flow?: { offer: string; source: string; name: string }
+  flow?: FlowSettings
 }
 
 export const setupSteps = [
@@ -49,7 +49,7 @@ export function SetupStepCard({ step, number, complete, onActivate }: {
     <Card className="dashboard-setup-card" data-complete={complete} data-step={action}>
       <div className="dashboard-setup-art">
         <img src={image} alt="" width={120} height={120} />
-        <span>{complete ? <><CheckIcon /><span className="sr-only">Выполнено</span></> : number}</span>
+        <StepIndicator number={number} complete={complete} />
       </div>
       <h3>
         {complete ? titleText : action === 'lead' ? <a href="#analytics">{titleText}</a> : onActivate ? (
@@ -70,16 +70,16 @@ export function DashboardSetupSteps({ progress, onAction }: { progress: SetupPro
   const done = Object.values(complete).filter(Boolean).length
 
   return (
-    <Collapsible render={<section />} aria-labelledby={`${id}-heading`} className="dashboard-setup" open={open} onOpenChange={setOpen}>
-      <header className="dashboard-setup-header">
+    <Accordion render={<section />} aria-labelledby={`${id}-heading`} className="dashboard-setup" open={open} onOpenChange={setOpen}>
+      <AccordionHeader className="dashboard-setup-header">
         <h2 id={`${id}-heading`}>Первые шаги</h2>
         <div>
           <Progress className="dashboard-setup-progress" value={done} max={5} aria-label="Выполнено шагов" />
           <span aria-live="polite">{done} из 5</span>
-          <CollapsibleTrigger render={<ArrowButton direction={open ? 'up' : 'down'} aria-label={open ? 'Свернуть первые шаги' : 'Развернуть первые шаги'} />} />
+          <AccordionTrigger open={open} label={open ? "Свернуть первые шаги" : "Развернуть первые шаги"} />
         </div>
-      </header>
-      <CollapsibleContent>
+      </AccordionHeader>
+      <AccordionContent>
         <ol className="dashboard-setup-track" id={id} ref={track} onScroll={(event) => {
           const list = event.currentTarget
           const max = list.scrollWidth - list.clientWidth
@@ -112,14 +112,16 @@ export function DashboardSetupSteps({ progress, onAction }: { progress: SetupPro
             if (item) list?.scrollTo({ left: item.offsetLeft, behavior: 'instant' })
           }}
         />
-      </CollapsibleContent>
-    </Collapsible>
+      </AccordionContent>
+    </Accordion>
   )
 }
 
-export function DashboardSetupDialog({ action, requestedOffer, progress, onSave, onClose, finalFocus }: {
+export function DashboardSetupDialog({ action, requestedOffer, chooseOffer, flowEntry, progress, onSave, onClose, finalFocus }: {
   action: SetupAction | null
   requestedOffer?: string
+  chooseOffer?: boolean
+  flowEntry?: Flow
   progress: SetupProgress
   onSave: (value: SetupProgress) => void
   onClose: () => void
@@ -127,20 +129,26 @@ export function DashboardSetupDialog({ action, requestedOffer, progress, onSave,
 }) {
   const id = useId()
   const [selection, setSelection] = useState(offers[0].id)
+  const [chosenFlowOffer, setChosenFlowOffer] = useState<string>()
   const [saved, setSaved] = useState(false)
   const [recipient, setRecipient] = useState('business')
 
   function reset() {
     setSaved(false)
+    setChosenFlowOffer(undefined)
     setRecipient('business')
   }
 
-  const flowOffer = requestedOffer ?? progress.offer
-  const showSource = action === 'flow' && Boolean(flowOffer)
+  const flowOffer = requestedOffer ?? (chooseOffer ? chosenFlowOffer : progress.offer)
+  const showSource = action === 'flow' && Boolean(flowOffer || flowEntry)
   const offerId = showSource ? flowOffer : requestedOffer ?? selection
   const offer = offers.find((item) => item.id === offerId) ?? offers[0]
-  const title = action === 'payout' ? 'Реквизиты для выплат' : showSource ? 'Создайте поток' : 'Выберите оффер'
-  const confirmation = action === 'payout' ? 'Реквизиты сохранены' : action === 'flow' ? 'Поток создан' : 'Оффер выбран'
+  const flowTitle = flowEntry?.offer ?? offer.title
+  const title = action === 'payout' ? 'Реквизиты для выплат' : flowEntry
+    ? (flowEntry.status === 'draft' ? 'Настройка потока' : 'Редактирование потока')
+    : showSource ? 'Создайте поток' : 'Выберите оффер'
+  const confirmation = action === 'payout' ? 'Реквизиты сохранены' : flowEntry ? 'Изменения сохранены'
+    : action === 'flow' ? 'Поток создан' : 'Оффер выбран'
 
   return (
     <Dialog open={action !== null} onOpenChange={(open) => {
@@ -169,7 +177,11 @@ export function DashboardSetupDialog({ action, requestedOffer, progress, onSave,
             if (action === 'payout') {
               onSave({ payoutTail: String(values.get('account')).slice(-4) })
             } else if (showSource) {
-              onSave({ offer: offer.id, flow: { offer: offer.title, name: String(values.get('name')).trim() || offer.title, source: String(values.get('source')) } })
+              const flow = { offer: flowTitle, name: String(values.get('name')).trim() || flowTitle, source: String(values.get('source')) }
+              onSave(flowEntry ? { flow } : { offer: offer.id, flow })
+            } else if (action === 'flow' && chooseOffer) {
+              setChosenFlowOffer(offer.id)
+              return
             } else {
               onSave({ offer: offer.id })
               if (action === 'flow') return
@@ -194,14 +206,14 @@ export function DashboardSetupDialog({ action, requestedOffer, progress, onSave,
                 </>
               ) : showSource ? (
                 <>
-                  <p>{offer.title}</p>
+                  <p>{flowTitle}</p>
                   <Field>
                     <FieldLabel htmlFor={`${id}-source`}>Источник заявок</FieldLabel>
-                    <NativeSelect className="w-full" id={`${id}-source`} name="source">
-                      {['Яндекс Директ', 'Авито', 'SEO-сайты', 'Таргет', 'Карты', 'Маркетплейсы'].map((source) => <NativeSelectOption key={source} value={source}>{source}</NativeSelectOption>)}
+                    <NativeSelect className="w-full" id={`${id}-source`} name="source" defaultValue={flowEntry?.source}>
+                      {flowSources.map((source) => <NativeSelectOption key={source} value={source}>{source}</NativeSelectOption>)}
                     </NativeSelect>
                   </Field>
-                  <Field><FieldLabel htmlFor={`${id}-name`}>Название потока</FieldLabel><Input id={`${id}-name`} name="name" maxLength={80} defaultValue={offer.title} /></Field>
+                  <Field><FieldLabel htmlFor={`${id}-name`}>Название потока</FieldLabel><Input id={`${id}-name`} name="name" maxLength={80} defaultValue={flowEntry?.name ?? flowTitle} /></Field>
                 </>
               ) : requestedOffer ? (
                 <p>{offer.title} · {rubles(offer.rate)} за лид</p>
@@ -217,7 +229,8 @@ export function DashboardSetupDialog({ action, requestedOffer, progress, onSave,
             </FieldGroup>
             <DialogFooter>
               <DialogClose render={<Button variant="secondary" />}>Отмена</DialogClose>
-              <Button type="submit">{action === 'payout' ? 'Сохранить реквизиты' : showSource ? 'Создать поток' : action === 'flow' ? 'Продолжить' : 'Выбрать оффер'}</Button>
+              <Button type="submit">{action === 'payout' ? 'Сохранить реквизиты' : flowEntry ? 'Сохранить изменения'
+                : showSource ? 'Создать поток' : action === 'flow' ? 'Продолжить' : 'Выбрать оффер'}</Button>
             </DialogFooter>
           </form>
         )}

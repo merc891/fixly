@@ -212,7 +212,7 @@ export function OfferDetail({ entry, catalogHref, activityHref, onNavigate, onCr
           <Button className="mt-auto" onClick={(event) => onCreateFlow(event.currentTarget)}>Создать поток</Button>
         </div>
       </div>
-      <Tabs value={selectedTab} onValueChange={setTab} className="min-w-0">
+      <Tabs value={selectedTab} onValueChange={setTab} className="offer-detail-tabs min-w-0">
         <div className="tab-bar-scroll">
           <TabsList variant="line" aria-label="Разделы оффера">
             {tabs.map(({ id, label }) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}

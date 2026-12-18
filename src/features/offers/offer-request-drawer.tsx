@@ -9,7 +9,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { DropdownMenuSelect } from '@/components/ui/dropdown-menu-select'
 import { FileUpload, type FileAttachment } from '@/components/ui/file-upload'
 import { Textarea } from '@/components/ui/textarea'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { FieldHint } from '@/components/ui/field-hint'
 import type { RequestResult } from '@/features/offers/offer-request-notice'
 
 const accessType = 'Запрос доступа к офферу'
@@ -25,18 +25,6 @@ const ticketTypes = [
   'Иное',
 ]
 const volumes = ['до 10 лидов в день', '10–50 в день', '50+ в день', 'пока не знаю']
-
-function FieldHint({ label, children }: { label: string; children: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger delay={0} type="button" className="inline-grid size-(--size-24) place-items-center rounded-full text-muted-foreground focus-visible:outline-ring"
-        aria-label={label}>
-        <FixlyIcon name="help" size="inline" />
-      </TooltipTrigger>
-      <TooltipContent className="max-w-64">{children}</TooltipContent>
-    </Tooltip>
-  )
-}
 
 export type RequestOffer = { id: string; title: string }
 
@@ -130,12 +118,9 @@ function OfferRequestForm({ offer, accessOffers = [], upcoming, onSubmit }: Offe
             </>
           )}
           <Field className="gap-(--space-4)" data-invalid={reasonInvalid}>
-            <div className="flex items-center gap-(--space-4)">
-              <FieldLabel htmlFor={`${id}-reason`}>{upcoming ? 'Почему хотите быть первым' : isAccessRequest ? 'Почему хотите работать с оффером' : 'Описание'} *</FieldLabel>
-              {upcoming && (
-                <FieldHint label="Кто увидит обоснование">Обоснование увидит руководитель сети</FieldHint>
-              )}
-            </div>
+            <FieldLabel htmlFor={`${id}-reason`} hint={upcoming && <FieldHint label="Кто увидит обоснование">Обоснование увидит руководитель сети</FieldHint>}>
+              {upcoming ? 'Почему хотите быть первым' : isAccessRequest ? 'Почему хотите работать с оффером' : 'Описание'} *
+            </FieldLabel>
             <Textarea
               ref={textarea}
               id={`${id}-reason`}

@@ -5,7 +5,7 @@
   min-inline-size: 0;
   gap: var(--space-32);
 }
-.statistics-report { justify-self: stretch; }
+.statistics-report { justify-self: stretch; gap: var(--table-toolbar-gap); }
 
 .statistics-toolbar,
 .statistics-toolbar-fields {
@@ -14,7 +14,7 @@
   gap: var(--space-8);
 }
 
-.statistics-toolbar { column-gap: var(--space-12); }
+.statistics-toolbar { column-gap: var(--space-8); }
 .statistics-toolbar-fields { flex: none; order: 2; }
 .statistics-period-track { display: contents; }
 .statistics-period-track > .tab-bar-scroll { margin-inline-end: auto; }
@@ -39,13 +39,18 @@
   min-inline-size: 0;
 }
 
+.statistics-dynamics { gap: var(--table-toolbar-gap); }
+
 .statistics-results {
   display: grid;
+  align-content: start;
   gap: var(--space-12);
   min-inline-size: 0;
 }
 .statistics-table-frame [data-slot="table-container"] { overscroll-behavior-inline: contain; }
 .statistics-table { font-variant-numeric: tabular-nums; }
+.statistics-table th:not(:first-child) [data-slot="table-sort-button"] { margin-inline-start: auto; }
+.statistics-compact-sort { display: none; }
 .statistics-table-caption {
   caption-side: top;
   margin: 0;
@@ -76,7 +81,7 @@
 .statistics-table-value .percent-badge[data-tone="neutral"] { color: var(--text-caption); }
 .statistics-table td { text-align: end; }
 .statistics-table [data-slot="table-row-header"] { max-inline-size: 14rem; }
-.statistics-placeholder-row:last-child { mask-image: var(--placeholder-list-fade); }
+.statistics-placeholder-row:nth-last-child(1 of .statistics-placeholder-row) { mask-image: var(--placeholder-list-fade); }
 .statistics-placeholder-value { margin-inline-start: auto; }
 .statistics-empty-message { margin-block-start: var(--space-16); }
 .statistics-date-fields,
@@ -121,6 +126,30 @@
   .statistics-table .statistics-placeholder-row:not(:first-child) { display: none; }
   .statistics-placeholder-value { margin-inline-start: 0; }
 }
+
+/* The filter drawer renders in a portal. Below the desktop shell breakpoint, the report uses cards. */
+@media (width < 768px) {
+  .statistics-mobile-table-field .statistics-menu-trigger {
+    inline-size: 100%;
+    max-inline-size: none;
+    justify-content: flex-start;
+  }
+  .statistics-mobile-table-field .statistics-menu-trigger > [data-menu-chevron] { margin-inline-start: auto; }
+
+  .statistics-table-frame [data-slot="table-container"] { overflow: visible; }
+  .statistics-table[data-slot="table"] > caption.statistics-table-caption { display: contents; }
+  .statistics-table-tools {
+    position: sticky;
+    top: calc(var(--preview-top-height) + var(--preview-header-divider-height));
+    z-index: 2;
+    background: var(--muted);
+    padding-block: var(--space-8);
+    margin-block: calc(-1 * var(--space-8)) calc(var(--table-toolbar-gap) - var(--space-8));
+  }
+}
+@media (width < 1280px) {
+  .statistics-compact-sort { display: grid; }
+}
 @media (width < 380px) {
   .statistics-results [data-slot="pagination-content"] { gap: 0; }
   .statistics-results [data-slot="pagination-ellipsis"],
@@ -129,3 +158,33 @@
 @media (width < 480px) {
   .statistics-date-fields { grid-template-columns: 1fr; }
 }
+
+.statistics-table > tbody > tr.statistics-spinner-row,
+.statistics-table > tbody > tr.statistics-spinner-row > td { display: contents; }
+
+@container table-cards (width >= 800px) {
+  /* Cover both placeholder rows and their gap. The overlay row and the table each add trailing border spacing. */
+  .statistics-table > tbody[aria-busy="true"] { position: static; }
+  .statistics-table > tbody > tr.statistics-spinner-row {
+    position: absolute;
+    display: block;
+    inset-inline: 0;
+    bottom: var(--space-16);
+    height: calc(2 * var(--size-64) + var(--space-8));
+  }
+}
+
+.statistics-funnel-heading { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-8); }
+.statistics-funnel-heading > .supporting-text { margin-inline-start: auto; font: var(--type-14); }
+.statistics-summary > .dashboard-metric { container-type: inline-size; }
+.statistics-summary .dashboard-metric-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.statistics-summary .dashboard-metric-value strong {
+  font-size: clamp(16px, 11cqi, 32px);
+  white-space: nowrap;
+}
+.statistics-summary .dashboard-metric-details > div { min-inline-size: 0; }
+.statistics-summary .dashboard-metric-details :is(dt, dd) { grid-row: 1; }
+.statistics-summary .dashboard-metric-details dd { white-space: nowrap; }

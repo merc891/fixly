@@ -14,7 +14,7 @@ export function DashboardMetricDetails({ details, moderation = false }: {
     <dl className="dashboard-metric-details">
       {details.map(([title, value]) => (
         <div key={title} data-placeholder={moderation || undefined}>
-          <dt>
+          <dt className={title === 'Конверсия' ? 'field-hint-label' : undefined}>
             {title}
             {title === 'Конверсия' && !moderation && (
               <Tooltip open={conversionHelpOpen} onOpenChange={setConversionHelpOpen}>

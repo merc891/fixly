@@ -1,10 +1,10 @@
 import { useContentTransition } from '@/lib/use-content-transition'
 import type { ReactNode } from 'react'
 
-import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from '@/components/ui/pagination'
 import { PercentBadge } from '@/components/ui/percent-badge'
+import { SearchSpinner } from '@/components/ui/spinner'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
+import { SortableTableHead, Table, TableBody, TableCaption, TableCell, TableHeader, TableRow, TableRowHeader } from '@/components/ui/table'
 import { formatNumber, percent } from '@/features/dashboard/dashboard-data'
 
 import {
@@ -13,32 +13,6 @@ import {
 } from './statistics-data'
 
 export const pageSize = 20
-
-function pageNumbers(page: number, count: number) {
-  if (count < 6) return Array.from({ length: count }, (_, index) => index + 1)
-  if (page <= 3) return [1, 2, 3, 4, 'end', count]
-  if (page >= count - 2) return [1, 'start', count - 3, count - 2, count - 1, count]
-  return [1, 'start', page - 1, page, page + 1, 'end', count]
-}
-
-export function ReportPagination({ page, count, onChange }: { page: number; count: number; onChange: (page: number) => void }) {
-  if (count <= 1) return null
-  return (
-    <Pagination>
-      <PaginationContent className="min-w-0 flex-wrap justify-center">
-        <PaginationItem><PaginationPrevious disabled={page === 1} onClick={() => onChange(page - 1)} /></PaginationItem>
-        {pageNumbers(page, count).map((number) => (
-          <PaginationItem key={number}>
-            {typeof number === 'string' ? <PaginationEllipsis /> : (
-              <PaginationLink isActive={page === number} aria-label={`Страница ${number}`} onClick={() => onChange(number)}>{number}</PaginationLink>
-            )}
-          </PaginationItem>
-        ))}
-        <PaginationItem><PaginationNext disabled={page === count} onClick={() => onChange(page + 1)} /></PaginationItem>
-      </PaginationContent>
-    </Pagination>
-  )
-}
 
 export function ReportTrend({ metric, row, neutral = false }: {
   metric: Metric; row: ReportRow; neutral?: boolean
@@ -57,11 +31,14 @@ export function ReportTrend({ metric, row, neutral = false }: {
   return <PercentBadge tone={tone} title={title}>{sign}{text}</PercentBadge>
 }
 
-export function ReportTable({ rows, group, sort, search, controls }: {
+export function ReportTable({ rows, group, sort, isSearching, onSort, search, controls }: {
   rows: ReportRow[]; group: ReportGroup; sort: ReportSort
+  isSearching: boolean
+  onSort: (sort: ReportSort) => void
   search: ReactNode; controls: ReactNode
 }) {
-  const body = useContentTransition<HTMLTableSectionElement>(JSON.stringify([group, sort, rows.map(row => row.key)]))
+  const hasResults = !isSearching && rows.length > 0
+  const body = useContentTransition<HTMLTableSectionElement>(isSearching ? null : JSON.stringify([group, sort, rows.map(row => row.key)]))
   const columns = [{ key: 'key', label: groups[group][1] } as const, ...mainMetrics.map((key) => ({ key, label: metricLabel(key) }))]
 
   return (
@@ -76,20 +53,15 @@ export function ReportTable({ rows, group, sort, search, controls }: {
         </TableCaption>
         <TableHeader>
           <TableRow>
-            {columns.map(({ key, label }) => {
-              const sorted = sort.key === key
-              return (
-                <TableHead scope="col" key={key}
-                  title={key === 'key' ? undefined : metricDescription(key)}
-                  aria-sort={sorted ? (sort.direction === 1 ? 'ascending' : 'descending') : undefined}>
-                  {label}
-                </TableHead>
-              )
-            })}
+            {columns.map(({ key, label }) => (
+              <SortableTableHead key={key} title={key === 'key' ? undefined : metricDescription(key)}
+                direction={sort.key === key ? sort.direction : undefined}
+                onSort={(direction) => onSort({ key, direction })}>{label}</SortableTableHead>
+            ))}
           </TableRow>
         </TableHeader>
-        <TableBody ref={body} role="rowgroup" aria-hidden={rows.length === 0 || undefined}>
-          {rows.length ? rows.map((row) => (
+        <TableBody className="relative" ref={body} role="rowgroup" aria-busy={isSearching || undefined}>
+          {hasResults ? rows.map((row) => (
             <TableRow key={row.key} role="row">
               <TableRowHeader role="rowheader">{row.label}</TableRowHeader>
               {mainMetrics.map((key) => (
@@ -102,7 +74,7 @@ export function ReportTable({ rows, group, sort, search, controls }: {
               ))}
             </TableRow>
           )) : [0, 1].map((row) => (
-            <TableRow key={row} role="row" className="statistics-placeholder-row">
+            <TableRow key={row} role="row" aria-hidden="true" className="statistics-placeholder-row">
               <TableRowHeader role="rowheader"><Skeleton className="h-(--placeholder-line-compact) w-4/5" /></TableRowHeader>
               {mainMetrics.map((key) => (
                 <TableCell key={key} role="cell" mobileLabel={metricLabel(key)}>
@@ -111,9 +83,14 @@ export function ReportTable({ rows, group, sort, search, controls }: {
               ))}
             </TableRow>
           ))}
+          {isSearching && (
+            <tr role="presentation" className="statistics-spinner-row">
+              <td role="presentation" colSpan={columns.length}><SearchSpinner /></td>
+            </tr>
+          )}
         </TableBody>
       </Table>
-      {rows.length === 0 && <p role="status" className="empty-state-message statistics-empty-message">По вашему запросу ничего не найдено</p>}
+      {!isSearching && !hasResults && <p role="status" className="empty-state-message statistics-empty-message">По вашему запросу ничего не найдено</p>}
     </div>
   )
 }

@@ -38,6 +38,7 @@
   --fixly-teal: #75b9be;
   --fixly-lime-pale: #d7f4ba;
   --fixly-green: #00cc66;
+  --fixly-green-medium: #00a43e;
   --fixly-green-deep: #345b26;
   --fixly-lime: #b8ea77;
   --fixly-salmon: #ffac9a;
@@ -79,6 +80,7 @@
   --panel-padding-inline: var(--space-24);
   --panel-heading-gap: var(--space-16);
   --table-toolbar-gap: var(--space-24);
+  --tabs-panel-gap: var(--space-8);
 
   --size-0: var(--dimension-0);
   --size-4: var(--dimension-4);
@@ -107,6 +109,7 @@
   --drawer-overlay: color-mix(in srgb, var(--heading) 32%, transparent);
   --overlay-blur: var(--size-4);
   --drawer-duration: 280ms;
+  --collapse-duration: var(--drawer-duration);
   --dialog-duration: 200ms;
   --overlay-ease: cubic-bezier(0.32, 0.72, 0, 1);
   --interaction-color-duration: 150ms;
@@ -154,6 +157,7 @@
   --card-hover-outline: color-mix(in srgb, var(--primary) 36%, transparent);
   --progress: var(--fixly-lavender-strong);
   --text-caption: var(--fixly-caption);
+  --text-success: var(--fixly-green-medium);
   --balance-surface: var(--fixly-indigo-deep);
   --balance-caption: var(--fixly-indigo-pale);
   --news-surface: var(--fixly-purple);
@@ -220,4 +224,8 @@
   --radius-xl: var(--radius-panel);
   --radius-3xl: var(--dimension-32);
   --radius-4xl: var(--radius-pill);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --collapse-duration: 160ms; }
 }

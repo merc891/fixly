@@ -1,0 +1,164 @@
+.flow-list {
+  display: grid;
+  container: flow-list / inline-size;
+  min-inline-size: 0;
+  inline-size: 100%;
+  gap: var(--table-toolbar-gap);
+}
+
+.flow-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 12rem) max-content max-content;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.flow-toolbar-tabs { justify-self: start; max-inline-size: 100%; }
+.flow-results { min-inline-size: 0; }
+.flow-copy-text { display: none; }
+.flow-toolbar-search { min-inline-size: 0; max-inline-size: 18rem; }
+.flow-toolbar-filters, .flow-toolbar-actions { display: flex; align-items: center; gap: var(--space-8); }
+.flow-toolbar-create { order: 1; }
+.flow-toolbar-compact { display: none; }
+.flow-toolbar .dropdown-select-trigger { text-align: start; }
+.flow-toolbar-flow { inline-size: calc(var(--size-120) + var(--size-16)); }
+
+.flow-table-panel {
+  container: flow-panel / inline-size;
+  min-inline-size: 0;
+}
+
+.flow-compact-controls, .flow-scenario-label { display: none; }
+.flow-menu-select[data-slot="dropdown-menu-item"] { display: none; }
+/* The row menu renders in a portal. Below the desktop shell breakpoint, flows use cards. */
+@media (width < 1280px) {
+  .flow-menu-select[data-slot="dropdown-menu-item"] { display: flex; }
+}
+.flow-list .flow-table [data-slot="table-head"] { text-align: start; }
+.flow-table [data-slot="table-row"] { border: 0; }
+.flow-table > tbody > tr { cursor: pointer; }
+.flow-table[data-row-style="cards"] > tbody > tr[data-state="selected"] > :is(th, td) { background: var(--accent); }
+
+.flow-table .flow-select-cell,
+.flow-list .flow-table[data-row-style="cards"] [data-slot="table-head"].flow-select-cell {
+  width: var(--size-48);
+  padding-inline-start: var(--space-16);
+}
+
+.flow-table [data-slot="table-head"] [data-slot="checkbox"] { display: grid; }
+.flow-table .flow-actions-cell { width: var(--size-48); padding-inline-end: var(--space-16); }
+.flow-table .flow-name-cell { min-inline-size: 10rem; }
+.flow-name-button { display: block; text-align: start; color: var(--heading); overflow-wrap: anywhere; }
+@media (hover: hover) {
+  .flow-table > tbody > tr:hover .flow-name-button { color: var(--primary); }
+}
+.flow-id { display: block; margin-block-start: var(--space-4); color: var(--text-caption); font: var(--type-12-long); }
+.flow-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.flow-phone { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.flow-phone > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.flow-signals { display: grid; justify-items: start; gap: var(--space-4); }
+.flow-signals .flow-signal { max-inline-size: 100%; block-size: auto; min-block-size: var(--size-20); white-space: normal; }
+.flow-signal-ok { background: var(--fixly-lime-pale); color: var(--fixly-green-deep); }
+
+.flow-pagination {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-8) var(--space-16);
+  padding-block-start: var(--space-8);
+  color: var(--text-caption);
+  font: var(--type-12);
+}
+.flow-pagination > nav { grid-column: 2; }
+.flow-page-size { grid-column: 3; justify-self: end; display: inline-flex; align-items: center; gap: var(--space-8); }
+
+@container flow-panel (width < 540px) {
+  .flow-pagination { grid-template-columns: minmax(0, 1fr) max-content; }
+  .flow-pagination > nav { grid-column: 1 / -1; grid-row: 2; }
+  .flow-page-size { grid-column: 2; grid-row: 1; }
+}
+
+.flow-empty { background: var(--muted); box-shadow: none; }
+.flow-empty-preview { display: grid; gap: var(--space-8); mask-image: var(--placeholder-fade); }
+.flow-empty-preview > div {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  align-items: center;
+  gap: var(--space-16);
+  min-block-size: var(--size-48);
+  padding-inline: var(--space-16);
+  border-radius: var(--radius-card);
+  background: var(--card);
+}
+.flow-empty-preview [data-slot="skeleton"] { block-size: var(--placeholder-line-compact); }
+.flow-empty-message { display: grid; justify-items: center; gap: var(--space-12); margin-block-start: var(--space-16); }
+
+.flows-toast-viewport { --toast-bottom: calc(var(--space-64) + var(--space-8)); }
+@media (width >= 1024px) { .flows-toast-viewport { --toast-bottom: var(--space-16); } }
+
+@container flow-list (width < 1000px) {
+  .flow-toolbar { grid-template-columns: max-content minmax(0, 1fr); }
+  .flow-toolbar-tabs { display: none; }
+  .flow-toolbar-actions { grid-column: 1; grid-row: 1; }
+  .flow-toolbar-create { order: 0; }
+  .flow-toolbar-search { grid-column: 2; grid-row: 1; max-inline-size: none; }
+  .flow-toolbar-filters { display: none; }
+  .flow-toolbar-compact { display: block; }
+}
+
+@container flow-list (width < 460px) {
+  .flow-toolbar-create { inline-size: var(--control-default); padding-inline: 0; }
+  .flow-create-label { display: none; }
+}
+
+@container flow-panel (width >= 800px) {
+  .flow-table-panel > [data-slot="table-container"] {
+    /* The card table adds a gap above its first row. Align the header with the panel padding. */
+    margin-block-start: calc(-1 * var(--space-8));
+  }
+}
+
+@container flow-panel (width < 800px) {
+  .flow-copy-icon { display: none; }
+  .flow-copy-text { display: inline-flex; }
+  .flow-compact-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block-end: var(--space-8);
+    color: var(--text-caption);
+  }
+  .flow-compact-controls label { display: flex; align-items: center; gap: var(--space-8); }
+  .flow-scenario-label { display: inline; }
+  .flow-table .flow-scenario-icon { display: none; }
+  .flow-list .flow-table[data-slot="table"] > tbody > tr { position: relative; background: var(--card); }
+  .flow-list .flow-table[data-slot="table"] > tbody > tr[data-state="selected"] { background: var(--accent); }
+  .flow-list .flow-table[data-row-style="cards"] > tbody > tr > :is(th, td) {
+    block-size: auto;
+    background: transparent;
+  }
+  .flow-table[data-slot="table"] > tbody > tr > .flow-select-cell { display: none; }
+  .flow-table[data-slot="table"][data-selecting] > tbody > tr > .flow-select-cell {
+    display: block;
+    position: absolute;
+    inset-block-start: var(--space-12);
+    inset-inline-start: var(--space-12);
+    width: auto;
+    padding: 0;
+  }
+  .flow-table[data-slot="table"] > tbody > tr > .flow-actions-cell {
+    position: absolute;
+    inset-block-start: var(--space-4);
+    inset-inline-end: var(--space-8);
+  }
+  .flow-list .flow-table[data-slot="table"] > tbody > tr > .flow-actions-cell { width: auto; padding: 0; border: 0; }
+  .flow-table[data-slot="table"] > tbody > tr > .flow-name-cell {
+    min-inline-size: 0;
+    padding-inline: 0 var(--space-32);
+  }
+  .flow-table[data-slot="table"][data-selecting] > tbody > tr > .flow-name-cell { padding-inline-start: var(--space-32); }
+  .flow-phone > span { white-space: normal; }
+  .flow-table[data-slot="table"] > tbody > tr > td:nth-child(3) { border-block-start: 1px solid var(--border); }
+  .flow-table[data-slot="table"] > tbody > tr > td:not(.flow-select-cell, .flow-actions-cell):nth-child(odd) { padding-inline: 0 var(--space-8); }
+  .flow-table[data-slot="table"] > tbody > tr > td:not(.flow-select-cell, .flow-actions-cell):nth-child(even) { padding-inline: var(--space-8) 0; }
+}

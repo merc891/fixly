@@ -22,17 +22,6 @@ const inputTypes = [
 
 type InputVariant = typeof inputTypes[number]
 
-function formatNumberInput(value: string, phone: boolean) {
-  let digits = value.replace(/\D/g, '')
-  if (phone) {
-    if (value.startsWith('+7') || (digits.length >= 11 && /^[78]/.test(digits))) digits = digits.slice(1)
-    digits = digits.slice(0, 10)
-    if (!digits) return ''
-    return '+7 ' + [digits.slice(0, 3), [digits.slice(3, 6), digits.slice(6, 8), digits.slice(8)].filter(Boolean).join('-')].filter(Boolean).join(' ')
-  }
-  return digits.slice(0, 9).match(/.{1,3}/g)?.join('-') ?? ''
-}
-
 function VariantInput({ variant, revealPassword, onValueChange, onChange, ...props }: Omit<ComponentProps<'input'>, 'value' | 'defaultValue'> & {
   variant: InputVariant
   revealPassword?: boolean
@@ -54,6 +43,7 @@ function VariantInput({ variant, revealPassword, onValueChange, onChange, ...pro
       {...props}
       onChange={onChange}
       type={revealPassword ? 'text' : variant.type}
+      mask={variant.key === 'phone' ? 'phone' : variant.key === 'mask' ? 'kpp' : undefined}
       inputMode={format ? (variant.key === 'phone' ? 'tel' : 'numeric') : undefined}
       pattern={'pattern' in variant ? variant.pattern : undefined}
       placeholder={'placeholder' in variant ? variant.placeholder : undefined}
@@ -138,18 +128,7 @@ function InteractiveInput({ variant, labeled, disabled }: { variant: InputVarian
               aria-invalid={invalid || undefined}
               aria-describedby={invalid ? `${id}-error` : undefined}
               onValueChange={() => setStatus('idle')}
-              onChange={(event) => {
-                if (variant.key === 'mask' || variant.key === 'phone') {
-                  const input = event.currentTarget
-                  const before = input.value.slice(0, input.selectionStart ?? input.value.length)
-                  const phone = variant.key === 'phone'
-                  const value = formatNumberInput(input.value, phone)
-                  const caret = formatNumberInput(before, phone).length
-                  input.value = value
-                  input.setSelectionRange(caret, caret)
-                }
-                setStatus('idle')
-              }}
+              onChange={() => setStatus('idle')}
             />
             {canReveal && (
               <Button
@@ -200,12 +179,11 @@ export function ComboboxExample() {
         <Field className="w-full max-w-56 gap-1">
           <FieldLabel htmlFor="combobox-cities">Несколько городов</FieldLabel>
           <Combobox multiple items={cities} value={selectedCities} onValueChange={setSelectedCities}>
-            <ComboboxInput id="combobox-cities" placeholder="Введите город" />
+            <ComboboxInput id="combobox-cities" placeholder="Введите город" countForms={['город', 'города', 'городов']} />
             <ComboboxContent>
               {(city: string) => <ComboboxItem key={city} value={city} checkbox>{city}</ComboboxItem>}
             </ComboboxContent>
           </Combobox>
-          <output className="text-muted-foreground [font:var(--type-12)]">{selectedCities.join(', ')}</output>
         </Field>
       </section>
     </div>

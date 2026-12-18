@@ -98,7 +98,7 @@ function FloatingNotice({ onDismiss, ...props }: FloatingNoticeProps) {
   }, [closing, onDismiss])
 
   return (
-    <div ref={notice} className="offer-request-notice" data-closing={closing || undefined}>
+    <div ref={notice} className="offer-request-notice floating-alert-motion" data-closing={closing || undefined}>
       <OfferRequestAlert {...props} onDismiss={close} />
     </div>
   )

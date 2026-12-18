@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/badge'
 import { FieldLegend, FieldSet } from '@/components/ui/field'
 import { RadioGroup, RadioGroupOption } from '@/components/ui/radio-group'
 
@@ -54,6 +55,7 @@ export function RadioGroupExample() {
           {([
             { variant: 'cards', title: 'С обводкой' },
             { variant: 'filled-cards', title: 'На сером фоне' },
+            { variant: 'white-cards', title: 'Белые плашки' },
           ] as const).map(({ variant, title }) => (
             <FieldSet key={variant} className="max-w-sm">
               <FieldLegend variant="label">{title}</FieldLegend>
@@ -64,6 +66,20 @@ export function RadioGroupExample() {
               </RadioGroup>
             </FieldSet>
           ))}
+          <FieldSet className="max-w-sm rounded-(--radius-card) bg-secondary p-(--space-16)">
+            <FieldLegend variant="label">Белые плашки с описанием</FieldLegend>
+            <RadioGroup variant="white-cards" aria-label="Сценарий разговора" defaultValue="company">
+              <RadioGroupOption value="company" description="Оператор представится сервисной компанией">Компания</RadioGroupOption>
+              <RadioGroupOption value="master" description="Оператор ответит от имени мастера">Частный мастер</RadioGroupOption>
+            </RadioGroup>
+          </FieldSet>
+          <FieldSet className="max-w-sm rounded-(--radius-card) bg-secondary p-(--space-16)">
+            <FieldLegend variant="label">С бейджами</FieldLegend>
+            <RadioGroup variant="white-cards" aria-label="Выбор оффера" defaultValue="odor">
+              <RadioGroupOption value="odor" badges={<><Badge variant="secondary">до 1 900 ₽</Badge><Badge variant="secondary">3 города</Badge></>}>Устранение запахов</RadioGroupOption>
+              <RadioGroupOption value="mold" badges={<><Badge variant="secondary">до 2 100 ₽</Badge><Badge variant="secondary">3 города</Badge></>}>Удаление плесени и грибка</RadioGroupOption>
+            </RadioGroup>
+          </FieldSet>
           <FieldSet className="max-w-sm">
             <FieldLegend variant="label">С заголовком и описанием</FieldLegend>
             <RadioGroup variant="filled-cards" aria-label="Вид статистики" defaultValue="standard">

@@ -1,3 +1,7 @@
+import postbackBellArt from '../../assets/onboarding/step-postback.png'
+import postbackArt from '../../assets/onboarding/step-postback-transfer.png'
+import snippetArt from '../../assets/onboarding/step-js-snippet.png'
+import { Pencil, Copy, Archive } from 'lucide-react'
 import { createContext, useContext, useLayoutEffect, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
 import { sitePath } from '@/lib/site-path'
@@ -9,8 +13,10 @@ import { Badge } from '@/components/ui/badge'
 import { PercentBadge } from '@/components/ui/percent-badge'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { FieldHint } from '@/components/ui/field-hint'
 import { FilterButton } from '@/components/ui/filter-button'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { Accordion, AccordionContent, AccordionHeader, AccordionTrigger } from '@/components/ui/accordion'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel'
 import { CarouselPagination } from '@/components/ui/carousel-pagination'
@@ -18,9 +24,11 @@ import { IconButton, IconButtonSurface } from '@/components/ui/icon-button'
 import { IconBadge } from '@/components/ui/icon-badge'
 import { Link } from '@/components/ui/link'
 import { NotificationCount } from '@/components/ui/notification-count'
+import { TablePagination } from '@/components/ui/pagination'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { NativeSelect } from '@/components/ui/native-select'
 import { NavigationItem } from '@/components/ui/navigation-item'
+import { Spinner } from '@/components/ui/spinner'
 import { SimpleTable } from '@/components/ui/table'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { EventsPanel, EventsBellLink, useDashboardEvents } from '@/features/dashboard/events-panel'
@@ -37,6 +45,7 @@ import { RadioGroupExample } from '@/features/design-system/radio-group-example'
 import { FileUploadExample } from '@/features/design-system/file-upload-example'
 import { SidebarExample, TopNavigationExample } from '@/features/design-system/navigation-examples'
 import { CheckboxExample } from '@/features/design-system/checkbox-example'
+import { ToastExample } from '@/features/design-system/toast-example'
 import { SwitchExample } from '@/features/design-system/switch-example'
 import { ComboboxExample, InputExample } from '@/features/design-system/input-examples'
 import { EmptyStateExamples } from '@/features/design-system/empty-state-examples'
@@ -57,7 +66,7 @@ const colorFamilies = [
   { title: 'Синие, сине-серые и индиго', shades: ['blue', 'indigo-pale', 'slate-pale', 'slate-light', 'caption', 'slate-muted', 'slate', 'indigo-deep', 'ink'] },
   { title: 'Фиолетовые', shades: ['purple-pale', 'lavender', 'lavender-soft', 'lavender-strong', 'lavender-logo', 'purple-light', 'purple', 'violet'] },
   { title: 'Персиковые и красные', shades: ['salmon', 'peach', 'coral-red', 'danger'] },
-  { title: 'Зелёные', shades: ['lime-pale', 'lime', 'green', 'green-deep'] },
+  { title: 'Зелёные', shades: ['lime-pale', 'lime', 'green', 'green-medium', 'green-deep'] },
   { title: 'Бирюзовые', shades: ['turquoise', 'teal'] },
 ].map(({ title, shades }) => ({ title, names: shades.map(shade => `fixly-${shade}`) }))
 const ungroupedColors = colorPrimitives.filter(name => !colorFamilies.some(family => family.names.includes(name)))
@@ -91,9 +100,15 @@ function ColorSwatch({ name, hex, foreground }: SwatchColor & { foreground?: Swa
 }
 
 function ColorCard({ name, hex, label, foreground }: SwatchColor & { label?: string; foreground?: SwatchColor }) {
+  const swatchHex = hex || tokenDeclarations.get(colorPrimitive(name))
+  const swatchForeground = foreground && {
+    ...foreground,
+    hex: foreground.hex || tokenDeclarations.get(colorPrimitive(foreground.name)),
+  }
+
   return (
     <li className="catalog-color-card">
-      <ColorSwatch name={name} hex={hex} foreground={foreground} />
+      <ColorSwatch name={name} hex={swatchHex} foreground={swatchForeground} />
       <span>
         <code title={label ? `--${colorPrimitive(name)}` : undefined}>--{name}</code>
         {foreground && <code title={`--${colorPrimitive(foreground.name)}`}>--{foreground.name}</code>}
@@ -118,6 +133,7 @@ const colorPairs = [
 const standaloneColorRoles = [
   ['heading', 'Заголовки'],
   ['text-caption', 'Подписи'],
+  ['text-success', 'Текст статуса успешного действия на светлом фоне'],
   ['border', 'Границы и разделители'],
   ['input', 'Граница поля'],
   ['ring', 'Контур фокуса'],
@@ -208,6 +224,7 @@ const sections = [
   ['Блоки', [['top-navigation', 'Верхняя навигация'], ['sidebar-navigation', 'Боковое меню']]],
   ['Паттерны', [['animation', 'Анимация'], ['dates', 'Даты'], ['tab-options', 'Опции во вкладках'], ['responsive-filters', 'Адаптивные фильтры'], ['empty-states', 'Нулевые состояния']]],
   ['Компоненты', [
+    ['accordion', 'Accordion'],
     ['alert', 'Alert'],
     ['feedback', 'Avatar'],
     ['badges', 'Badge'],
@@ -228,16 +245,19 @@ const sections = [
     ['link', 'Link'],
     ['navigation-item', 'NavigationItem'],
     ['notification-count', 'NotificationCount'],
+    ['pagination', 'Pagination'],
     ['percent-badge', 'PercentBadge'],
     ['progress', 'Progress'],
     ['radio-group', 'RadioGroup'],
     ['separator', 'Separator'],
     ['sheet', 'Sheet'],
     ['skeleton', 'Skeleton'],
+    ['spinner', 'Spinner'],
     ['switch', 'Switch'],
     ['table', 'Table'],
     ['tabs', 'Tabs'],
     ['textarea', 'Textarea'],
+    ['toast', 'Toast'],
     ['toggle', 'Toggle'],
     ['tooltip', 'Tooltip'],
   ]],
@@ -302,17 +322,22 @@ function DemoButton({ children, ...props }: ComponentProps<typeof Button>) {
   )
 }
 
-function ArrowDisclosureExample() {
-  const [open, setOpen] = useState(true)
+function ArrowDisclosureExample({ initiallyOpen = true }: { initiallyOpen?: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen)
+  const title = initiallyOpen ? 'Первые шаги' : 'Настройте телефонию'
 
   return (
-    <Collapsible className="catalog-example" open={open} onOpenChange={setOpen}>
-      <div className="catalog-inline">
-        <strong>Первые шаги</strong>
-        <CollapsibleTrigger render={<ArrowButton direction={open ? 'up' : 'down'} aria-label={open ? 'Свернуть первые шаги' : 'Развернуть первые шаги'} />} />
-      </div>
-      <CollapsibleContent>Укажите реквизиты для выплат.</CollapsibleContent>
-    </Collapsible>
+    <Accordion className="dashboard-setup" open={open} onOpenChange={setOpen}>
+      <AccordionHeader className="dashboard-setup-header">
+        <h3 className="text-heading [font:var(--type-16)]">{title}</h3>
+        <div><AccordionTrigger open={open} label={title} /></div>
+      </AccordionHeader>
+      <AccordionContent>
+        <Card size="sm" className="mt-(--panel-heading-gap) rounded-(--radius-panel)">
+          <CardContent>{initiallyOpen ? 'Укажите реквизиты для выплат' : 'Получите номер Fixly или подключите свой'}</CardContent>
+        </Card>
+      </AccordionContent>
+    </Accordion>
   )
 }
 
@@ -383,6 +408,10 @@ function OfferCardExample() {
           </section>
         ))}
         <section className="grid gap-(--space-12)">
+          <h3 className="catalog-state-label">В форме создания потока</h3>
+          <OfferCard offer={offerCardExamples[0].offer} state={offerCardExamples[0].state} variant="summary" summaryCities={34} />
+        </section>
+        <section className="grid gap-(--space-12)">
           <h3 className="catalog-state-label">Предложение идеи</h3>
           <OfferIdeaCard />
         </section>
@@ -396,6 +425,11 @@ function OfferCardExample() {
 function EventsBellLinkExamples() {
   const inbox = useDashboardEvents()
   return <><EventsBellLink controller={inbox} moderation /><EventsBellLink controller={inbox} /></>
+}
+
+function PaginationExample() {
+  const [page, setPage] = useState(1)
+  return <TablePagination page={page} count={5} onChange={setPage} />
 }
 
 function CarouselPaginationExample() {
@@ -529,8 +563,10 @@ export function DesignSystem() {
               <h3>Композиция</h3>
               <p>Один предмет в три четверти, передняя часть направлена справа налево. В карточке предмет выглядывает из правого нижнего угла. Верх оставляем свободным для бейджей.</p>
               <p>Проверяйте сочетание цветов в карточке, где нижняя часть предмета может обрезаться. Сверху оставляйте хорошо видимую светло-лавандовую поверхность рядом с тёмно-фиолетовыми деталями. Тёмным может быть целый элемент, например пружина мышеловки или курок пульверизатора. Для точечного акцента подойдёт графитовый или чёрный.</p>
+              <h3>Наведение на карточку</h3>
+              <p>При наведении на любую часть карточки оффера или карточки незавершённого шага в блоке «Первые шаги» фон иллюстрации меняется на Fixly Lavender Strong (#B299FF). Размер и положение иллюстрации сохраняются. Обводка служит для обозначения клавиатурного фокуса.</p>
               <h3>Кадрирование в Offer Card</h3>
-              <p>В каталоге ширина карточки — 212 px, область иллюстрации — 188 × 140 px. Для одиночного предмета выравниваем верхнюю видимую точку по линии в 57 px от верха фона. При уменьшении кадра сохраняем пропорции и положение линии (57/140 высоты). У сезонной дезинсекции верх крыла располагаем на трети высоты кадра, хоботок и травинку — у нижнего края. Масштаб подбираем для каждого силуэта по образцу. При наведении на карточку фон иллюстрации меняется на Fixly Lavender Strong (#B299FF), масштаб предмета сохраняется.</p>
+              <p>В каталоге ширина карточки — 212 px, область иллюстрации — 188 × 140 px. Для одиночного предмета выравниваем верхнюю видимую точку по линии в 57 px от верха фона. При уменьшении кадра сохраняем пропорции и положение линии (57/140 высоты). У сезонной дезинсекции верх крыла располагаем на трети высоты кадра, хоботок и травинку — у нижнего края. Масштаб подбираем для каждого силуэта по образцу.</p>
               <h3>Офферы для бизнеса</h3>
               <p>Для бизнес-офферов используем две отдельные иллюстрации. На заднем плане — стопка из трёх крупных монет из светлого полупрозрачного стекла с белыми бликами и лёгкой лавандовой кромкой. Видимый край стопки начинается примерно в четверти ширины кадра слева, верхняя монета — примерно на двух пятых высоты. Предмет услуги перекрывает стопку справа. Нижний и правый края карточки обрезают композицию, верхняя полоса остаётся свободной для бейджей.</p>
               <h3>Формат иллюстрации</h3>
@@ -554,7 +590,7 @@ export function DesignSystem() {
             <section id="onboarding-illustrations" aria-labelledby="onboarding-illustrations-title">
               <h2 id="onboarding-illustrations-title">Иллюстрации онбординга</h2>
               <div className="catalog-art-grid">
-                {setupSteps.map(({ title, image }) => (
+                {[...setupSteps, { title: 'JS-сниппет', image: snippetArt }, { title: 'Постбэки', image: postbackArt }, { title: 'Колокольчик', image: postbackBellArt }].map(({ title, image }) => (
                   <figure key={image}>
                     <a href={image} aria-label={`Открыть исходник — ${title}`} className="catalog-art-original">
                       <img src={image} alt="" loading="lazy" />
@@ -594,8 +630,11 @@ export function DesignSystem() {
         <CatalogSection id="spacing" title="Отступы">
           <div className="catalog-dimensions"><DimensionList tokens={spaces} label="Шкала отступов" /></div>
           <h2 className="catalog-spacing-guide-title">Как применять отступы</h2>
+          <p>От заголовка блока или строки заголовка с действиями до видимой плашки, карточек или таблицы — <strong>16 px</strong>: <code>--panel-heading-gap</code> (<code>--space-16</code>). Правило действует на всех ширинах: сводка, причины отказов, офферы, информация и новости оффера, воронка, динамика, статистика, параметры потока. Измеряйте от нижнего края самого заголовка: высота строки, дата, счётчик или кнопка рядом не должны добавлять пустой отступ. Заголовок выравнивайте по нижнему краю строки. У таблиц учитывайте расстояние до первой видимой строки.</p>
+          <p>От содержимого самостоятельного блока до заголовка следующего внутри общей секции — <strong>32 px</strong> (<code>--space-32</code>), например от карточки меток потока до заголовка «Постбэки».</p>
           <p>От нижнего края блока с заголовком страницы до верхнего края первого блока контента оставляйте <strong>32 px</strong> на любой ширине экрана. Используйте <code>--page-heading-gap</code> (<code>--space-32</code>). Если страница начинается с фильтров, отмеряйте отступ до блока фильтров.</p>
-          <p>От нижнего края панели поиска и фильтров до заголовков колонок таблицы оставляйте <strong>24 px</strong> на любой ширине экрана. Если таблица показана карточками, отмеряйте до первой карточки. Используйте <code>--table-toolbar-gap</code> (<code>--space-24</code>).</p>
+          <p>Исключение для навигационных табов с подчёркиванием: от нижнего края табов до серой плашки контента — <strong>8 px</strong> на любой ширине. Используйте <code>--tabs-panel-gap</code> (<code>--space-8</code>), как в деталях оффера. К этому переходу правило 24 px для фильтров не применяется.</p>
+          <p>От нижнего края панели поиска, фильтров или выбора периода до начала контента оставляйте <strong>24 px</strong> на любой ширине экрана: каталог офферов, список потоков, статистика, детали оффера и потока. Отмеряйте до серой панели, карточек, графика или заголовков колонок таблицы. Если таблица показана карточками, отмеряйте до первой карточки. Используйте <code>--table-toolbar-gap</code> (<code>--space-24</code>).</p>
           {[
             { mode: 'desktop', title: 'Десктоп', width: 'От 1280 px', vertical: 40, inset: 24 },
             { mode: 'mobile', title: 'Мобильная версия', width: 'Меньше 1280 px', vertical: 32, inset: 20 },
@@ -698,6 +737,14 @@ export function DesignSystem() {
               </li>
             </ul>
           </section>
+        </CatalogSection>
+
+        <CatalogSection id="accordion" title="Accordion">
+          <p>Сворачиваемая панель с круглой кнопкой со стрелкой. Нажатие на строку заголовка раскрывает или сворачивает панель. При наведении на строку заголовок подсвечивается цветом Primary. В строке может быть индикатор прогресса или статус. Анимация учитывает настройку уменьшения движения.</p>
+          <div className="grid gap-(--space-16)">
+            <ArrowDisclosureExample />
+            <ArrowDisclosureExample initiallyOpen={false} />
+          </div>
         </CatalogSection>
 
         <CatalogSection id="alert" title="Alert">
@@ -882,6 +929,13 @@ export function DesignSystem() {
                 </dl>
               </div>
               <div className="catalog-component-row catalog-button-state-section">
+                <h2>Primary · основное действие на мобильном</h2>
+                <dl className="catalog-control-states">
+                  {buttonStates.map(([state, label]) => <div key={state}><dt>{label}</dt><dd inert><IconButton variant="primary" data-preview={state} disabled={state === 'disabled'} aria-label="Редактировать"><Pencil /></IconButton></dd></div>)}
+                </dl>
+                <p>Кнопка 40 × 40 px, иконка 20 × 20 px, штрих 1,5 px. Первой в адаптивной панели показывайте primary-кнопку, затем остальные действия и прокручиваемые табы.</p>
+              </div>
+              <div className="catalog-component-row catalog-button-state-section">
                 <h2>White · компактный</h2>
                 <dl className="catalog-control-states">
                   {[...buttonStates, ['selected', 'Нажатая'] as const].map(([state, label]) => (
@@ -947,6 +1001,7 @@ export function DesignSystem() {
 
         <CatalogSection id="dropdown-menu" title="DropdownMenu">
           <p>На страницах со списками и в формах Drawer выпадающие списки используют обводку. Перед значением можно добавить иконку размером 20 × 20 px со штрихом 1,5 px.</p>
+          <p>При множественном выборе показывайте название одного выбранного пункта или количество с названием сущности, например «2 города» или «5 потоков».</p>
           <DropdownMenuExample />
         </CatalogSection>
 
@@ -960,6 +1015,7 @@ export function DesignSystem() {
 
         <CatalogSection id="combobox" title="Combobox">
           <p>Комбобокс использует обводку в фильтрах и формах Drawer.</p>
+          <p>Если выбрано несколько пунктов, в закрытом поле показывайте количество с названием сущности, например «2 города». При открытии поля доступен поиск.</p>
           <ComboboxExample />
         </CatalogSection>
 
@@ -1014,6 +1070,11 @@ export function DesignSystem() {
             <NotificationCount count={9} />
             <span>20 × 20 px · Type Percent</span>
           </div>
+        </CatalogSection>
+
+        <CatalogSection id="pagination" title="Pagination">
+          <p>Размещайте постраничную навигацию по центру под таблицей. Активная страница и кнопка под указателем используют заливку.</p>
+          <PaginationExample />
         </CatalogSection>
 
         <CatalogSection id="percent-badge" title="PercentBadge">
@@ -1080,13 +1141,20 @@ export function DesignSystem() {
           <p>Примеры состояний без данных и правила оформления собраны на странице <Link href="#empty-states">«Нулевые состояния»</Link>.</p>
         </CatalogSection>
 
+        <CatalogSection id="spinner" title="Spinner">
+          <div className="catalog-example"><Spinner /></div>
+          <p>Индикатор загрузки размером 24 × 24 px. Цвет задаёт токен <code>--icon-subtle</code>. При поиске спиннер вращается по центру выдачи поверх статичных скелетонов.</p>
+        </CatalogSection>
+
         <CatalogSection id="animation" title="Анимация">
           <div className="grid min-w-0 gap-(--space-32)">
             <ol className="grid list-decimal gap-(--space-8) ps-(--space-20)">
               <li>При наведении и уходе указателя плавно меняйте цвет фона, обводки, текста и иконок, если эти цвета отличаются между состояниями.</li>
               <li>Используйте длительность 150 мс (<code>--interaction-color-duration</code>), кривую <code>ease-in-out</code> (<code>--interaction-color-ease</code>) и нулевую задержку.</li>
               <li>Задавайте переход в основном состоянии компонента, чтобы он работал в обе стороны. Если цвет меняется у вложенного элемента, задавайте переход на нём.</li>
-              <li>При переключении вкладки, состояния экрана или показателя, а также при обновлении выдачи после фильтрации, сортировки или поиска плавно проявляйте новый контент за 150 мс с кривой <code>ease-in-out</code>. При включённом уменьшении движения сохраняйте переход прозрачности. Обновляйте выдачу сразу и запускайте переход, когда меняется состав или порядок результатов.</li>
+              <li>При переключении вкладки, состояния экрана или показателя, а также при обновлении выдачи после фильтрации, сортировки или поиска плавно проявляйте доступный контент за 150 мс с кривой <code>ease-in-out</code>. При включённом уменьшении движения сохраняйте переход прозрачности. Запускайте переход, когда меняется состав или порядок результатов.</li>
+              <li>Во время поиска показывайте статичные скелетоны из нулевого состояния. По центру выдачи поверх них вращается серый спиннер размером 24 × 24 px. В демо выдача обновляется через одну секунду после изменения запроса и сразу после очистки поля.</li>
+              <li>При сворачивании и раскрытии меню и аккордеонов одновременно меняйте размер панели и прозрачность содержимого. Используйте кривую бокового меню и длительность 280 мс. При включённом уменьшении движения сократите переход до 160 мс.</li>
             </ol>
             <div className="catalog-inline">
               <a className={buttonVariants({ variant: 'secondary' })} href="#buttons">Примеры кнопок</a>
@@ -1102,6 +1170,7 @@ export function DesignSystem() {
                 <TabsContent value="avito">Заявки и звонки с объявлений на Авито</TabsContent>
                 <TabsContent value="site">Заявки из формы на сайте</TabsContent>
               </Tabs>
+              <Link href={sitePath('/preview/search-animations')}>Сравнить три анимации поиска</Link>
               <Link href={sitePath('/preview/offers')}>Попробовать фильтры и поиск в офферах</Link>
             </section>
           </div>
@@ -1138,10 +1207,21 @@ export function DesignSystem() {
               <h2 id="responsive-filter-rules">Правила</h2>
               <ol className="grid list-decimal gap-(--space-8) ps-(--space-20)">
                 <li>На десктопе располагайте основные фильтры или поиск слева, а дополнительные фильтры и действия — справа в той же строке.</li>
-                <li>На компактной ширине сохраняйте одну строку и ставьте кнопки действий слева. Если фильтры занимают много места, объедините их под кнопкой с иконкой фильтра в начале панели. Выделяйте кнопку, когда внутри есть активные фильтры.</li>
+                <li>На компактной ширине сохраняйте одну строку и ставьте кнопки действий слева. Основное действие <code>primary</code> ставьте первым, затем кнопку фильтра и остальные действия. Если фильтры занимают много места, объедините их под кнопкой с иконкой фильтра. Выделяйте кнопку, когда внутри есть активные фильтры.</li>
                 <li>Если есть поиск, размещайте его сразу после кнопок и растягивайте на всё оставшееся место.</li>
                 <li>Если поиска нет, размещайте вкладки или другие элементы выбора после кнопок. При нехватке места прокручивайте эту часть горизонтально, оставляя кнопки на месте.</li>
               </ol>
+            </section>
+            <section className="catalog-viewport-demo">
+              <h3>Мобильные действия и периоды</h3>
+              <Tabs defaultValue="week" className="flex-row! w-full max-w-[360px] min-w-0 items-center gap-(--space-8)">
+                <div className="flex shrink-0 gap-(--space-8)">
+                  <IconButton variant="primary" aria-label="Редактировать"><Pencil /></IconButton>
+                  <IconButton aria-label="Дублировать"><Copy /></IconButton>
+                  <IconButton aria-label="Архивировать"><Archive /></IconButton>
+                </div>
+                <div className="min-w-0 overflow-x-auto"><TabsList variant="inverted" aria-label="Период примера"><TabsTrigger value="today">Сегодня</TabsTrigger><TabsTrigger value="week">7 дней</TabsTrigger><TabsTrigger value="month">Месяц</TabsTrigger></TabsList></div>
+              </Tabs>
             </section>
             <section className="catalog-viewport-demo">
               <h3>Десктоп</h3>
@@ -1170,6 +1250,7 @@ export function DesignSystem() {
                 <li>Если у таблицы есть заголовок, размещайте его внутри плашки над колонками. В десктопной таблице статистики показывайте изменение к предыдущему периоду в нейтральной плашке <code>PercentBadge</code> слева от основного значения. Основные значения выравнивайте по правому краю.</li>
                 <li>В мобильных карточках статистики показатели идут по два в строку. Подпись и основное число используют Type 14. Под каждой подписью выравнивайте число и <code>PercentBadge</code> по левому краю. Число стоит первым, плашка — сразу после него.</li>
                 <li>Подписи показателей в карточках офферов используют Type 14 и тот же цвет, что и заголовки колонок таблицы.</li>
+                <li>Для сортировки используйте кнопку в заголовке колонки. Стрелка появляется только у текущей колонки и показывает направление. Повторное нажатие меняет направление. Если таблица сворачивается в карточки, управление сортировкой остаётся доступно в компактных настройках.</li>
               </ol>
               <ViewportExamples
                 desktop={<div className="catalog-table-viewport"><OfferTableExample showAll /></div>}
@@ -1218,6 +1299,11 @@ export function DesignSystem() {
           <TextareaExample />
         </CatalogSection>
 
+        <CatalogSection id="toast" title="Toast">
+          <p>Показывайте результат действия в уведомлении с оформлением Alert. Тост с действиями по выбранным строкам остаётся на экране до снятия выбора или выполнения действия.</p>
+          <ToastExample />
+        </CatalogSection>
+
         <CatalogSection id="toggle" title="Toggle">
           <ToggleExample />
         </CatalogSection>
@@ -1236,6 +1322,11 @@ export function DesignSystem() {
                   <TooltipContent id="approval-tooltip">Доля подтверждённых лидов за выбранный период</TooltipContent>
                 </Tooltip>
               </div>
+            </section>
+            <section className="catalog-example">
+              <h2>Подсказка к подписи</h2>
+              <p>Между подписью и кнопкой подсказки оставляйте 8 px</p>
+              <Label hint={<FieldHint label="Подсказка к телефонии">Выберите свой номер, номер системы или приём заявок без номера</FieldHint>}>Телефония</Label>
             </section>
           </div>
         </CatalogSection>

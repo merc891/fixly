@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react'
 import avito from '../../assets/icons/avito.svg?no-inline'
 import stats from '../../assets/icons/untitled-ui/bar-chart-square-02.svg?no-inline'
 import bank from '../../assets/icons/untitled-ui/bank.svg?no-inline'
+import company from '../../assets/icons/untitled-ui/building-06.svg?no-inline'
 import calendar from '../../assets/icons/untitled-ui/calendar.svg?no-inline'
 import chevronLeft from '../../assets/icons/untitled-ui/chevron-left.svg?no-inline'
 import chevronRight from '../../assets/icons/untitled-ui/chevron-right.svg?no-inline'
@@ -32,7 +33,7 @@ import users from '../../assets/icons/untitled-ui/users-01.svg?no-inline'
 import wallet from '../../assets/icons/untitled-ui/wallet-02.svg?no-inline'
 import zap from '../../assets/icons/untitled-ui/zap-fast.svg?no-inline'
 
-const icons = { stats, check, clock, file, filter, help, image, grid, lock, pin, tag, target, trash, upload, wallet, branch, chat, users, phone, avito, referrals, zap, user, bank, key, logout, eye, eyeOff, calendar, chevronLeft, chevronRight }
+const icons = { stats, check, clock, file, filter, help, image, grid, lock, pin, tag, target, trash, upload, wallet, branch, chat, users, phone, avito, referrals, zap, user, bank, company, key, logout, eye, eyeOff, calendar, chevronLeft, chevronRight }
 
 export type IconName = keyof typeof icons
 export type IconSize = 'badge' | 'inline' | 'large' | '32'

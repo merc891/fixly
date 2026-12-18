@@ -1,13 +1,18 @@
-import { useMemo, useRef, useState } from 'react'
+import { flowStatisticsRecords } from '@/features/flows/flow-statistics'
+import type { Flow } from '@/features/flows/flows-data'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Download } from 'lucide-react'
 
 import { CompactFilterDrawer } from '@/components/ui/compact-filter-drawer'
+import { TablePagination } from '@/components/ui/pagination'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@/components/ui/icon-button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Tabs, TabsContent } from '@/components/ui/tabs'
 import { DashboardMetricCard, DashboardMetricCards } from '@/features/dashboard/dashboard-metric-card'
 import { rangeLabel } from '@/features/dashboard/dashboard-data'
+import { useDemoSearch } from '@/lib/use-demo-search'
 import '@/styles/statistics.css'
 
 import { GroupControl, ManageViews, PeriodControl, ReportFilterPanel, SaveView, SortControl, ViewControl } from './statistics-controls'
@@ -16,7 +21,7 @@ import {
   type ChartMetric, type Expandable, type Metric, type ReportFilters, type ReportGroup, type ReportPeriod, type ReportRow, type ReportSort,
 } from './statistics-data'
 import { StatisticsDynamics } from './statistics-dynamics'
-import { pageSize, ReportPagination, ReportTable, ReportTrend } from './statistics-table'
+import { pageSize, ReportTable, ReportTrend } from './statistics-table'
 
 type Configuration = {
   period: ReportPeriod; group: ReportGroup; filters: ReportFilters
@@ -113,15 +118,53 @@ function exportReport({ rows, total, group, fileDate }: {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export function StatisticsReport({ hasHistory = true }: { hasHistory?: boolean }) {
+export function StatisticsReport({ hasHistory = true, flowId, flowEntry }: { hasHistory?: boolean; flowId?: string; flowEntry?: Flow }) {
   const [saved, setSaved] = useState(readViews)
   const [view, setView] = useState(() => saved.views.some(({ id }) => id === saved.defaultView) ? saved.defaultView : 'standard')
-  const [report, setReport] = useState(() => saved.views.find(({ id }) => id === saved.defaultView)?.report ?? standardView)
+  const [report, setReport] = useState<Configuration>(() => {
+    if (flowId) {
+      const flowRecord = (flowEntry ? flowStatisticsRecords(flowEntry) : recordsForFilters({})).find((row) => row.flow.startsWith('#' + flowId + ' '))
+      return { ...standardView, period: 'week', filters: { flow: [flowRecord?.flow ?? '#' + flowId] } }
+    }
+    return saved.views.find(({ id }) => id === saved.defaultView)?.report ?? standardView
+  })
   const [manage, setManage] = useState(false)
   const viewTrigger = useRef<HTMLButtonElement>(null)
   const saveTrigger = useRef<HTMLButtonElement>(null)
+  const toolbar = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const media = window.matchMedia('(width < 768px)')
+    let frame = 0
+    function updatePosition() {
+      const element = toolbar.current
+      if (!element) return
+      const boundary = element.closest('.statistics-report')?.querySelector('.statistics-results')
+      const top = parseFloat(getComputedStyle(element).top) || 0
+      const offset = media.matches && boundary
+        ? Math.min(0, boundary.getBoundingClientRect().top - top - element.offsetHeight)
+        : 0
+      element.style.setProperty('--sticky-filter-offset', offset + 'px')
+    }
+    function scheduleUpdate() {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(updatePosition)
+    }
+    const observer = new ResizeObserver(scheduleUpdate)
+    const report = toolbar.current?.closest('.statistics-report')
+    if (report) observer.observe(report)
+    window.addEventListener('scroll', scheduleUpdate, { passive: true })
+    window.addEventListener('resize', scheduleUpdate)
+    scheduleUpdate()
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+      window.removeEventListener('scroll', scheduleUpdate)
+      window.removeEventListener('resize', scheduleUpdate)
+    }
+  }, [])
+
   const filterTrigger = useRef<HTMLButtonElement>(null)
-  const [query, setQuery] = useState('')
+  const { query, setQuery, isSearching } = useDemoSearch()
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState('')
 
@@ -130,13 +173,43 @@ export function StatisticsReport({ hasHistory = true }: { hasHistory?: boolean }
   const tableGroup = getReportTableGroup(report.group, days)
   const searchHint = searchHints[tableGroup]
   const periodTab = quickPeriods.find((key) => key === report.period) ?? 'custom'
-  const records = useMemo(() => hasHistory ? recordsForFilters(report.filters) : [], [report.filters, hasHistory])
+  const records = useMemo(() => {
+    if (!hasHistory) return []
+    if (flowEntry && report.filters.flow?.some((value) => value.startsWith('#' + flowEntry.id + ' '))) {
+      return flowStatisticsRecords(flowEntry).filter((record) => filterKeys.every((key) =>
+        !report.filters[key]?.length || report.filters[key]!.includes(record[key])))
+    }
+    return recordsForFilters(report.filters)
+  }, [report.filters, hasHistory, flowEntry])
   const { rows, total, hasRecords } = useMemo(() => buildReport(records, range, tableGroup, query, report.sort, true),
     [records, range.from, range.to, tableGroup, query, report.sort])
   const hasFilters = filterKeys.some((key) => report.filters[key]?.length)
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize))
   const currentPage = Math.min(page, pageCount)
   const offset = (currentPage - 1) * pageSize
+
+  const resultsSection = useRef<HTMLElement>(null)
+  const previousTableHeight = useRef<number | null>(null)
+  function changeTableGroup(group: ReportGroup) {
+    if (group === tableGroup) return
+    previousTableHeight.current = resultsSection.current?.getBoundingClientRect().height ?? null
+    updateReport({ group })
+  }
+  useLayoutEffect(() => {
+    const section = resultsSection.current
+    const from = previousTableHeight.current
+    previousTableHeight.current = null
+    if (!section || from === null) return
+    const to = section.getBoundingClientRect().height
+    if (from === to) return
+    const styles = getComputedStyle(section)
+    const duration = styles.getPropertyValue('--collapse-duration').trim()
+    const transition = section.animate(
+      [{ height: from + 'px', overflow: 'clip' }, { height: to + 'px', overflow: 'clip' }],
+      { duration: parseFloat(duration), easing: styles.getPropertyValue('--overlay-ease').trim() }
+    )
+    return () => transition.cancel()
+  }, [tableGroup])
 
   function updateReport(patch: Partial<Configuration>) {
     setReport((current) => ({ ...current, ...patch }))
@@ -178,8 +251,7 @@ export function StatisticsReport({ hasHistory = true }: { hasHistory?: boolean }
     if (view === id) selectView('standard')
   }
 
-  const sortControl = <SortControl group={tableGroup} value={report.sort} onChange={(sort) => updateReport({ sort })} />
-  const groupControl = <GroupControl value={tableGroup} days={days} onChange={(group) => updateReport({ group })} />
+  const groupControl = <GroupControl value={tableGroup} days={days} onChange={changeTableGroup} />
   const tableFiltersActive = tableGroup !== standardView.group
     || report.sort.key !== standardView.sort.key || report.sort.direction !== standardView.sort.direction
 
@@ -188,7 +260,7 @@ export function StatisticsReport({ hasHistory = true }: { hasHistory?: boolean }
       const preset = quickPeriods.find((key) => key === next)
       if (preset) updateReport({ period: preset })
     }}>
-      <div className="statistics-toolbar" role="group" aria-label="Настройки отчёта">
+      <div ref={toolbar} className="statistics-toolbar mobile-sticky-filters" role="group" aria-label="Настройки отчёта">
         <div className="statistics-toolbar-fields">
           <ReportFilterPanel triggerRef={filterTrigger} value={report.filters} onApply={(filters, assembly) => {
             if (assembly) selectView(assembly, filters)
@@ -224,34 +296,35 @@ export function StatisticsReport({ hasHistory = true }: { hasHistory?: boolean }
         transitionKey={JSON.stringify([range.from, range.to, report.filters, view])}>
         <section className="preview-analytics statistics-panel fields-on-muted" aria-label="Отчёт по статистике">
           <section aria-labelledby="statistics-funnel-title">
-            <header className="dashboard-stat-heading"><h2 id="statistics-funnel-title">Воронка</h2></header>
+            <header className="dashboard-stat-heading statistics-funnel-heading"><h2 id="statistics-funnel-title">Воронка</h2><span className="supporting-text">{rangeLabel(range, 'date')}</span></header>
             <StatisticsSummary total={total} hasRecords={hasRecords} />
           </section>
           {hasRecords ? (
             <>
               <StatisticsDynamics records={records} range={range} metric={report.metric}
                 onMetric={(metric) => setReport((current) => ({ ...current, metric }))} />
-              <section className="statistics-results" aria-labelledby="statistics-table-title">
-                <ReportTable rows={rows.slice(offset, offset + pageSize)} group={tableGroup} sort={report.sort}
+              <section ref={resultsSection} className="statistics-results" aria-labelledby="statistics-table-title">
+                <ReportTable rows={rows.slice(offset, offset + pageSize)} group={tableGroup} sort={report.sort} isSearching={isSearching}
+                  onSort={(sort) => updateReport({ sort })}
                   search={<Input variant="search" aria-label={searchHint} placeholder={searchHint}
                     value={query} onValueChange={(value) => { setQuery(value); setPage(1) }} />}
                   controls={<>
-                    <div className="filters-wide statistics-table-filter-fields">{sortControl}{groupControl}</div>
+                    <div className="filters-wide statistics-table-filter-fields">{groupControl}</div>
                     <div className="filters-compact">
                       <CompactFilterDrawer title="Фильтры таблицы" variant="white" active={tableFiltersActive}
                         onReset={() => updateReport({ group: standardView.group, sort: standardView.sort })}>
-                        <div className="grid gap-(--space-8)">
-                          <p className="[font:var(--type-16)]">Сортировка</p>
-                          {sortControl}
+                        <div className="statistics-mobile-table-field statistics-compact-sort gap-(--space-4) md:gap-(--space-8)">
+                          <Label className="md:[font:var(--type-16)] md:text-foreground">Сортировка</Label>
+                          <SortControl group={tableGroup} value={report.sort} onChange={(sort) => updateReport({ sort })} />
                         </div>
-                        <div className="grid gap-(--space-8)">
-                          <p className="[font:var(--type-16)]">Группировка</p>
+                        <div className="statistics-mobile-table-field grid gap-(--space-4) md:gap-(--space-8)">
+                          <Label className="md:[font:var(--type-16)] md:text-foreground">Группировка</Label>
                           {groupControl}
                         </div>
                       </CompactFilterDrawer>
                     </div>
                   </>} />
-                <ReportPagination page={currentPage} count={pageCount} onChange={setPage} />
+                {!isSearching && <TablePagination page={currentPage} count={pageCount} onChange={setPage} />}
               </section>
             </>
           ) : (

@@ -75,6 +75,9 @@ export function AvatarExample() {
 
 export function DropdownMenuExample() {
   const [city, setCity] = useState('')
+  const [field, setField] = useState('')
+  const [requiredCity, setRequiredCity] = useState('')
+  const requiredCityError = useId()
   const [period, setPeriod] = useState('90 дней')
   const [cities, setCities] = useState<string[]>([])
 
@@ -91,9 +94,21 @@ export function DropdownMenuExample() {
         <section className="catalog-example">
           <h2>Выбор значения</h2>
           <DropdownMenuSelect label="Город" options={dropdownCities} value={city} onValueChange={setCity} />
-          <DropdownMenuSelect label="Несколько городов" options={dropdownCities} multiple value={cities} onValueChange={setCities} />
+          <DropdownMenuSelect label="Поле из заявки" placeholder="Выберите поле" options={dropdownFields}
+            value={field} onValueChange={setField} />
+          <DropdownMenuSelect label="Несколько городов" options={dropdownCities} multiple
+            countForms={['город', 'города', 'городов']} value={cities} onValueChange={setCities} />
           <DropdownMenuSelect label="Период с иконкой" icon={<FixlyIcon name="calendar" />}
             options={['Вчера', '7 дней', '30 дней', '90 дней']} value={period} onValueChange={setPeriod} />
+        </section>
+        <section className="catalog-example">
+          <h2>Ошибка обязательного выбора</h2>
+          <div className="grid gap-(--space-4)">
+            <DropdownMenuSelect label="Город · Обязательно" options={dropdownCities} value={requiredCity}
+              onValueChange={setRequiredCity} placeholder="Выберите город" aria-invalid={!requiredCity}
+              aria-describedby={requiredCity ? undefined : requiredCityError} />
+            {!requiredCity && <FieldError id={requiredCityError}>Выберите город</FieldError>}
+          </div>
         </section>
       </div>
       <DropdownMenuPlayground />
@@ -102,6 +117,11 @@ export function DropdownMenuExample() {
 }
 
 const dropdownCities = ['Москва', 'Санкт-Петербург', 'Казань', 'Екатеринбург', 'Новосибирск']
+const dropdownFields = [
+  { value: 'phone', label: '+7 (916) 442-18-90', description: 'phone' },
+  { value: 'name', label: 'Иван', description: 'name' },
+  { value: 'city', label: 'Москва', description: 'city' },
+]
 
 const dropdownTopics = [
   { label: 'Вопрос по потоку', icon: 'branch' },

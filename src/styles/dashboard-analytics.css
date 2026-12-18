@@ -5,9 +5,9 @@
   scroll-margin-block-start: var(--space-16);
 }
 .dashboard-stat-filters { display: flex; margin-block-end: var(--space-32); }
-.dashboard-stat-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-32); }
+.dashboard-stat-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-24); }
 .dashboard-stat-summary, .dashboard-refusals { min-width: 0; }
-.dashboard-stat-heading { display: flex; align-items: center; gap: var(--space-4); min-height: var(--space-24); margin-bottom: var(--panel-heading-gap); }
+.dashboard-stat-heading { display: flex; align-items: flex-end; gap: var(--space-4); min-height: var(--space-16); margin-bottom: var(--panel-heading-gap); }
 .dashboard-stat-heading h2 { color: var(--foreground); font: var(--type-16); }
 .dashboard-metrics {
   position: relative;
@@ -57,7 +57,7 @@
 .dashboard-metric-details div { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-4); align-items: baseline; }
 .dashboard-metric-details > div:not([data-placeholder])::after { content: ''; grid-area: 1 / 2; border-bottom: 1px dotted var(--input); }
 .dashboard-metric-details dt { grid-column: 1; }
-.dashboard-metric-details dt:has(.dashboard-conversion-help) { display: flex; align-items: center; gap: var(--space-4); }
+.dashboard-metric-details dt:has(.dashboard-conversion-help) { display: flex; align-items: center; gap: var(--space-8); }
 .dashboard-conversion-help { position: relative; z-index: 1; display: grid; place-items: center; border-radius: var(--radius-pill); color: var(--text-caption); }
 .dashboard-conversion-help:hover { color: var(--primary); }
 .dashboard-metric-details dd { grid-column: 3; text-align: end; }
@@ -184,14 +184,13 @@
 .preview-analytics .offer-summary { scroll-margin-block-start: var(--space-16); }
 
 .dashboard-setup { padding: var(--panel-padding-block-start) var(--panel-padding-inline) var(--panel-padding-block-end); border-radius: var(--radius-panel); background: var(--muted); }
-.dashboard-setup-header, .dashboard-setup-header > div { display: flex; align-items: center; gap: var(--space-8); }
+.dashboard-setup-header > div { display: flex; align-items: center; gap: var(--space-8); }
 .dashboard-setup-header { justify-content: space-between; }
 .dashboard-setup-header h2 { color: var(--heading); font: var(--type-16); }
 .dashboard-setup-header > div { block-size: 0; font: var(--type-12); white-space: nowrap; }
-.dashboard-setup-header .arrow-button { --arrow-button-hover-background: var(--accent); }
 .dashboard-setup-progress { width: clamp(var(--space-40), 9vw, var(--space-120)); }
 .dashboard-setup-progress [data-slot="progress-track"] { background: var(--card); }
-.dashboard-setup-track { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-8); margin-top: var(--panel-heading-gap); }
+.dashboard-setup-track { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-12); margin-top: var(--panel-heading-gap); }
 .dashboard-setup-track > li { position: relative; }
 .dashboard-setup-card { --setup-step-badge-inset: var(--space-8); position: relative; block-size: calc(var(--size-120) + var(--size-96) + var(--size-12)); gap: 0; padding: var(--space-12) var(--space-12) var(--space-24); border-radius: var(--radius-panel); }
 .dashboard-setup-art { position: relative; display: grid; min-height: var(--space-120); place-items: center; overflow: hidden; border-radius: var(--radius-panel); background: var(--accent); }
@@ -214,8 +213,10 @@
 }
 .dashboard-setup-card h3 :is(button, a):hover,
 [data-preview="hover"] .dashboard-setup-card h3 :is(button, a) { color: var(--primary); }
-.dashboard-setup-card h3 :is(button, a):hover::after,
-[data-preview="hover"] .dashboard-setup-card h3 :is(button, a)::after { box-shadow: inset 0 0 0 1px var(--card-hover-outline); }
+@media (hover: hover) {
+  .dashboard-setup-card[data-complete="false"]:hover .dashboard-setup-art { background-color: var(--fixly-lavender-strong); }
+}
+[data-preview="hover"] .dashboard-setup-card[data-complete="false"] .dashboard-setup-art { background-color: var(--fixly-lavender-strong); }
 .dashboard-setup-card h3 :is(button, a):focus-visible::after { box-shadow: inset 0 0 0 2px var(--ring); }
 .dashboard-setup-card p {
   display: -webkit-box;

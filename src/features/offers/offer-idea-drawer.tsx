@@ -140,7 +140,7 @@ function OfferIdeaForm({ onSubmit }: {
           </FieldSet>
           <div className="grid gap-(--space-24) min-[480px]:grid-cols-2 min-[480px]:gap-(--space-12)">
             <DropdownMenuSelect label="География" placeholder="Выберите города" options={geographyOptions}
-              multiple fullWidth value={geography} onValueChange={(next) => {
+              multiple countForms={['город', 'города', 'городов']} fullWidth value={geography} onValueChange={(next) => {
                 if (next.includes(nationwide) && !geography.includes(nationwide)) setGeography([nationwide])
                 else setGeography(next.length > 1 ? next.filter((item) => item !== nationwide) : next)
               }} />

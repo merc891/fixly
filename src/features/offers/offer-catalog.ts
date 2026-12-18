@@ -5,6 +5,8 @@ import odorRemoval from '../../../assets/offers/concepts/odor-lavender-sachet.pn
 import otherInsects from '../../../assets/offers/other-insects.webp'
 
 import { dashboardOffers } from '@/features/offers/offer-summary'
+import { rubles } from '@/features/dashboard/dashboard-data'
+import { formatCount } from '@/lib/number-format'
 import type { OfferCardState } from '@/features/offers/offer-card'
 
 const washerOffer = { id: 'washer', title: 'Ремонт стиральных машин', totalCities: 34, rate: 1450 }
@@ -95,3 +97,18 @@ export const connectableOffers = [
   dishwasherOffer,
   ...directoryOffers.filter(({ offer, state }) => (state.kind === 'available' || state.kind === 'with-flows') && !dashboardOffers.some(({ id }) => id === offer.id)).map(({ offer }) => offer),
 ]
+
+export const offerProjects = ['ДЕЗ', 'РБТ', 'КП'] as const
+
+export function offerOptionDescription(offer: { id: string; rate: number; totalCities?: number }) {
+  const cities = directoryOffers.find(entry => entry.offer.id === offer.id)?.cities.length ?? offer.totalCities
+  const payment = 'до ' + rubles(offer.rate)
+  return cities === undefined ? payment : payment + ' · ' + formatCount(cities, ['город', 'города', 'городов'])
+}
+const projectOrder = ['with-flows', 'available', 'private', 'upcoming']
+const catalogOrder = projectOrder.flatMap(kind => directoryOffers.filter(entry => entry.state.kind === kind))
+const projectsByOffer = new Map(catalogOrder.map(({ offer }, index) => [offer.id, offerProjects[index % offerProjects.length]]))
+
+export function projectForOffer(id: string) {
+  return projectsByOffer.get(id) ?? 'РБТ'
+}

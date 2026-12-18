@@ -4,15 +4,21 @@ import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { dashboardSections, mobileTypographyPreviewFile } from './src/features/dashboard/dashboard-sections'
+import { dashboardSections, flowCreationPagePaths, flowSetupPages, mobileTypographyPreviewFile } from './src/features/dashboard/dashboard-sections'
 
-import { offerDetailIds, offerDetailPath, offerGeographyPreviewPath } from './src/features/offers/offer-routes'
+import { offerDetailIds, offerDetailPath, offerGeographyPreviewPath, searchMotionPreviewPath } from './src/features/offers/offer-routes'
 
 const root = fileURLToPath(new URL('.', import.meta.url))
 const appPages = [
   'design-system',
   'design-system/preview',
+  'preview/flows/new',
+  ...flowSetupPages.map(page => page.path.slice(1)),
+  ...Object.values(flowCreationPagePaths).map(path => path.slice(1)),
+  'preview/flows/connection-preview',
+  ...['1042', '1047', '1048', '1051', '1060', '1061', '1063', '1070', '1072', '1075', '1080', '1083', '1084', '1081', '1031', '1093'].map(id => 'preview/flows/' + id),
   offerGeographyPreviewPath.slice(1),
+  searchMotionPreviewPath.slice(1),
   ...dashboardSections.map(({ id }) => `preview/${id}`),
   ...offerDetailIds.map((id) => offerDetailPath(id).slice(1)),
 ]

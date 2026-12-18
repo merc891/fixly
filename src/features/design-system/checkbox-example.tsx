@@ -48,6 +48,14 @@ export function CheckboxExample() {
           <CheckboxOption disabled>Дезинсекция для бизнеса</CheckboxOption>
         </div>
       </section>
+      <section className="catalog-example" aria-labelledby="checkbox-descriptions-title">
+        <h2 id="checkbox-descriptions-title">Чекбоксы с описанием</h2>
+        <div className="grid gap-(--space-4)" role="group" aria-labelledby="checkbox-descriptions-title">
+          <CheckboxOption defaultChecked description="до 1 450 ₽ · 34 города">Ремонт стиральных машин</CheckboxOption>
+          <CheckboxOption description="до 1 450 ₽ · 22 города">Ремонт посудомоек</CheckboxOption>
+          <CheckboxOption disabled description="до 1 450 ₽ · 34 города">Ремонт холодильников</CheckboxOption>
+        </div>
+      </section>
       <section className="catalog-example" aria-labelledby="checkbox-interactive-title">
         <h2 id="checkbox-interactive-title">Интерактивный пример</h2>
         <Label className="w-fit" htmlFor="checkbox-disable">

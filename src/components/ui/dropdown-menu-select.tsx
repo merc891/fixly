@@ -6,6 +6,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { Field } from '@/components/ui/field'
 import { Label } from '@/components/ui/label'
 import { linkColorClasses } from '@/components/ui/link'
+import { formatCount, type CountForms } from '@/lib/number-format'
 import { cn } from '@/lib/utils'
 
 type DropdownMenuFieldTriggerProps = Omit<ComponentProps<typeof DropdownMenuTrigger>, 'render'> & {
@@ -25,53 +26,76 @@ export function DropdownMenuFieldTrigger({ icon, fullWidth, className, children,
 }
 
 type DropdownMenuSelectProps = {
+  id?: string
   label: string
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
   labelAction?: ReactNode
   icon?: ReactNode
-  options: readonly string[]
+  options: readonly (string | { value: string; label: string; description?: string })[]
+  disabled?: boolean
   fullWidth?: boolean
   hideLabel?: boolean
   placeholder?: string
 } & (
   | { multiple?: false; value: string; onValueChange: (value: string) => void }
-  | { multiple: true; value: readonly string[]; onValueChange: (value: string[]) => void }
+  | { multiple: true; value: readonly string[]; onValueChange: (value: string[]) => void; countForms: CountForms; countSingle?: boolean; allLabel?: string }
 )
 
+function DropdownOptionText({ label, description }: { label: string; description?: string }) {
+  return (
+    <span className="grid min-w-0 gap-(--space-0)">
+      <span className="truncate">{label}</span>
+      {description && <small className="truncate text-muted-foreground [font:var(--type-12)]">{description}</small>}
+    </span>
+  )
+}
+
 export function DropdownMenuSelect(props: DropdownMenuSelectProps) {
-  const { label, labelAction, icon, options, fullWidth, hideLabel, placeholder = 'Выберите вариант' } = props
-  const id = useId()
-  const displayValue = props.multiple
-    ? (props.value.length > 1 ? `Выбрано: ${props.value.length}` : props.value[0])
-    : props.value
+  const { label, labelAction, icon, options, disabled, fullWidth, hideLabel, placeholder = 'Выберите вариант' } = props
+  const generatedId = useId()
+  const id = props.id ?? generatedId
+  const items = options.map((option) => typeof option === 'string' ? { value: option, label: option } : option)
+  const selectedValue = props.multiple ? props.value[0] : props.value
+  const description = !props.multiple && items.find(item => item.value === selectedValue)?.description
+  const allLabel = props.multiple && props.allLabel &&
+    (props.value.length === 0 || items.every(({ value }) => props.value.includes(value))) ? props.allLabel : undefined
+  const displayValue = allLabel ?? (props.multiple && (props.value.length > 1 || (props.countSingle && props.value.length === 1))
+    ? formatCount(props.value.length, props.countForms)
+    : items.find(({ value }) => value === selectedValue)?.label ?? selectedValue)
 
   return (
-    <Field className="gap-(--space-4)">
-      <div className={cn("flex items-center gap-(--space-4)", hideLabel && "sr-only")}>
-        <Label htmlFor={id}>{label}</Label>
-        {labelAction}
+    <Field className="gap-(--space-4)" data-invalid={props['aria-invalid'] || undefined}>
+      <div className={cn(hideLabel && "sr-only")}>
+        <Label htmlFor={id} hint={labelAction}>{label}</Label>
       </div>
       <DropdownMenu>
-        <DropdownMenuFieldTrigger id={id} icon={icon} fullWidth={fullWidth}
+        <DropdownMenuFieldTrigger id={id} icon={icon} fullWidth={fullWidth} disabled={disabled}
+          aria-invalid={props['aria-invalid'] || undefined} aria-describedby={props['aria-describedby']}
           aria-label={displayValue ? `${label}: ${displayValue}` : label}>
           {displayValue || <span className="text-(--text-caption)">{placeholder}</span>}
+          {description && <span className="ms-(--space-8) text-muted-foreground [font:var(--type-12)]">{description}</span>}
         </DropdownMenuFieldTrigger>
-        <DropdownMenuContent className={cn("menu-surface dropdown-select-menu", fullWidth && "dropdown-select-menu-full")} sideOffset={8}>
+        <DropdownMenuContent className="menu-surface dropdown-select-menu" sideOffset={8}
+          collisionAvoidance={{ side: 'flip', align: 'shift', fallbackAxisSide: 'none' }}>
           {props.multiple ? (
             <DropdownMenuGroup aria-label={label}>
-              {options.map((option) => (
-                <DropdownMenuCheckboxItem key={option} label={option} checked={props.value.includes(option)}
+              {items.map(({ value, label, description }) => (
+                <DropdownMenuCheckboxItem key={value} label={label} checked={props.value.includes(value)}
+                  data-with-description={description ? '' : undefined}
                   onCheckedChange={(checked) => props.onValueChange(checked
-                    ? [...props.value, option]
-                    : props.value.filter((value) => value !== option))}>
-                  {option}
+                    ? [...props.value, value]
+                    : props.value.filter((selected) => selected !== value))}>
+                  <DropdownOptionText label={label} description={description} />
                 </DropdownMenuCheckboxItem>
               ))}
             </DropdownMenuGroup>
           ) : (
             <DropdownMenuRadioGroup aria-label={label} value={props.value} onValueChange={props.onValueChange}>
-              {options.map((option) => (
-                <DropdownMenuRadioItem key={option} label={option} value={option} closeOnClick>
-                  {option}
+              {items.map(({ value, label, description }) => (
+                <DropdownMenuRadioItem key={value} label={label} value={value} closeOnClick
+                  data-with-description={description ? '' : undefined}>
+                  <DropdownOptionText label={label} description={description} />
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>

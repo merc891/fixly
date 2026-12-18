@@ -4,11 +4,11 @@ import { Button } from '@/components/ui/button'
 
 type IconButtonProps = Omit<ComponentProps<typeof Button>, 'size' | 'variant'> & {
   size?: 'default' | 'sm'
-  variant?: 'secondary' | 'white'
+  variant?: 'secondary' | 'white' | 'primary'
 }
 
 export function IconButton({ size = 'default', variant = 'secondary', ...props }: IconButtonProps) {
-  return <Button {...props} data-slot="icon-button" data-icon-surface="" size={size === 'sm' ? 'icon-sm' : 'icon'} variant={variant} />
+  return <Button {...props} data-slot="icon-button" data-icon-surface={variant === 'primary' ? undefined : ''} size={size === 'sm' ? 'icon-sm' : 'icon'} variant={variant === 'primary' ? 'default' : variant} />
 }
 
 export function IconButtonSurface({ children }: Pick<ComponentProps<'span'>, 'children'>) {

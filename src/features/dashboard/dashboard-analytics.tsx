@@ -35,7 +35,7 @@ function PeriodPicker({ period, onChange }: { period: Period; onChange: (value: 
   const maxPeriodDate = getMaxPeriodDate()
 
   return (
-    <div className="dashboard-stat-filters">
+    <div className="dashboard-stat-filters mobile-sticky-filters">
       <div className="tab-bar-scroll">
         <Dialog open={open} onOpenChange={(next) => {
           setOpen(next)

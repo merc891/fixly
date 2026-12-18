@@ -1,0 +1,76 @@
+.cp{display:grid;gap:var(--space-16);width:100%;align-content:start;color:var(--foreground)}
+.cp h1{font:var(--type-28-semibold);font-weight:650;font-size:clamp(24px,3vw,34px);line-height:1.15;overflow-wrap:anywhere}
+.cp h2{font:var(--type-20-semibold);font-size:20px;font-weight:600}.cp h3,.cp-field>span{font:var(--type-14-semibold)}
+.cp p,.cp small,.cp-stack p{color:var(--muted-foreground)}.cp small{display:block;font:var(--type-12)}
+.cp-top,.cp-meta,.cp-row,.cp-heading,.cp-success,.cp-actions{display:flex;align-items:center;gap:var(--space-12);flex-wrap:wrap}
+.cp-top{justify-content:space-between}.cp-top p{font:var(--type-12);margin-bottom:var(--space-8)}
+.cp-meta{font:var(--type-14);margin-bottom:var(--space-8)}.cp-pill,.cp-icon{color:var(--primary);background:var(--secondary);border-radius:var(--radius-badge);padding:4px 10px}
+.cp-layout{display:grid;grid-template-columns:minmax(210px,0.42fr) minmax(0,1fr);gap:var(--space-16);align-items:start}
+.cp-nav,.cp-panel{padding:var(--space-24)}.cp-nav{gap:var(--space-8)}.cp-nav h2{font-size:16px;margin-bottom:8px}
+.cp-nav button,.cp-tool-toggle{width:100%;display:flex;align-items:center;gap:12px;padding:12px 8px;text-align:left;border-radius:var(--radius-lg);cursor:pointer}
+.cp-nav button span,.cp-tool-toggle span{flex:1}.cp-nav button[aria-current]{background:var(--secondary);color:var(--primary)}.cp-nav button:disabled{opacity:.55;cursor:default}
+.cp-nav>small{margin-top:16px}.cp-panel,.cp-stack,.cp-box{display:flex;flex-direction:column;align-items:stretch;gap:var(--space-16)}
+.cp-panel button:not(.cp-tool-toggle),.cp-box button{align-self:flex-start}.cp-heading{padding-bottom:16px;border-bottom:1px solid var(--border)}.cp-icon{border-radius:12px;padding:10px}
+.cp-field{display:grid;gap:6px;min-width:0}.cp-field [data-slot=native-select-wrapper]{width:100%}
+.cp-box{padding:16px;border:1px solid var(--border);border-radius:var(--radius-lg)}.cp-box:empty{display:none}.cp-box code{overflow-wrap:anywhere}
+.cp-ad,.cp-tool{border-top:1px solid var(--border);padding-block:12px}.cp-ad label{display:flex;gap:12px;align-items:center}.cp-ad input{accent-color:var(--primary)}
+.cp-tool:first-child{border-top:0}.cp-tool-toggle{padding:4px 0}.cp-tool>p{margin:4px 0 8px 32px}.cp-row>input{flex:1;min-width:130px}
+.cp-success{background:var(--secondary);padding:12px;border-radius:var(--radius-lg)}.cp-actions{justify-content:flex-end}
+@media(max-width:850px){.cp-layout{grid-template-columns:minmax(0,1fr)}.cp-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px}.cp-nav h2,.cp-nav>small,.cp-nav svg:last-child{display:none}.cp-nav button{flex-direction:column;align-items:flex-start;font-size:12px}.cp-panel{padding:16px}}
+.cp-offers{display:grid;gap:var(--space-4);min-width:0}
+
+.flow-create-panel {
+  display: grid;
+  gap: var(--panel-heading-gap);
+}
+.flow-create-panel .dashboard-setup-header { flex-wrap: wrap; }
+.flow-create-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--space-16);
+}
+.flow-create-fields .flow-create-fields-card {
+  min-width: 0;
+  padding: var(--space-16);
+  gap: var(--space-24);
+  border-radius: var(--radius-panel);
+}
+.flow-create-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+.flow-create-panel > .flow-create-footer {
+  display: grid;
+  gap: var(--drawer-padding);
+  margin-block-start: calc(var(--drawer-padding) - var(--panel-heading-gap));
+}
+.flow-create-anchor { scroll-margin-block-start: var(--space-24); }
+.flow-create-panel .flow-setup-track {
+  grid-template-columns: repeat(2, minmax(0, 260px));
+}
+@container preview-main (width < 700px) {
+  .flow-create-fields { grid-template-columns: minmax(0, 1fr); }
+}
+@container preview-main (width < 340px) {
+  .flow-create-panel .flow-setup-track { grid-template-columns: minmax(0, 260px); }
+}
+
+.flow-create-stepped > .flow-create-anchor {
+  inline-size: min(100%, max(32rem, 50%));
+  min-inline-size: 0;
+}
+.flow-create-sections { display: grid; gap: var(--space-32); }
+.flow-create-return { margin-block-start: var(--panel-heading-gap); }
+.flow-create-stepped .flow-detail-title-line { flex: 1; align-items: center; min-width: 0; }
+.flow-create-progress {
+  flex: 0 0 var(--size-96);
+  margin-inline-start: auto;
+  gap: var(--space-4);
+  justify-content: flex-end;
+  color: var(--text-caption);
+}
+.flow-create-progress [data-slot="progress-label"] { font: var(--type-12); }
+.flow-create-progress [data-slot="progress-track"] { background: var(--border); }

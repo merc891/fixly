@@ -37,8 +37,11 @@ function ReportMenu({ label, value, icon, children, triggerRef }: {
   )
 }
 
-export function PeriodControl({ value, isCustom, onChange }: {
+export function PeriodControl({ value, isCustom, onChange, compact = false, presets = quickPeriods.map((key) => ({ value: key, label: periods[key] })), onPresetSelect }: {
   value: ReportPeriod; isCustom: boolean; onChange: (value: DateRange) => void
+  compact?: boolean
+  presets?: readonly { value: keyof typeof periods; label: string }[]
+  onPresetSelect?: (value: keyof typeof periods) => void
 }) {
   const [dialog, setDialog] = useState(false)
   const [error, setError] = useState('')
@@ -71,26 +74,31 @@ export function PeriodControl({ value, isCustom, onChange }: {
     setDialog(false)
   }
 
+  function openCustomPeriod() {
+    const selected = getReportRange(value)
+    const next = selected.from <= selected.to ? selected : { from: selected.to, to: selected.to }
+    setRange(next)
+    setDraft({ from: new Date(`${next.from}T00:00:00`), to: new Date(`${next.to}T00:00:00`) })
+    setError('')
+    setDialog(true)
+  }
+
   return (
-    <Dialog open={dialog} onOpenChange={(open) => {
-      if (open) {
-        const selected = getReportRange(value)
-        const next = selected.from <= selected.to ? selected : { from: selected.to, to: selected.to }
-        setRange(next)
-        setDraft({ from: new Date(`${next.from}T00:00:00`), to: new Date(`${next.to}T00:00:00`) })
-        setError('')
-      }
-      setDialog(open)
-    }} disablePointerDismissal={false}>
-      <div className="tab-bar-scroll">
+    <Dialog open={dialog} onOpenChange={(open) => { if (open) openCustomPeriod(); else setDialog(false) }} disablePointerDismissal={false}>
+      {compact ? <DropdownMenuSelect label="Период" fullWidth value={isCustom ? 'custom' : String(value)}
+        options={[...presets, { value: 'custom', label: customLabel }]} onValueChange={(next) => {
+          if (next === 'custom') openCustomPeriod()
+          else if (onPresetSelect) onPresetSelect(next as keyof typeof periods)
+          else onChange(getReportRange(next as keyof typeof periods))
+        }} /> : <div className="tab-bar-scroll">
         <TabsList aria-label="Период отчёта" variant="inverted" activateOnFocus={false} className="justify-start">
-          {quickPeriods.map((key) => <TabsTrigger key={key} value={key}>{periods[key]}</TabsTrigger>)}
+          {presets.map(({ value: key, label }) => <TabsTrigger key={key} value={key}>{label}</TabsTrigger>)}
           <TabsTrigger value="custom" render={<DialogTrigger />}
             aria-label={isCustom ? `Свой период: ${customLabel}` : 'Свой период'}>
             {customLabel}
           </TabsTrigger>
         </TabsList>
-      </div>
+      </div>}
       <DialogContent>
         <DialogHeader><DialogTitle>Свой период</DialogTitle></DialogHeader>
         <form className="grid gap-(--space-24)" onSubmit={apply}>
@@ -275,14 +283,15 @@ export function ReportFilterPanel({ value, onApply, triggerRef, assemblies }: {
               <FieldLabel htmlFor={id + 'flow'}>Поток</FieldLabel>
               <Combobox multiple items={flows} value={draft.flow ?? []}
                 onValueChange={(flow: string[]) => setDraft((current) => ({ ...current, flow }))}>
-                <ComboboxInput id={id + 'flow'} placeholder={draft.flow?.length ? `Выбрано: ${draft.flow.length}` : 'Все потоки'} />
+                <ComboboxInput id={id + 'flow'} placeholder="Все потоки" countForms={['поток', 'потока', 'потоков']} />
                 <ComboboxContent emptyLabel="Потоки не найдены">
                   {(flow: string) => <ComboboxItem key={flow} value={flow} checkbox>{flow}</ComboboxItem>}
                 </ComboboxContent>
               </Combobox>
             </Field>
             <DropdownMenuSelect label="Города" options={cities} value={draft.city ?? []}
-              onValueChange={(city) => setDraft((current) => ({ ...current, city }))} placeholder="Все города" multiple fullWidth />
+              onValueChange={(city) => setDraft((current) => ({ ...current, city }))} placeholder="Все города"
+              multiple countForms={['город', 'города', 'городов']} fullWidth />
             <FieldSet className="gap-(--space-4)">
               <FieldLegend variant="label" className="mb-(--space-4)">Инструмент</FieldLegend>
               <div className="flex flex-wrap gap-(--space-4)">
@@ -294,7 +303,7 @@ export function ReportFilterPanel({ value, onApply, triggerRef, assemblies }: {
             </FieldSet>
             <FieldSet>
               <FieldLegend>
-                <span className="inline-flex items-center gap-(--space-4)">
+                <span className="field-hint-label">
                   Метки
                   <Tooltip open={marksHintOpen && open} triggerId={id + '-marks-help'} onOpenChange={(next, details) => {
                     if (details.reason !== 'trigger-hover' || !marksHintTouch.current) setMarksHintOpen(next)

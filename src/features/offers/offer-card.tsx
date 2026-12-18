@@ -34,7 +34,9 @@ export type OfferCardState =
 type OfferCardProps = {
   offer: { id: string; title: string; image?: string; businessArt?: boolean; rate: number }
   state: OfferCardState
-  onCreateFlow: (trigger: HTMLElement) => void
+  onCreateFlow?: (trigger: HTMLElement) => void
+  variant?: 'default' | 'summary'
+  summaryCities?: number
   favorite?: boolean
   onFavoriteChange?: (favorite: boolean) => void
   onOfferNavigate?: MouseEventHandler<HTMLAnchorElement>
@@ -89,7 +91,7 @@ export function OfferCardHighlights({ state, appearance = 'icon' }: {
   )
 }
 
-export function OfferCard({ offer, state, onCreateFlow, favorite: controlledFavorite, onFavoriteChange, onOfferNavigate, requestSubmitted, accessOffers, onRequest, onRequestResult }: OfferCardProps) {
+export function OfferCard({ offer, state, variant = 'default', summaryCities, onCreateFlow, favorite: controlledFavorite, onFavoriteChange, onOfferNavigate, requestSubmitted, accessOffers, onRequest, onRequestResult }: OfferCardProps) {
   const titleId = useId()
   const titleRef = useRef<HTMLHeadingElement>(null)
   const [localFavorite, setLocalFavorite] = useState(false)
@@ -112,6 +114,19 @@ export function OfferCard({ offer, state, onCreateFlow, favorite: controlledFavo
       showRequestResult(undefined)
     }
     setRequestOpen(open)
+  }
+
+  if (variant === 'summary') {
+    return (
+      <article className="offer-promo-card" data-variant="summary" aria-labelledby={titleId}>
+        <OfferCardArtwork offer={offer} />
+        <h3 id={titleId}>{offer.title.replace(prepositionSpace, '$1\u00a0')}</h3>
+        <div className="offer-promo-card-metrics-row">
+          <Badge variant="secondary">{rate}</Badge>
+          {summaryCities !== undefined && <Badge variant="secondary">{formatCount(summaryCities, ['город', 'города', 'городов'])}</Badge>}
+        </div>
+      </article>
+    )
   }
 
   return (
@@ -145,7 +160,7 @@ export function OfferCard({ offer, state, onCreateFlow, favorite: controlledFavo
         ) : <p className="offer-promo-card-description">{state.description}</p>}
         <footer className="offer-promo-card-footer">
           {active ? (
-            <Button type="button" size="sm" variant="white" onClick={(event) => onCreateFlow(event.currentTarget)}>
+            <Button type="button" size="sm" variant="white" onClick={(event) => onCreateFlow?.(event.currentTarget)}>
               Создать поток
             </Button>
           ) : requested ? (
