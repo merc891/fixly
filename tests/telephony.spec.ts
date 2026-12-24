@@ -776,7 +776,13 @@ test('После активации статистика нулевая до в�
   await expect(toggle).not.toBeChecked()
   await expect(values).toHaveText(['0 ₽','0','0','0'])
   await toggle.click()
-  await expect(values.nth(1)).toHaveText(/^[1-9]/)
+  let previousLeads = 0
+  for (const name of ['Сегодня', '7 дней', 'Месяц', '90 дней']) {
+    await page.getByRole('tab',{name,exact:true}).click()
+    const leads = Number((await values.nth(1).innerText()).replace(/\s/g,''))
+    expect(leads).toBeGreaterThan(previousLeads)
+    previousLeads = leads
+  }
   await page.reload()
   await reminder.getByRole('button',{name:'Напомнить позже'}).click()
   await expect(toggle).toBeChecked()
