@@ -14,7 +14,7 @@ import { formatDate } from '@/lib/date-format'
 
 import { flowActionLabels, flowSignals, flowTools, getFlowListTab, isFlowSnippetConnected, supportsFlowSnippet, signalLabels, type Flow, type FlowAction } from './flows-data'
 
-export const flowColumns = { scenario: 'Сценарий', tool: 'Инструмент', phone: 'Телефон', link: 'Ссылка' } as const
+export const flowColumns = { scenario: 'Сценарий', tool: 'Инструмент', phone: 'Телефон' } as const
 const flowIdLabel = 'Номер потока'
 export type FlowColumn = keyof typeof flowColumns
 export type FlowSortKey = 'date' | 'name' | 'tool'
@@ -57,7 +57,7 @@ function FlowScenario({ scenario }: { scenario: Flow['scenario'] }) {
   )
 }
 
-export function FlowTable({ rows, columns, selected, sort, showSignals, onSort, onSelect, onSelectPage, onCopy, onCopyId, onOpen, onEdit, onAction }: {
+export function FlowTable({ rows, columns, selected, sort, showSignals, onSort, onSelect, onSelectPage, onCopyId, onOpen, onEdit, onAction }: {
   rows: Flow[]
   columns: ReadonlySet<FlowColumn>
   selected: readonly string[]
@@ -66,7 +66,6 @@ export function FlowTable({ rows, columns, selected, sort, showSignals, onSort, 
   onSort: (sort: FlowSort) => void
   onSelect: (ids: string[], checked: boolean) => void
   onSelectPage: (checked: boolean) => void
-  onCopy: (flow: Flow) => void
   onCopyId: (flow: Flow) => void
   onOpen: (flow: Flow, trigger: HTMLElement) => void
   onEdit: (flow: Flow, trigger: HTMLElement) => void
@@ -94,7 +93,6 @@ export function FlowTable({ rows, columns, selected, sort, showSignals, onSort, 
           {columns.has('scenario') && <TableHead scope="col">{flowColumns.scenario}</TableHead>}
           {columns.has('tool') && sortHeading('tool', flowColumns.tool)}
           {columns.has('phone') && <TableHead scope="col">{flowColumns.phone}</TableHead>}
-          {columns.has('link') && <TableHead scope="col">{flowColumns.link}</TableHead>}
           {showSignals && <TableHead scope="col">Сигналы</TableHead>}
           <TableHead scope="col" className="flow-actions-cell"><span className="sr-only">Действия</span></TableHead>
         </TableRow>
@@ -141,12 +139,6 @@ export function FlowTable({ rows, columns, selected, sort, showSignals, onSort, 
                   </Tooltip>}
                 </div>
               ) : empty}
-            </TableCell>}
-            {columns.has('link') && <TableCell role="cell" mobileLabel={flowColumns.link}>
-              {flow.status === 'draft' ? <span className="text-muted-foreground">После запуска</span> : (
-                <FlowCopyButton label={`Копировать ссылку потока «${flow.name}»`}
-                  hint="Копировать ссылку" onCopy={() => onCopy(flow)} />
-              )}
             </TableCell>}
             {showSignals && <TableCell role="cell" mobileLabel="Сигналы"><FlowSignals flow={flow} /></TableCell>}
             <TableCell role="cell" className="flow-actions-cell">

@@ -20,7 +20,7 @@ import { formatCount } from '@/lib/number-format'
 import { useDemoSearch } from '@/lib/use-demo-search'
 import '@/styles/flows.css'
 
-import { applyFlowAction, demoFlowIds, flowActionLabels, flowLink, flowListTabKeys, flowListTabs, flowTools, getFlowListTab, rememberDeletedFlowIds, type Flow, type FlowAction, type FlowListTab } from './flows-data'
+import { applyFlowAction, demoFlowIds, flowActionLabels, flowListTabKeys, flowListTabs, flowTools, getFlowListTab, rememberDeletedFlowIds, type Flow, type FlowAction, type FlowListTab } from './flows-data'
 import { FlowTable, flowColumns, type FlowColumn, type FlowSort } from './flow-table'
 
 const defaultTab = 'active'
@@ -60,9 +60,8 @@ function FlowListContent({ tab, onTabChange, flows, setFlows, onOpen, onCreate, 
   const { query, setQuery, isSearching } = useDemoSearch()
   const [flowFilter, setFlowFilter] = useState<string[]>([])
   const [columns, setColumns] = useState(() => new Set(columnKeys))
-  const showLink = tab === 'archive'
   const availableColumns = columnKeys.filter(key =>
-    !(tab === 'draft' && key === 'phone') && (key !== 'link' || showLink)
+    !(tab === 'draft' && key === 'phone')
   )
   const visibleColumns = new Set(availableColumns.filter(key => columns.has(key)))
   const [selected, setSelected] = useState<string[]>([])
@@ -165,13 +164,12 @@ function FlowListContent({ tab, onTabChange, flows, setFlows, onOpen, onCreate, 
     setPage(1)
   }
 
-  async function copyFlow(flow: Flow, field: 'link' | 'id' = 'link') {
-    const value = field === 'id' ? flow.id : flowLink(flow)
+  async function copyFlowId(flow: Flow) {
     try {
-      await navigator.clipboard.writeText(value)
-      toast.add({ id: 'flows-feedback', type: 'success', title: field === 'id' ? 'Номер потока скопирован' : 'Ссылка скопирована', timeout: 5000 })
+      await navigator.clipboard.writeText(flow.id)
+      toast.add({ id: 'flows-feedback', type: 'success', title: 'Номер потока скопирован', timeout: 5000 })
     } catch {
-      toast.add({ id: 'flows-feedback', type: 'error', title: field === 'id' ? 'Не удалось скопировать номер потока' : 'Не удалось скопировать ссылку', description: value })
+      toast.add({ id: 'flows-feedback', type: 'error', title: 'Не удалось скопировать номер потока', description: flow.id })
     }
   }
 
@@ -297,8 +295,7 @@ function FlowListContent({ tab, onTabChange, flows, setFlows, onOpen, onCreate, 
           <FlowTable rows={rows} columns={visibleColumns} selected={selected} sort={sort}
             showSignals={tab === 'active'}
             onSort={changeSort}
-            onSelect={selectRows} onSelectPage={(checked) => selectRows(pageIds, checked)} onCopy={copyFlow}
-            onCopyId={(flow) => copyFlow(flow, 'id')}
+            onSelect={selectRows} onSelectPage={(checked) => selectRows(pageIds, checked)} onCopyId={copyFlowId}
             onOpen={(flow, trigger) => {
               if (getFlowListTab(flow) === 'draft') {
                 onEdit(flow, trigger)
