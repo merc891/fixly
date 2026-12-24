@@ -33,7 +33,7 @@ import { PeriodControl } from '@/features/statistics/statistics-controls'
 import { StatisticsDynamics } from '@/features/statistics/statistics-dynamics'
 import { sitePath } from '@/lib/site-path'
 import { FlowParametersPanel } from './flow-parameters'
-import { flowStatisticsRecords } from './flow-statistics'
+import { flowStatisticsRecords, hasFlowStatistics } from './flow-statistics'
 import { activateFlow, canActivateFlow, missingPhoneSnippet, connectedChannels, applyFlowAction, flowLink, flowListTabs, getFlowListTab, flowSignals, phoneAtRisk, signalLabels, supportsFlowSnippet, isFlowSnippetConnected, isFlowSnippetMissing, needsPhoneAttention, type Flow, type FlowAction } from './flows-data'
 import '@/styles/statistics.css'
 import '@/styles/flow-detail.css'
@@ -86,6 +86,7 @@ function FlowDetailContent({ setupVariant, initialTab, initialParametersEdit, on
   const active = flow.status === 'active'
   const archived = flow.status === 'archive'
   const overview = active || archived
+  const showStatistics = hasFlowStatistics(flow)
   const avito = flow.source === 'Авито'
   const setup = flow.status === 'draft' && flow.basicsComplete
   const site = supportsFlowSnippet(flow.source)
@@ -225,25 +226,24 @@ function FlowDetailContent({ setupVariant, initialTab, initialParametersEdit, on
   }[pending]
 
   const parameters = <FlowParametersPanel flow={flow} onNavigate={onNavigate} includeTools={!setup || !setupVariant}
-    onSave={setup || active ? onSave : undefined} initialEditing={initialParametersEdit} onEndEdit={onEndParametersEdit}
-    headerAction={!overview && <Link className="flow-detail-parameters-link flow-detail-statistics-mobile" href={sitePath(`/preview/statistics?flow=${flow.id}`)} onClick={onNavigate}>Статистика потока</Link>} />
+    onSave={setup || active ? onSave : undefined} initialEditing={initialParametersEdit} onEndEdit={onEndParametersEdit} />
 
   const statistics = <div className="grid min-w-0 gap-(--space-24)">
     <Tabs className="flow-detail-toolbar" data-archived={archived || undefined} value={typeof period === 'string' ? period : 'custom'} onValueChange={(value) => { const preset = quickPeriods.find((key) => key === value); if (preset) setPeriod(preset) }}>
-      <div className="statistics-period-track">
+      {showStatistics && <div className="statistics-period-track">
         <PeriodControl value={period} isCustom={typeof period !== 'string'} onChange={setPeriod} />
-      </div>
+      </div>}
       <div className="flow-detail-actions">
         {!overview && <IconButton variant="primary" className="flow-detail-mobile-action flow-detail-mobile-edit" aria-label="Редактировать" onClick={(event) => onEdit(event.currentTarget)}><Pencil data-fixly-icon="edit" data-icon-size="large" /></IconButton>}
         {archived && <Button onClick={() => setPending('restore')}>Восстановить</Button>}
         <IconButton aria-label="Дублировать" title="Дублировать" onClick={() => setPending('duplicate')}><Copy data-fixly-icon="copy" data-icon-size="large" /></IconButton>
-        {!archived && <IconButton aria-label="Архивировать" title="Архивировать" onClick={() => setPending('archive')}>
+        {active && <IconButton aria-label="Архивировать" title="Архивировать" onClick={() => setPending('archive')}>
           <Archive data-fixly-icon="archive" data-icon-size="large" />
         </IconButton>}
         {!overview && <Button className="flow-detail-action" onClick={(event) => onEdit(event.currentTarget)}>Редактировать</Button>}
       </div>
     </Tabs>
-    <section className="preview-analytics statistics-panel flow-detail-report" aria-label="Статистика потока">
+    {showStatistics && <section className="preview-analytics statistics-panel flow-detail-report" aria-label="Статистика потока">
       <section aria-labelledby="flow-funnel-title">
         <header className="dashboard-stat-heading statistics-funnel-heading"><h2 id="flow-funnel-title">Воронка</h2><span className="supporting-text">{rangeLabel(range, 'date')}</span></header>
         <DashboardMetricCards label="Показатели потока" labels={metrics.map((item) => item.label)} className="flow-detail-metrics">
@@ -251,13 +251,17 @@ function FlowDetailContent({ setupVariant, initialTab, initialParametersEdit, on
         </DashboardMetricCards>
       </section>
       <StatisticsDynamics records={records} range={range} metric={metric} onMetric={setMetric} />
-    </section>
+      {active && <label className="supporting-text flex cursor-pointer items-center justify-self-end gap-(--space-8)">
+        Показать демоданные
+        <Switch checked={flow.demoStatistics ?? true} onCheckedChange={demoStatistics => onSave({...flow, demoStatistics})} />
+      </label>}
+    </section>}
   </div>
   const details = (
     <div className="flow-detail-grid">
       {parameters}
       <div className="flow-detail-stack flow-detail-side">
-      <DetailPanel title="Метки потока" headerAction={<Link className={overview ? "flow-detail-parameters-link" : "flow-detail-parameters-link flow-detail-statistics-desktop"} href={sitePath(`/preview/statistics?flow=${flow.id}`)} onClick={onNavigate}>Статистика потока</Link>}><KeyValueTable rows={[
+      <DetailPanel title="Метки потока" headerAction={showStatistics && <Link className={overview ? "flow-detail-parameters-link" : "flow-detail-parameters-link flow-detail-statistics-desktop"} href={sitePath(`/preview/statistics?flow=${flow.id}`)} onClick={onNavigate}>Статистика потока</Link>}><KeyValueTable rows={[
           ['SubID 1', flow.connection?.marks?.[0] ?? flow.source.toLowerCase().replaceAll(' ', '_') + '_' + flow.id], ['SubID 2', flow.connection?.marks?.[1] || 'Не задан'], ['SubID 3', flow.connection?.marks?.[2] || 'Не задан'],
           ...(flow.source === 'Карты' ? [['URL карточки', 'https://yandex.ru/maps/org/' + flow.id] as const] : []),
         ]} /></DetailPanel>

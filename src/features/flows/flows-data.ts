@@ -107,6 +107,7 @@ export type Flow = FlowSettings & {
   id: string
   date: string
   status: FlowStatus
+  demoStatistics?: boolean
   connection?: FlowConnection
   project?: string
   offers?: string[]
@@ -301,7 +302,7 @@ export function activateFlow(entry: Flow): Flow {
   const flow = releaseExpiredLines(entry, Date.now())
   if (!canActivateFlow(flow)) return flow
   const lines = flow.connection?.lines?.map(line => ({...line, expires: undefined}))
-  return {...flow, status: 'active', draftProgress: undefined, connectedTool: channelLabel(flow),
+  return {...flow, status: 'active', demoStatistics: false, draftProgress: undefined, connectedTool: channelLabel(flow),
     connection: {...flow.connection, lines, reservedUntil: undefined}}
 }
 
@@ -449,9 +450,17 @@ export function nextFlowId(flows: readonly Flow[]) {
   return String(Math.max(1084, Number(sessionStorage.getItem(lastDeletedFlowIdStorage)), ...flows.map(({ id }) => Number(id))) + 1)
 }
 
+export function canArchiveFlow(flow: Flow): flow is Flow & ({status: 'active'} | {status: 'draft'; basicsComplete?: false}) {
+  return flow.status !== 'archive' && getFlowListTab(flow) !== 'unfinished'
+}
+
+export function canDeleteFlow(flow: Flow) {
+  return flow.status === 'draft' || flow.status === 'archive'
+}
+
 export function applyFlowAction(flows: Flow[], action: FlowAction, ids: readonly string[]): Flow[] {
   if (action === 'delete') {
-    return flows.filter((flow) => !ids.includes(flow.id) || getFlowListTab(flow) !== 'draft')
+    return flows.filter((flow) => !ids.includes(flow.id) || !canDeleteFlow(flow))
   }
 
   if (action === 'duplicate') {
@@ -471,7 +480,7 @@ export function applyFlowAction(flows: Flow[], action: FlowAction, ids: readonly
 
   return flows.map((flow): Flow => {
     if (!ids.includes(flow.id)) return flow
-    if (action === 'archive' && flow.status !== 'archive') return { ...flow, status: 'archive', archivedFrom: flow.status }
+    if (action === 'archive' && canArchiveFlow(flow)) return { ...flow, status: 'archive', archivedFrom: flow.status }
     if (action === 'restore' && flow.status === 'archive') return { ...flow, status: flow.archivedFrom ?? 'active', archivedFrom: undefined }
     return flow
   })

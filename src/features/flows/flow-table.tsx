@@ -12,7 +12,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { sitePath } from '@/lib/site-path'
 import { formatDate } from '@/lib/date-format'
 
-import { flowActionLabels, flowSignals, flowTools, getFlowListTab, isFlowSnippetConnected, supportsFlowSnippet, signalLabels, type Flow, type FlowAction } from './flows-data'
+import { flowActionLabels, flowSignals, flowTools, canArchiveFlow, canDeleteFlow, isFlowSnippetConnected, supportsFlowSnippet, signalLabels, type Flow, type FlowAction } from './flows-data'
 
 export const flowColumns = { scenario: 'Сценарий', tool: 'Инструмент', phone: 'Телефон' } as const
 const flowIdLabel = 'Номер потока'
@@ -176,7 +176,7 @@ function FlowMenu({ flow, selected, onSelect, onEdit, onAction }: {
   onAction: (action: FlowAction, ids: string[], trigger: HTMLElement | null) => void
 }) {
   const trigger = useRef<HTMLButtonElement>(null)
-  const moveAction = flow.status === 'archive' ? 'restore' : 'archive'
+  const moveAction = flow.status === 'archive' ? 'restore' : canArchiveFlow(flow) ? 'archive' : null
 
   return (
     <DropdownMenu>
@@ -195,10 +195,10 @@ function FlowMenu({ flow, selected, onSelect, onEdit, onAction }: {
           <DropdownMenuItem onClick={() => onAction('duplicate', [flow.id], trigger.current)}>
             {flowActionLabels.duplicate}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onAction(moveAction, [flow.id], trigger.current)}>
+          {moveAction && <DropdownMenuItem onClick={() => onAction(moveAction, [flow.id], trigger.current)}>
             {flowActionLabels[moveAction]}
-          </DropdownMenuItem>
-          {getFlowListTab(flow) === 'draft' && (
+          </DropdownMenuItem>}
+          {canDeleteFlow(flow) && (
             <DropdownMenuItem variant="destructive" onClick={() => onAction('delete', [flow.id], trigger.current)}>
               {flowActionLabels.delete}
             </DropdownMenuItem>

@@ -246,11 +246,11 @@ export function DashboardPreview() {
       query.set('tab', 'parameters')
       query.set('edit', 'parameters')
     }
-    history[creating || setupVariant ? 'replaceState' : 'pushState'](null, '', sitePath(`/preview/flows/${entry.id}${query.size ? '?' + query : ''}`))
+    history[creating || setupVariant || selectedFlowId === entry.id ? 'replaceState' : 'pushState'](null, '', sitePath(`/preview/flows/${entry.id}${query.size ? '?' + query : ''}`))
     setPathname(readPath())
     setSearch(location.search)
     window.scrollTo(0, 0)
-  }, [creating, setupVariant, state])
+  }, [creating, setupVariant, selectedFlowId, state])
 
   function endParametersEdit() {
     if (!editFlowParameters) return
@@ -371,7 +371,7 @@ export function DashboardPreview() {
       setFlows((previous) => previous.map((flow) => flow.id === flowEntry.id ? { ...flow, ...settings } : flow))
     } else {
       const date = today()
-      setFlows((previous) => [...previous, { ...settings, id: nextFlowId(previous), date, status: 'active' }])
+      setFlows((previous) => [...previous, { ...settings, id: nextFlowId(previous), date, status: 'active', demoStatistics: false }])
       setFlowCreationCount((count) => count + 1)
     }
   }
@@ -428,6 +428,7 @@ export function DashboardPreview() {
               initialParametersEdit={editFlowParameters} onEndParametersEdit={endParametersEdit}
               listHref={flowListHref(getFlowListTab(selectedFlow))} onNavigate={navigate}
               onSave={setupVariant ? saveSetupEntry : entry => {
+                if (selectedFlow.status === 'draft' && entry.status === 'active') showFlow(entry)
                 if (entry.source !== selectedFlow?.source && (entry.source === 'Авито' || selectedFlow?.source === 'Авито')) saveBasics(entry,selectedFlow)
                 else setFlows(items => saveFlow(items,entry))
               }}

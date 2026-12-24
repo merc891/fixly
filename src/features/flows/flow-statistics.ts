@@ -1,8 +1,12 @@
 import { getReportRange, recordsForFilters } from '@/features/statistics/statistics-data'
 import { flowTools, type Flow } from './flows-data'
 
+export function hasFlowStatistics(flow: Flow) {
+  return flow.status === 'active' || (flow.status === 'archive' && flow.archivedFrom !== 'draft')
+}
+
 export function flowStatisticsRecords(flow: Flow) {
-  if (flow.status === 'draft') return []
+  if (!hasFlowStatistics(flow) || flow.demoStatistics === false) return []
   const records = recordsForFilters({})
   const names = [...new Set(records.map((record) => record.flow))]
   const matchingName = names.find((name) => name.startsWith('#' + flow.id + ' '))

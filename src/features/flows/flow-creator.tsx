@@ -150,7 +150,7 @@ function FlowCreatorForm({ draftId, offerId, flows, moderation, onSave, onExit, 
       return
     }
     if (!c.channelChecked && !c.phoneChecked) return
-    const active: Flow = { ...flow, status: 'active', name: flow.name.trim(), draftProgress: undefined,
+    const active: Flow = { ...flow, status: 'active', demoStatistics: false, name: flow.name.trim(), draftProgress: undefined,
       connection: { ...c, reservedUntil: undefined } }
     onSave(active)
     onLaunch(active)

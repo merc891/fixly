@@ -20,7 +20,7 @@ import { formatCount } from '@/lib/number-format'
 import { useDemoSearch } from '@/lib/use-demo-search'
 import '@/styles/flows.css'
 
-import { applyFlowAction, demoFlowIds, flowActionLabels, flowListTabKeys, flowListTabs, flowTools, getFlowListTab, rememberDeletedFlowIds, type Flow, type FlowAction, type FlowListTab } from './flows-data'
+import { applyFlowAction, canArchiveFlow, canDeleteFlow, demoFlowIds, flowActionLabels, flowListTabKeys, flowListTabs, flowTools, getFlowListTab, rememberDeletedFlowIds, type Flow, type FlowAction, type FlowListTab } from './flows-data'
 import { FlowTable, flowColumns, type FlowColumn, type FlowSort } from './flow-table'
 
 const defaultTab = 'active'
@@ -118,14 +118,14 @@ function FlowListContent({ tab, onTabChange, flows, setFlows, onOpen, onCreate, 
 
     const chosen = visibleFlows.filter(({ id }) => ids.includes(id))
     const archived = chosen.filter(({ status }) => status === 'archive').map(({ id }) => id)
-    const unarchived = chosen.filter(({ status }) => status !== 'archive').map(({ id }) => id)
-    const drafts = chosen.filter((flow) => getFlowListTab(flow) === 'draft').map(({ id }) => id)
+    const archivable = chosen.filter(canArchiveFlow).map(({ id }) => id)
+    const deletable = chosen.filter(canDeleteFlow).map(({ id }) => id)
     const actions: { label: string; onClick: () => void }[] = [
       { label: flowActionLabels.duplicate, onClick: () => ask('duplicate', ids) },
     ]
-    if (unarchived.length) actions.push({ label: flowActionLabels.archive, onClick: () => ask('archive', unarchived) })
+    if (archivable.length) actions.push({ label: flowActionLabels.archive, onClick: () => ask('archive', archivable) })
     if (archived.length) actions.push({ label: flowActionLabels.restore, onClick: () => ask('restore', archived) })
-    if (drafts.length) actions.push({ label: flowActionLabels.delete, onClick: () => ask('delete', drafts) })
+    if (deletable.length) actions.push({ label: flowActionLabels.delete, onClick: () => ask('delete', deletable) })
 
     toast.add({
       id: selectionToastId, type: 'selection', title: `Выбрано: ${ids.length}`, timeout: 0,
@@ -194,7 +194,9 @@ function FlowListContent({ tab, onTabChange, flows, setFlows, onOpen, onCreate, 
       duplicate: ids.length === 1 ? 'Копия потока создана' : 'Копии потоков созданы',
       archive: ids.length === 1 ? 'Поток архивирован' : 'Потоки архивированы',
       restore: 'Возвращено из архива',
-      delete: ids.length === 1 ? 'Черновик удалён' : 'Черновики удалены',
+      delete: tab === 'draft'
+        ? (ids.length === 1 ? 'Черновик удалён' : 'Черновики удалены')
+        : (ids.length === 1 ? 'Поток удалён' : 'Потоки удалены'),
     }[action]
     toast.add({ id: 'flows-feedback', type: 'success', title })
   }
@@ -214,11 +216,9 @@ function FlowListContent({ tab, onTabChange, flows, setFlows, onOpen, onCreate, 
     restore: ['Вернуть из архива?', 'Потоки вернутся к прежнему статусу.', 'Вернуть'],
     delete: [
       confirmation.ids.length === 1 ? 'Удалить поток?' : `Удалить ${formatCount(confirmation.ids.length, flowCountForms)}?`,
-      confirmationFlowName
-        ? `Черновик «${confirmationFlowName}» будет удалён без возможности восстановления.`
-        : confirmation.ids.length === 1
-          ? 'Черновик будет удалён без возможности восстановления.'
-          : 'Выбранные черновики будут удалены без возможности восстановления.',
+      confirmation.ids.length === 1
+        ? `${tab === 'draft' ? 'Черновик' : 'Поток'}${confirmationFlowName ? ` «${confirmationFlowName}»` : ''} будет удалён без возможности восстановления.`
+        : `Выбранные ${tab === 'draft' ? 'черновики' : 'потоки'} будут удалены без возможности восстановления.`,
       flowActionLabels.delete,
     ],
   }[confirmation.action]

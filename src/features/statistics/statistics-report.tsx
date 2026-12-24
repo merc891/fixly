@@ -124,7 +124,7 @@ export function StatisticsReport({ hasHistory = true, flowId, flowEntry }: { has
   const [report, setReport] = useState<Configuration>(() => {
     if (flowId) {
       const flowRecord = (flowEntry ? flowStatisticsRecords(flowEntry) : recordsForFilters({})).find((row) => row.flow.startsWith('#' + flowId + ' '))
-      return { ...standardView, period: 'week', filters: { flow: [flowRecord?.flow ?? '#' + flowId] } }
+      return { ...standardView, period: 'week', filters: { flow: [flowRecord?.flow ?? (flowEntry ? '#' + flowEntry.id + ' ' + flowEntry.name : '#' + flowId)] } }
     }
     return saved.views.find(({ id }) => id === saved.defaultView)?.report ?? standardView
   })
