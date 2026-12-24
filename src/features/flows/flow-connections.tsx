@@ -1,8 +1,7 @@
-import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { ChartNoAxesCombined, CodeXml, PhoneCall, Send } from 'lucide-react'
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { ChartNoAxesCombined, CodeXml, Send } from 'lucide-react'
 import leadArt from '../../../assets/onboarding/step-lead.webp'
 import phoneArt from '../../../assets/onboarding/step-telephony.png'
-import trackingArt from '../../../assets/onboarding/step-tracking.png'
 import snippetArt from '../../../assets/onboarding/step-js-snippet.png'
 import postbackArt from '../../../assets/onboarding/step-postback-transfer.png'
 import analyticsArt from '../../../assets/onboarding/step-metrica.png'
@@ -10,14 +9,16 @@ import { Card } from '@/components/ui/card'
 import { Accordion, AccordionContent, AccordionHeader, AccordionTrigger } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { CheckboxOption } from '@/components/ui/checkbox'
+import { AvitoChannel } from './avito-setup'
+import { ConnectedMetrica, MetricaSetup } from './metrica-setup'
+import { ConnectedPostback, PostbackSetup } from './postback-setup'
+import { postbackSteps } from './postback-data'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { DropdownMenuSelect } from '@/components/ui/dropdown-menu-select'
 import { FieldHint } from '@/components/ui/field-hint'
-import { Input } from '@/components/ui/input'
+import { ConnectedPhone, PhoneSetup } from './phone-setup'
 import { Link } from '@/components/ui/link'
 import { Progress, ProgressLabel } from '@/components/ui/progress'
-import { RadioGroup, RadioGroupOption } from '@/components/ui/radio-group'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Spinner } from '@/components/ui/spinner'
@@ -26,7 +27,10 @@ import { KeyValueTable } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { DetailPanel } from '@/features/offers/offer-detail-panel'
 import { useContentTransition } from '@/lib/use-content-transition'
-import { flowLink, type Flow, type FlowConnection } from './flows-data'
+import { activateFlow, canActivateFlow, connectedChannels, dynamicPhone, needsPhoneAttention, flowLink, flowListTabs, isFlowSnippetConnected, isFlowSnippetMissing, recordDemoSnippetVisit, snippetSilenceLimit, supportsFlowSnippet, type Flow, type FlowConnection, type PhoneLine } from './flows-data'
+import { SnippetStatus, snippetCode } from './snippet-status'
+import { SnippetBenefits } from './snippet-benefits'
+import { SnippetDomainCheck } from './snippet-domain-check'
 import { ConnectedWebhook, FlowCopyAddress, FlowSetupCancelLink, WebhookFieldMapping } from './webhook-field-mapping'
 
 const tools = {
@@ -34,15 +38,21 @@ const tools = {
   phone: { title: 'Телефония', image: phoneArt, text: 'Получите бесплатный номер или подключите свой, чтобы операторы отвечали на звонки клиентов.' },
   snippet: { title: 'JS-сниппет', icon: CodeXml, text: 'Код на сайте отсекает спам и помогает узнать, откуда пришёл клиент.' },
   postback: { title: 'Постбэки', icon: Send, text: 'Получайте статусы заявок и суммы выплат в своём трекере или CRM.' },
-  tracking: { title: 'Коллтрекинг', icon: PhoneCall, text: 'Показывайте посетителям сайта разные номера, чтобы узнать, какая реклама привела к звонку.' },
   counter: { title: 'Яндекс Метрика', icon: ChartNoAxesCombined, text: 'Передавайте звонки и подтверждённые заявки в Метрику, чтобы реклама привлекала больше клиентов.' },
 }
 const setupDescriptions = {
   hook: 'Получайте заявки с форм сайта и CRM',
-  phone: 'Получите номер Fixly или подключите свой',
+  phone: 'Принимайте звонки на свои номера и номера Fixly',
 }
 
-const webhookGuides = [
+type FlowGuide = {
+  id: string
+  title: string
+  steps: readonly string[]
+  help?: {href: string; label: string}
+}
+
+const webhookGuides: FlowGuide[] = [
   {
     id: 'tilda',
     title: 'Tilda',
@@ -85,8 +95,58 @@ const webhookGuides = [
     title: 'Свой сайт',
     steps: [
       'Скопируйте ссылку Fixly и добавьте её в серверные настройки сайта как адрес вебхука.',
-      'В обработчике формы после проверки данных отправьте на этот адрес запрос POST. В теле запроса передайте номер телефона в поле phone. Имя и город можно передать в полях name и city.',
-      'Нажмите «Далее» в Fixly и отправьте тестовую заявку с сайта, чтобы проверить, какие поля пришли.',
+      'Отправляйте данные формы на этот адрес POST-запросом. Сохраните названия полей с сайта. Например, поле с телефоном может называться tel или Input_2.',
+      'Нажмите «Далее» в Fixly и отправьте тестовую заявку с сайта. Когда она появится, выберите поле с телефоном клиента и при необходимости свяжите остальные поля.',
+    ],
+  },
+]
+
+const snippetGuides: FlowGuide[] = [
+  {
+    id: 'tilda',
+    title: 'Tilda',
+    steps: [
+      'В настройках сайта откройте «Вставка кода» и найдите поле для HTML-кода внутри <head>.',
+      'Вставьте код Fixly целиком и сохраните настройки.',
+      'Переопубликуйте все страницы сайта. Простого сохранения настроек недостаточно.',
+    ],
+    help: { href: 'https://help-ru.tilda.cc/html', label: 'Инструкция в Tilda' },
+  },
+  {
+    id: 'flexbe',
+    title: 'Flexbe',
+    steps: [
+      'В настройках нужного сайта откройте раздел «Вставка кода».',
+      'Вставьте код Fixly в поле перед закрывающим тегом </head>.',
+      'Сохраните настройки и откройте сайт по его публичному адресу.',
+    ],
+  },
+  {
+    id: 'wordpress',
+    title: 'WordPress',
+    steps: [
+      'Установите и активируйте плагин WPCode.',
+      'Откройте Code Snippets → Header & Footer. Вставьте код Fixly в поле Header и сохраните изменения.',
+      'Если включено кэширование, очистите кэш страниц в плагине или на хостинге и заново откройте сайт.',
+    ],
+    help: { href: 'https://wpcode.com/docs/using-the-global-header-footer-settings/', label: 'Инструкция WPCode' },
+  },
+  {
+    id: 'lpgenerator',
+    title: 'LPgenerator',
+    steps: [
+      'Откройте лендинг в редакторе и выберите «Скрипты» → «Добавить скрипт».',
+      'Вставьте код Fixly и выберите размещение внутри <head>.',
+      'Сохраните скрипт и сам лендинг. Повторите для всех остальных страниц сайта.',
+    ],
+  },
+  {
+    id: 'custom-site',
+    title: 'Свой сайт',
+    steps: [
+      'Откройте общий шаблон страниц сайта или передайте код разработчику.',
+      'Вставьте код Fixly целиком в <head> на всех страницах сайта.',
+      'Опубликуйте изменения на сайте и откройте обновлённую страницу.',
     ],
   },
 ]
@@ -105,8 +165,8 @@ export function FlowConnections(props: Props) {
   const {flow, setTool, onSave, heading = 'Настройте подключение'} = props
   const headingId = useId()
   const c = flow.connection ?? {}
-  const enabled = {hook:c.channelChecked, phone:c.phoneChecked, snippet:c.snippetSite, postback:c.postbacks, tracking:c.trackingPool, counter:c.counter}
-  const ready = Boolean(enabled.hook && enabled.phone)
+  const enabled = {...connectedChannels(flow), snippet:isFlowSnippetConnected(c), postback:c.postbacks, counter:c.counter}
+  const ready = canActivateFlow(flow)
   const website = !['Карты', 'Маркетплейсы'].includes(flow.source)
 
   function requiredCard(id: 'hook' | 'phone') {
@@ -128,7 +188,7 @@ export function FlowConnections(props: Props) {
     </li>
   }
 
-  function optionalPanel(id: 'snippet' | 'postback' | 'tracking' | 'counter') {
+  function optionalPanel(id: 'snippet' | 'postback' | 'counter') {
     const {title, icon: Icon, text} = tools[id]
     const status = id === 'counter' ? 'Подключена' : id === 'postback' ? 'Подключены' : 'Подключён'
     return <DetailPanel key={id} title={title} titleAfter={<Badge variant={enabled[id] ? 'default' : 'white'}>{enabled[id] ? status : 'Не ' + status.toLowerCase()}</Badge>}>
@@ -152,9 +212,9 @@ export function FlowConnections(props: Props) {
         <header className="dashboard-setup-header"><h2 id={headingId}>{heading}</h2></header>
         <ol className="flow-setup-track">{requiredCard('hook')}{requiredCard('phone')}</ol>
       </section>
-      {ready && <div className="flow-setup-launch"><Button onClick={()=>onSave({...flow, status:'active', draftProgress:undefined, connectedTool:'Вебхук и телефония'})}>Запустить поток</Button></div>}
+      {ready && <div className="flow-setup-launch"><Button onClick={()=>onSave(activateFlow(flow))}>Активировать поток</Button></div>}
     </> : <section className="flow-detail-grid" aria-label="Дополнительные инструменты">
-      {optionalPanel('snippet')}{optionalPanel('postback')}{optionalPanel('tracking')}{optionalPanel('counter')}
+      {supportsFlowSnippet(flow.source) && optionalPanel('snippet')}{optionalPanel('postback')}{optionalPanel('counter')}
     </section>}
     <FlowToolDialog {...props}/>
   </>
@@ -171,67 +231,205 @@ function FlowToolDialog({tool, setTool, ...props}: Props & { onCopy?: (value: st
 }
 
 const optionalToolCards = [
-  {id: 'snippet', image: snippetArt, description: 'Код для сайта, который отсеивает спам и определяет источник заявки'},
-  {id: 'postback', image: postbackArt, description: 'Передают статусы заявок и суммы выплат в ваш трекер или CRM'},
-  {id: 'tracking', image: trackingArt, description: 'Подменяет номер на сайте, чтобы показать, какая реклама привела к звонку'},
-  {id: 'counter', image: analyticsArt, description: 'Передаёт звонки и подтверждённые заявки в отчёты Яндекс Метрики'},
+  {id: 'snippet', image: snippetArt, status: 'Подключён', description: 'Код для сайта, который отсеивает спам и определяет источник заявки'},
+  {id: 'postback', image: postbackArt, status: 'Подключены', description: 'Передают статусы заявок и суммы выплат в ваш трекер или CRM'},
+  {id: 'counter', image: analyticsArt, status: 'Подключена', description: 'Передаёт звонки и подтверждённые заявки в отчёты Яндекс Метрики'},
 ] as const
 
-export function OptionalFlowTools({flow, flows, onSave, onCopy}: Pick<Props, 'flow' | 'flows' | 'onSave'> & {
-  onCopy: (value: string) => Promise<void>
+type OptionalToolCard = (typeof optionalToolCards)[number]
+export type OptionalTool = OptionalToolCard['id']
+
+export function optionalToolConnected(flow: Flow, id: OptionalTool) {
+  const connection = flow.connection
+  if (id === 'snippet') return isFlowSnippetConnected(connection)
+  if (id === 'counter') return Boolean(connection?.counter && !connection.counterAccessExpired)
+  return Boolean(connection?.postbackProfiles?.some(profile => profile.enabled) ?? connection?.postbacks)
+}
+
+const optionalToolSteps = {
+  snippet: ['Установите код на сайт', 'Откройте страницу сайта'],
+  postback: postbackSteps,
+  counter: ['Войдите в Яндекс', 'Выберите счётчик'],
+}
+
+function ArchivedConnection({title, configured, open, onOpenChange, rows}: {
+  title: string
+  configured: boolean
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  rows: [string, string | number][]
 }) {
-  const headingId = useId()
-  const [tool, setTool] = useState<Tool | null>(null)
+  const heading = useId()
+  return <Accordion render={<section />} aria-labelledby={heading}
+    className="flow-detail-setup-panel flow-setup-accordion" open={open} onOpenChange={onOpenChange}>
+    <AccordionHeader className="flow-setup-channel-heading">
+      <h2 id={heading} className="flow-setup-channel-title">
+        <span>{title}</span>
+        <Badge variant="white">{configured ? 'Настроено' : 'Не настроено'}</Badge>
+      </h2>
+      <AccordionTrigger open={open} label={title} />
+    </AccordionHeader>
+    <AccordionContent>
+      <Card className="rounded-(--radius-panel) px-(--space-16)">
+        <KeyValueTable rows={rows} />
+      </Card>
+    </AccordionContent>
+  </Accordion>
+}
+
+export function OptionalFlowTools({flow, flows, onSave, onCopy, openTool, setOpenTool, onOpenPhone, only}: Pick<Props, 'flow' | 'flows' | 'onSave'> & {
+  only?: OptionalTool
+  onCopy: (value: string) => Promise<void>
+  openTool: OptionalTool | null
+  setOpenTool: (tool: OptionalTool | null) => void
+  onOpenPhone: () => void
+}) {
+  const cards = optionalToolCards.filter(({id}) => {
+    if (only && id !== only) return false
+    return id === 'postback' || supportsFlowSnippet(flow.source) ||
+      (id === 'counter' && flow.status === 'draft' && flow.source !== 'Авито')
+  })
+
+  return <section className="flow-setup-workspace" aria-label={only ? undefined : 'Дополнительные инструменты'}>
+    <div className="flow-setup-panel flow-optional-tools">
+      {cards.map(card => <OptionalFlowTool key={card.id} card={card} flow={flow} flows={flows}
+        open={openTool === card.id} onOpenChange={open => setOpenTool(open ? card.id : null)}
+        onSave={onSave} onCopy={onCopy} onOpenPhone={onOpenPhone} />)}
+    </div>
+  </section>
+}
+
+function OptionalFlowTool({card, flow, flows, open, onOpenChange, onSave, onCopy, onOpenPhone}: Pick<Props, 'flow' | 'flows' | 'onSave'> & {
+  card: OptionalToolCard
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onCopy: (value: string) => Promise<void>
+  onOpenPhone?: () => void
+}) {
+  const heading = useId()
+  const trigger = useRef<HTMLButtonElement>(null)
+  const [step, setStep] = useState(1)
+  const [editing, setEditing] = useState(false)
+  const [additionalSite, setAdditionalSite] = useState(false)
+  const [profileId, setProfileId] = useState<string>()
+  const {id, image, description} = card
+  const protection = id === 'snippet' && flow.status !== 'draft'
+  const title = protection ? 'Защита от спама' : tools[id].title
+  const status = protection ? 'Подключена' : card.status
   const connection = flow.connection ?? {}
-  const enabled = {
-    snippet: connection.snippetSite,
-    postback: connection.postbacks,
-    tracking: connection.trackingPool,
-    counter: connection.counter,
+  const connected = optionalToolConnected(flow, id)
+  const accessExpired = id === 'counter' && Boolean(connection.counter && connection.counterAccessExpired)
+  const snippetMissing = id === 'snippet' && isFlowSnippetMissing(connection)
+  const complete = (connected || accessExpired || snippetMissing || (id === 'postback' && Boolean(connection.postbackProfiles?.length || (flow.status === 'active' && connection.postbackUrl) || connection.postbackConfig || Object.keys(connection.postbackOverrides ?? {}).length))) && !editing
+  const count = optionalToolSteps[id].length
+
+  function finishEditing() {
+    setAdditionalSite(false)
+    setProfileId(undefined)
+    setEditing(false)
+    setStep(1)
+    if (open && trigger.current?.checkVisibility()) trigger.current.focus({preventScroll: true})
   }
 
-  return <>
-    <section className="dashboard-setup" aria-labelledby={headingId}>
-      <header className="dashboard-setup-header">
-        <h2 id={headingId}>Подключите дополнительно</h2>
-      </header>
-      <ul className="flow-setup-track flow-optional-tools">
-        {optionalToolCards.map(({id, image, description}) => {
-          const title = tools[id].title
-          const action = enabled[id] ? 'Настроить' : 'Подключить'
-          return <li key={id}>
-            <Card className="dashboard-setup-card flow-setup-card" data-step={id}>
-              <div className="dashboard-setup-art">
-                <img src={image} alt=""/>
-                {enabled[id] && <div className="flow-optional-status"><Badge variant="white">Готово</Badge></div>}
-              </div>
-              <h3>{title}</h3>
-              <p className="supporting-text">{description}</p>
-              <Button size="sm" className="flow-setup-card-action" variant={enabled[id] ? 'secondary' : 'default'}
-                aria-label={action + ' · ' + title} onClick={()=>setTool(id)}>{action}</Button>
-            </Card>
-          </li>
-        })}
-      </ul>
-    </section>
-    <FlowToolDialog flow={flow} flows={flows} onSave={onSave} onCopy={onCopy} tool={tool} setTool={setTool}/>
+  if (flow.status === 'archive') {
+    return <ArchivedConnection title={title} configured={connected} open={open} onOpenChange={onOpenChange}
+      rows={id === 'snippet' ? [['Сайт', connection.snippetSite || 'Не указан']]
+        : id === 'counter' ? [['Счётчик', connection.counter || 'Не указан']]
+        : [['Активные постбэки', connection.postbackProfiles?.filter(profile => profile.enabled).length ?? Number(connected)]]} />
+  }
+
+  const headingContent = <>
+      <h3 id={heading} className="flow-setup-channel-title">
+        <span className={complete && !(protection && snippetMissing) ? 'text-(--text-caption)' : undefined}>{title}</span>
+        <Badge variant="white" className={accessExpired || (snippetMissing && !protection) ? 'text-destructive' : connected ? 'text-(--text-success)' : undefined}>
+          {snippetMissing && !protection ? 'Сниппет пропал с сайта' : accessExpired ? 'Нет доступа' : connected ? status : 'Не ' + status.toLowerCase()}
+        </Badge>
+      </h3>
+      {open && (!complete || id === 'counter') && <Progress className={complete ? 'flow-channel-progress invisible' : 'flow-channel-progress'}
+        aria-hidden={complete || undefined} value={step} max={count}>
+        <ProgressLabel>Шаг {step} из {count}</ProgressLabel>
+      </Progress>}
   </>
+
+  const body = <Card className="flow-setup-channel-card rounded-(--radius-panel)" data-step={id}>
+        <div className="flow-setup-channel-intro">
+          <div className="dashboard-setup-art"><img src={image} alt="" /></div>
+          <p className="flow-setup-card-description">{description}</p>
+        </div>
+        <div className="flow-detail-stack flow-setup-channel-fields">
+          {complete && id === 'counter' ? <ConnectedMetrica counter={connection.counter!} expired={accessExpired}
+            phoneConnected={Boolean(connection.phoneChecked)}
+            onOpenPhone={dynamicPhone(flow) || !supportsFlowSnippet(flow.source) ? undefined : onOpenPhone}
+            onChange={() => {setStep(accessExpired ? 1 : 2); setEditing(true)}}
+            onDisconnect={() => {onSave({...flow, connection:{...connection, counter:undefined, counterAccessExpired:undefined}}); finishEditing()}}
+            onExpire={() => onSave({...flow, connection:{...connection, counterAccessExpired:true}})} />
+          : complete ? id === 'postback' ? <ConnectedPostback flow={flow} onSave={onSave}
+            onEdit={id => {setProfileId(id); setStep(1); setEditing(true)}} /> : <SnippetStatus connection={connection} code={snippetCode(flow.id)}
+              onCopy={() => {void onCopy(snippetCode(flow.id))}}
+              onInstall={another => {setAdditionalSite(another); setStep(1); setEditing(true)}}
+              onSimulateLoss={() => {
+                const visits = connection.snippetVisits ?? recordDemoSnippetVisit(connection).snippetVisits!
+                const last = Date.now() - snippetSilenceLimit
+                const shift = visits.last - last
+                onSave({...flow, connection:{...connection, snippetVisits:{...visits, last, first:visits.first - shift,
+                  outcomes:visits.outcomes.map(row => ({...row, at:row.at - shift}))}}})
+              }} />
+          : <ToolForm flow={flow} flows={flows} tool={id} onSave={onSave} onCopy={onCopy} inline
+            navigation={{step, onStep: setStep, externalProgress: true}}
+            onCancel={editing ? finishEditing : undefined} profileId={profileId} additionalSite={additionalSite}
+            setTool={finishEditing} />}
+        </div>
+      </Card>
+
+  return <Accordion render={<section />} aria-labelledby={heading}
+    className="flow-detail-setup-panel flow-setup-accordion" open={open} onOpenChange={onOpenChange}>
+    <AccordionHeader className="flow-setup-channel-heading">
+      {headingContent}
+      <AccordionTrigger ref={trigger} open={open} label={title} />
+    </AccordionHeader>
+    <AccordionContent keepMounted inert={!open}>{body}</AccordionContent>
+  </Accordion>
 }
 
 const channelSteps = {
   hook: ['Подключите форму', 'Отправьте тестовую заявку', 'Заявка получена, проверьте поля'],
-  phone: ['Выберите номер', 'Проверка связи'],
+  phone: ['Выберите режим и номер', 'Подключите номер'],
 }
 
-export function FlowConnectionSetup({flow, flows, onSave, onCopy}: Pick<Props, 'flow' | 'flows' | 'onSave'> & {
+export function FlowConnectionSetup({flow, flows, onSave, onCopy, editing, setEditing, openChannel, setOpenChannel, onConnectSnippet, fieldsDestination, onFieldsSaved, channel}: Pick<Props, 'flow' | 'flows' | 'onSave'> & {
+  channel?: 'hook' | 'phone'
   onCopy: (value: string) => Promise<void>
+  fieldsDestination?: 1 | 3 | null
+  onFieldsSaved?: () => void
+  openChannel: 'hook' | 'phone' | null
+  setOpenChannel: (id: 'hook' | 'phone' | null) => void
+  onConnectSnippet: () => void
+  editing: {hook: boolean; phone: boolean}
+  setEditing: Dispatch<SetStateAction<{hook: boolean; phone: boolean}>>
 }) {
   const titleId = useId()
-  const [editing, setEditing] = useState({hook:false, phone:false})
   const [current, setCurrent] = useState({hook:1, phone:1})
-  const [openChannel, setOpenChannel] = useState<'hook' | 'phone'>('hook')
+  useLayoutEffect(() => {
+    if (fieldsDestination) setCurrent(previous => ({...previous, hook:fieldsDestination}))
+  }, [fieldsDestination])
+  const [editPool, setEditPool] = useState(false)
+  const [editLine, setEditLine] = useState<PhoneLine>()
   const triggers = useRef<Partial<Record<'hook' | 'phone', HTMLButtonElement | null>>>({})
   const checked = {hook:Boolean(flow.connection?.channelChecked && !flow.connection.apiDisconnected), phone:Boolean(flow.connection?.phoneChecked)}
+  const hasLines = Boolean(flow.connection?.lines?.length)
+  useLayoutEffect(() => {
+    if (editLine?.method === 'system' && (!editing.phone || !checked.phone)) {
+      setEditLine(undefined)
+      setCurrent(previous => ({...previous, phone:1}))
+      if (editing.phone) setEditing(previous => ({...previous, phone:false}))
+    }
+  }, [editLine, editing.phone, checked.phone, setEditing])
+  const phoneOutage = flow.connection?.lines?.some(line => line.outage)
+  const phoneIssue = needsPhoneAttention(flow)
+  const phoneStatus = phoneIssue ? 'Не подключена' : phoneOutage ? 'Проверьте номера'
+    : checked.phone && !connectedChannels(flow).phone ? 'Проверьте сниппет'
+    : checked.phone ? 'Подключена' : hasLines ? 'Ждёт настройки' : 'Не подключена'
+  const hookStatus = flow.status === 'active' ? (checked.hook ? 'Подключены' : 'Не подключены') : (checked.hook ? 'Подключена' : 'Не подключена')
   const webhookPanel = useRef<HTMLDivElement>(null)
   const submittedHeight = useRef<number | null>(null)
   const webhookComplete = checked.hook && !editing.hook
@@ -251,15 +449,14 @@ export function FlowConnectionSetup({flow, flows, onSave, onCopy}: Pick<Props, '
     return () => animation.cancel()
   }, [webhookComplete])
 
-  const steps = ['hook', 'phone'] as const
-  const ready = steps.every(id => checked[id] && !editing[id])
+  const steps: ('hook' | 'phone')[] = channel ? [channel] : flow.source === 'Авито' ? ['hook'] : ['hook', 'phone']
 
-  return <>
-    <div id="flow-setup" className="flow-setup-panel">
+  return <div id={channel === 'phone' ? 'flow-setup-phone' : 'flow-setup'} className="flow-setup-panel">
       {steps.map((id, index) => {
         const isHook = id === 'hook'
-        const other = isHook ? 'phone' : 'hook'
-        const complete = checked[id] && !editing[id]
+        const channelAfterClose = flow.status === 'active' ? null : isHook ? 'phone' : 'hook'
+        const complete = (checked[id] || (!isHook && hasLines)) && !editing[id]
+        const showPhoneError = !isHook && phoneOutage && !phoneIssue
         const heading = `${titleId}-${id}`
         const step = current[id]
         const cancelEdit = editing[id] ? () => {
@@ -268,21 +465,40 @@ export function FlowConnectionSetup({flow, flows, onSave, onCopy}: Pick<Props, '
         } : undefined
         const count = channelSteps[id].length
         const open = openChannel === id
-        const title = isHook ? 'Подключите заявки с форм' : 'Настройте телефонию'
+        if (flow.status === 'archive') {
+          const avito = flow.source === 'Авито'
+          const connection = flow.connection
+          return <ArchivedConnection key={id} title={avito ? 'Авито' : isHook ? 'Заявки с форм' : 'Телефония'}
+            configured={connectedChannels(flow)[id]} open={open} onOpenChange={next => setOpenChannel(next ? id : null)}
+            rows={avito ? [['Аккаунт', connection?.avitoAccount || 'Не указан'], ['Объявления', connection?.avitoAds?.length ?? 0]]
+              : isHook ? [['Поле телефона', connection?.apiMap?.phone || connection?.phoneField || 'Не задано'],
+                ['Тестовая заявка', connection?.received ? 'Получена' : 'Не получена']]
+              : [['Тип номера', flow.phoneTool || 'Не задан'], ['Телефоны', flow.phones?.join(', ') || 'Без номера']]} />
+        }
+        if (isHook && flow.source === 'Авито') return <AvitoChannel key={id} flow={flow} flows={flows}
+          open={open} onOpenChange={next => setOpenChannel(next ? id : null)}
+          onSave={onSave}/>
+        const title = flow.status === 'active'
+          ? (isHook ? 'Заявки с форм' : 'Телефония')
+          : (isHook ? 'Подключите заявки с форм' : 'Настройте телефонию')
         return <Accordion key={id} render={<section />} aria-labelledby={heading}
           className="flow-detail-setup-panel flow-setup-accordion" open={open}
-          onOpenChange={next => setOpenChannel(next ? id : other)}>
+          onOpenChange={next => setOpenChannel(next ? id : channelAfterClose)}>
           <AccordionHeader className="flow-setup-channel-heading">
             <h2 id={heading}>
-              <StepIndicator number={index + 1} complete={checked[id]}/>
+              {steps.length > 1 && flow.status !== 'active' && (
+                <span className="flex shrink-0 items-center max-md:h-[1lh] max-md:self-start">
+                  <StepIndicator number={index + 1} complete={checked[id]}/>
+                </span>
+              )}
               <span className="flow-setup-channel-title">
-                <span className={complete ? 'text-(--text-caption)' : undefined}>{title}</span>
-                <Badge variant="white" className={checked[id] ? 'text-(--text-success)' : undefined}>
-                  {checked[id] ? 'Подключена' : 'Не подключена'}
+                <span className={complete && !showPhoneError && (isHook || !phoneIssue) ? 'text-(--text-caption)' : undefined}>{title}</span>
+                <Badge variant="white" className={showPhoneError ? 'text-destructive' : (isHook ? checked.hook : phoneStatus === 'Подключена') ? 'text-(--text-success)' : undefined}>
+                  {isHook ? hookStatus : phoneStatus}
                 </Badge>
               </span>
             </h2>
-            {!complete && <Progress className="flow-channel-progress" value={step} max={count}>
+            {open && !complete && <Progress className="flow-channel-progress" value={step} max={count}>
                 <ProgressLabel>Шаг {step} из {count}</ProgressLabel>
               </Progress>}
             <AccordionTrigger ref={element=>{triggers.current[id] = element}} open={open} label={title} />
@@ -306,26 +522,31 @@ export function FlowConnectionSetup({flow, flows, onSave, onCopy}: Pick<Props, '
                     setCurrent(previous => ({...previous, hook: 1}))
                     onSave({...flow, connection: {...flow.connection, apiDisconnected: true, channelChecked: false, received: false}})
                     triggers.current.hook?.focus({preventScroll: true})
-                  }} /> : complete ? <>
-                  <p>{flow.phones?.[0]}</p>
-                  <div><Button size="sm" variant="secondary" onClick={()=>{
-                    setCurrent(previous=>({...previous,[id]:1}))
-                    setEditing(previous=>({...previous,[id]:true}))
-                  }}>Изменить</Button></div>
-                </> : <>
-                  <ToolForm flow={flow} flows={flows} tool={id} onSave={updated => {
+                  }} /> : complete ? <ConnectedPhone flow={flow} onCopy={onCopy}
+                  onConnectSnippet={onConnectSnippet} onSave={updated => {
+                    if (!updated.connection?.phoneChecked) setCurrent(previous => ({...previous,phone:1}))
+                    onSave(updated)
+                  }} onEdit={(line, wholePool = false) => {
+                    setEditPool(wholePool)
+                    setEditLine(line)
+                    const repairLine = line && (dynamicPhone(flow) || (line.outage && flow.status !== 'active'))
+                    setCurrent(previous => ({...previous, phone:repairLine ? 2 : 1}))
+                    setEditing(previous => ({...previous, phone:true}))
+                  }}/> : <>
+                  <ToolForm openCustomFields={isHook && Boolean(fieldsDestination)} flow={flow} flows={flows} tool={id} onSave={updated => {
                     if (isHook && step === 3 && updated.connection?.channelChecked && checked.phone) {
                       submittedHeight.current = webhookPanel.current?.getBoundingClientRect().height ?? null
                     }
                     onSave(updated)
                   }} onCopy={onCopy} inline
                     onCancel={cancelEdit}
+                    onConnectSnippet={onConnectSnippet} editPool={!isHook && editing.phone && editPool} editLine={!isHook && editing.phone ? editLine : undefined}
                     navigation={{step, onStep:next=>setCurrent(previous=>({...previous,[id]:next})), externalProgress:true}}
                     setTool={()=>{
+                      if (!isHook) setCurrent(previous => ({...previous, phone:1}))
                       setEditing(previous=>({...previous,[id]:false}))
-                      const next = isHook
-                        ? (checked.phone ? 'hook' : 'phone')
-                        : (checked.hook && !editing.hook ? 'phone' : 'hook')
+                      if (isHook && fieldsDestination) { onFieldsSaved?.(); return }
+                      const next = isHook && (checked.phone || flow.status === 'active') ? 'hook' : 'phone'
                       setOpenChannel(next)
                       triggers.current[next]?.focus({ preventScroll: isHook })
                     }}/>
@@ -336,24 +557,45 @@ export function FlowConnectionSetup({flow, flows, onSave, onCopy}: Pick<Props, '
         </Accordion>
       })}
     </div>
-    <div className="flex justify-end">
-      <Button disabled={!ready} onClick={()=>onSave({...flow, status:'active', draftProgress:undefined, connectedTool:'Вебхук и телефония'})}>
-        Подключить поток
-      </Button>
-    </div>
-  </>
 }
 
 const sample: Record<string,string> = {phone:'+7 (900) 000-00-00', name:'Анна', city:'Москва', yclid:'482915003', campaign:'Ремонт весной'}
-const events = ['В обработке','Подтверждён','Отклонён','Визит назначен']
-const counters = ['Сайт услуг · 84210650', 'Страница заказа · 84210651']
 
-export function ToolForm({flow, flows, tool, setTool, onSave, onCopy, onCancel, inline, express, navigation}: Props & {
+function NumberedFlowList({items}: {items: readonly string[]}) {
+  return <ol role="list" className="flow-numbered-list grid list-none gap-(--space-8)">
+    {items.map((text, index) => <li key={text} className="flex items-start gap-(--space-8)">
+      <span aria-hidden="true"><StepIndicator number={index + 1} /></span>
+      <span>{text}</span>
+    </li>)}
+  </ol>
+}
+
+function FlowGuideTabs({guides, label}: {guides: readonly FlowGuide[]; label: string}) {
+  return <Tabs defaultValue={guides[0].id} className="min-w-0">
+    <TabsList variant="line" aria-label={label}>
+      {guides.map(({id, title}) => <TabsTrigger key={id} value={id}>{title}</TabsTrigger>)}
+    </TabsList>
+    {guides.map(({id, steps, help}) => (
+      <TabsContent key={id} value={id} className="rounded-(--radius-panel) bg-muted p-(--space-16)">
+        <NumberedFlowList items={steps} />
+        {help && <p className="mt-(--space-12)"><Link href={help.href} target="_blank" rel="noopener noreferrer">{help.label}</Link></p>}
+      </TabsContent>
+    ))}
+  </Tabs>
+}
+
+export function ToolForm({flow, flows, editLine, editPool, tool, setTool, onSave, onCopy, onCancel, onConnectSnippet, inline, express, navigation, profileId, additionalSite, openCustomFields}: Props & {
   tool: Tool
   onCopy?: (value: string) => Promise<void>
+  editPool?: boolean
+  editLine?: PhoneLine
   onCancel?: () => void
+  onConnectSnippet?: () => void
   inline?: boolean
   express?: boolean
+  openCustomFields?: boolean
+  additionalSite?: boolean
+  profileId?: string
   navigation?: { step: number; onStep: (step: number) => void; externalProgress?: boolean }
 }) {
   const c = flow.connection ?? {}
@@ -363,17 +605,15 @@ export function ToolForm({flow, flows, tool, setTool, onSave, onCopy, onCancel, 
   const heightPanel = useRef<HTMLDivElement>(null)
   const previousHeight = useRef<number | null>(null)
   const content = useContentTransition<HTMLDivElement>(step)
+  const leaving = useRef<Animation | null>(null)
+  useLayoutEffect(() => () => {
+    leaving.current?.cancel()
+    leaving.current = null
+  }, [step])
   const [message,setMessage] = useState('')
   const [map,setMap] = useState<Record<string,string>>(c.apiMap ?? {phone:'phone', name:'name', city:'city'})
-  const [own,setOwn] = useState(flow.phoneTool === 'Свой номер')
-  const [phone,setPhone] = useState(own ? flow.phones?.[0] ?? '' : '')
-  const [site,setSite] = useState(c.snippetSite ?? '')
-  const [pool,setPool] = useState(String(c.trackingPool ?? 3))
-  const [counter,setCounter] = useState(c.counter ?? counters[0])
-  const [url,setUrl] = useState(c.postbackUrl ?? '')
-  const [method,setMethod] = useState(c.postbackMethod ?? 'GET')
-  const [selected,setSelected] = useState(c.postbackEvents ?? [events[1]])
-  const [fields,setFields] = useState<Record<string,string>>(c.postbackFields ?? {subid:'ID клика',status:'Статус',payout:'Выплата'})
+  const [domainCheckOpen, setDomainCheckOpen] = useState(false)
+  const [verifiedDomain, setVerifiedDomain] = useState<string>()
   useLayoutEffect(() => {
     const panel = heightPanel.current
     const from = previousHeight.current
@@ -391,19 +631,39 @@ export function ToolForm({flow, flows, tool, setTool, onSave, onCopy, onCancel, 
   }, [step])
 
   function changeStep(next: number) {
-    previousHeight.current = heightPanel.current?.getBoundingClientRect().height ?? null
-    setStep(next)
-    setMessage('')
+    if (next === step || leaving.current) return
+    const advance = () => {
+      previousHeight.current = heightPanel.current?.getBoundingClientRect().height ?? null
+      setStep(next)
+      setMessage('')
+    }
+    const element = content.current
+    if (!element || !element.checkVisibility()) {
+      advance()
+      return
+    }
+
+    const styles = getComputedStyle(element)
+    const exit = element.animate([{opacity: 1}, {opacity: 0.6}], {
+      duration: parseFloat(styles.getPropertyValue('--interaction-color-duration')),
+      easing: styles.getPropertyValue('--interaction-color-ease').trim(),
+      fill: 'forwards',
+    })
+    leaving.current = exit
+    exit.onfinish = () => { if (leaving.current === exit) advance() }
   }
 
-  const receiveTestApplication = useEffectEvent(() => changeStep(3))
+  const receiveSetupEvent = useEffectEvent(() => {
+    if (tool === 'hook') changeStep(3)
+    if (tool === 'snippet') save(recordDemoSnippetVisit(c, additionalSite, verifiedDomain))
+  })
   useEffect(() => {
-    if (tool !== 'hook' || express || step !== 2) return
+    if ((tool !== 'hook' && tool !== 'snippet') || express || step !== 2 || domainCheckOpen) return
 
-    // The preview simulates an incoming webhook after five seconds, as in the HTML prototype.
-    const timer = window.setTimeout(receiveTestApplication, 5000)
+    // The preview simulates the incoming webhook or first site visit after five seconds.
+    const timer = window.setTimeout(receiveSetupEvent, 5000)
     return () => window.clearTimeout(timer)
-  }, [flow.id, tool, express, step])
+  }, [flow.id, tool, express, step, domainCheckOpen])
 
   function stepContent(children: ReactNode) {
     if (!navigation?.externalProgress) return children
@@ -421,7 +681,20 @@ export function ToolForm({flow, flows, tool, setTool, onSave, onCopy, onCancel, 
     if (navigation) return <h2 className="setup-action-title">{title}</h2>
     return <Progress value={step * 100 / count}><ProgressLabel>Шаг {step} из {count} · {title}</ProgressLabel></Progress>
   }
-  const cancelAction = onCancel && (tool !== 'phone' || step !== 1) && <FlowSetupCancelLink onCancel={onCancel} />
+  const cancelAction = onCancel && <FlowSetupCancelLink onCancel={onCancel} />
+  function waitingFooter(label?: string) {
+    if (!label && !cancelAction) return null
+    return <div className="flow-setup-form-footer">
+      <Separator />
+      <div className="flow-detail-inline">
+        {label && <div role="status" className="flex items-center gap-(--space-8) text-muted-foreground">
+          <Spinner role="presentation" aria-hidden="true" aria-label={undefined} className="shrink-0" />
+          <span>{label}</span>
+        </div>}
+        {cancelAction}
+      </div>
+    </div>
+  }
   function actions(label:string, action?:()=>void, disabled=false, previousStep=step-1) {
     const buttons = <div className="flow-detail-inline">
       {step>1 && <Button variant="secondary" onClick={()=>changeStep(previousStep)}>Назад</Button>}
@@ -432,14 +705,14 @@ export function ToolForm({flow, flows, tool, setTool, onSave, onCopy, onCancel, 
       ? <div className="flow-setup-form-footer"><Separator />{buttons}</div>
       : buttons
   }
-  function copyBlock(value:string) {
+  function copyBlock(value:string, copyLabel?:string) {
     async function copy() {
       if (onCopy) return onCopy(value)
       try {await navigator.clipboard.writeText(value);setMessage('Скопировано')}
       catch {setMessage('Выделите текст выше и скопируйте вручную')}
     }
     return <div className="flow-detail-stack">
-      {inline ? <FlowCopyAddress value={value} onCopy={copy} /> : <>
+      {inline ? <FlowCopyAddress value={value} copyLabel={copyLabel} onCopy={copy} /> : <>
         <code className="flow-detail-code break-all">{value}</code>
         <div><Button variant="secondary" size="sm" onClick={copy}>Скопировать</Button></div>
       </>}
@@ -479,19 +752,20 @@ export function ToolForm({flow, flows, tool, setTool, onSave, onCopy, onCancel, 
     </>
     const stepHeading = progress(channelSteps.hook.length, channelSteps.hook[step-1])
     if (step === 3) return stepContent(
-      <WebhookFieldMapping connection={c} heading={stepHeading} onBack={()=>changeStep(1)} onSave={save} onCancel={onCancel} />
+      <WebhookFieldMapping openCustomFields={openCustomFields} connection={c} supportsSnippet={supportsFlowSnippet(flow.source)}
+        heading={stepHeading} onBack={()=>changeStep(1)} onSave={save} onCancel={onCancel} onConnectSnippet={onConnectSnippet} />
     )
     return stepContent(<>
       <Dialog>
-        <header className={step === 1 ? 'flow-webhook-step-heading flow-webhook-start-heading' : 'flow-webhook-step-heading'}>
+        <header className="flow-webhook-step-heading">
           {stepHeading}
           {step===1 && <DialogTrigger render={<Button variant="link" size="sm" className="flow-webhook-step-link relative h-auto border-0 px-0 [--button-font:var(--type-14)] before:absolute before:-inset-y-2 before:inset-x-0" />}>
             Пример запроса
           </DialogTrigger>}
           {step===2 && <FieldHint label="Можно ли вернуться к настройке позже?">
-            Поток останется в разделе «Незавершённые».
-            <br />
-            К настройке можно вернуться позже
+            {flow.status === 'active'
+              ? 'Поток останется активным. К настройке можно вернуться позже'
+              : <>Поток останется в разделе «{flowListTabs.unfinished.label}».<br />К настройке можно вернуться позже</>}
           </FieldHint>}
         </header>
         {step===1 && <DialogContent className="max-w-xl">
@@ -505,28 +779,11 @@ export function ToolForm({flow, flows, tool, setTool, onSave, onCopy, onCancel, 
       </Dialog>
       {step===1 && <>
         <div className="grid min-w-0 gap-(--space-16)">
-          <div className="flow-webhook-address grid min-w-0 gap-(--space-8)">
+          <div className="flow-setup-intro-controls">
             <p>Откройте настройки формы на сайте или в CRM и вставьте этот адрес в разделе «Вебхук»:</p>
             {copyBlock(flowLink(flow))}
           </div>
-          <Tabs defaultValue="tilda" className="flow-webhook-guide min-w-0">
-            <TabsList variant="line" aria-label="Площадка для подключения">
-              {webhookGuides.map(({ id, title }) => <TabsTrigger key={id} value={id}>{title}</TabsTrigger>)}
-            </TabsList>
-            {webhookGuides.map(({ id, steps, help }) => (
-              <TabsContent key={id} value={id} className="rounded-(--radius-panel) bg-muted p-(--space-16)">
-                <ol role="list" className="grid list-none gap-(--space-8)">
-                  {steps.map((text, index) => (
-                    <li key={text} className="flex items-start gap-(--space-8)">
-                      <span aria-hidden="true"><StepIndicator number={index + 1} /></span>
-                      <span>{text}</span>
-                    </li>
-                  ))}
-                </ol>
-                {help && <p className="mt-(--space-12)"><Link href={help.href} target="_blank" rel="noopener noreferrer">{help.label}</Link></p>}
-              </TabsContent>
-            ))}
-          </Tabs>
+          <FlowGuideTabs guides={webhookGuides} label="Площадка для подключения" />
         </div>
         {actions('Далее', () => changeStep(2))}
       </>}
@@ -536,6 +793,8 @@ export function ToolForm({flow, flows, tool, setTool, onSave, onCopy, onCancel, 
           <br />
           Как только она поступит, откроется проверка полей
         </p>
+        {flow.status === 'active' && c.channelChecked && !c.apiDisconnected &&
+          <p className="text-muted-foreground">До сохранения изменений заявки поступают по прежним настройкам</p>}
         <div className="flow-detail-stack [&>div:last-child>[data-slot=skeleton]]:[mask-image:var(--placeholder-fade)]" aria-hidden="true">
           {['w-(--size-96)', 'w-(--size-40)', 'w-(--size-48)'].map((labelWidth) => (
             <div key={labelWidth} className="grid gap-(--space-4)">
@@ -546,124 +805,56 @@ export function ToolForm({flow, flows, tool, setTool, onSave, onCopy, onCancel, 
             </div>
           ))}
         </div>
-        <div className="flow-setup-form-footer">
-          <Separator />
-          <div className="flow-detail-inline">
-            <div role="status" className="flex items-center gap-(--space-8) text-muted-foreground">
-              <Spinner role="presentation" aria-hidden="true" aria-label={undefined} className="shrink-0" />
-              <span>Ждём тестовую заявку…</span>
-            </div>
-            {cancelAction}
-          </div>
-        </div>
+        {waitingFooter('Ждём тестовую заявку…')}
       </>}
     </>)
   }
   if (tool === 'phone') {
-    const digits = (value:string)=>value.replace(/\D/g,'').replace(/^8/,'7')
-    const taken = (value:string)=>flows.some(item=>item.id!==flow.id && item.status!=='archive' && item.phones?.some(number=>digits(number)===digits(value)))
-    const available = ['+7 (495) 790-15-62','+7 (495) 640-22-18','+7 (499) 350-71-40'].find(value=>!taken(value))
-    const number = own ? phone.trim() : available
-    const valid = number && /^[+\d ()-]+$/.test(number) && /^7\d{10}$/.test(digits(number)) && !taken(number)
+    return stepContent(<PhoneSetup flow={flow} flows={flows} edit={editLine} editPool={editPool}
+      step={step} changeStep={changeStep} onConnectSnippet={onConnectSnippet}
+      onCancel={onCancel} onCopy={onCopy} onSave={updated => {
+        onSave(updated)
+        setTool(null)
+      }}/>)
+  }
+  if (tool === 'snippet') {
+    const titles = optionalToolSteps.snippet
+    const install = <div className="flow-setup-split">
+      <div className="flow-detail-stack">
+        {navigation?.externalProgress && <header className="flow-webhook-step-heading">{progress(titles.length, titles[0])}</header>}
+        <div className="flow-setup-intro-controls">
+          <p>Скопируйте код Fixly и выберите, на чём сделан ваш сайт</p>
+          {copyBlock(snippetCode(flow.id), 'Скопировать код')}
+        </div>
+        <FlowGuideTabs guides={snippetGuides} label="Площадка для установки JS-сниппета" />
+      </div>
+      <aside className="flow-snippet-benefits grid gap-(--space-8)">
+        <h4 className="flow-channel-step-title">Зачем устанавливать JS-сниппет</h4>
+        <SnippetBenefits className="flow-snippet-benefits-list" />
+      </aside>
+    </div>
+    const visitHeading = progress(titles.length, titles[1])
+    const visitInstructions = <p className="text-muted-foreground">Опубликуйте изменения и откройте любую страницу сайта в браузере.<br />
+      Как только Fixly получит первый визит, статус обновится автоматически</p>
     return stepContent(<>
-      {!express && progress(channelSteps.phone.length, channelSteps.phone[step-1])}
-      {(express || step===1) && <>
-        <RadioGroup variant="filled-cards" aria-label="Номер" value={own?'own':'free'} onValueChange={value=>setOwn(value==='own')}>
-          <RadioGroupOption value="free" description="Fixly подберёт свободный номер для этого потока">Получить бесплатный номер</RadioGroupOption>
-          <RadioGroupOption value="own" description="Настройте переадресацию у своего оператора">Подключить свой номер</RadioGroupOption>
-        </RadioGroup>
-        {!express && actions('Далее')}
-      </>}
-      {(express || step===2) && <>
-        {own ? <>
-          <div className="cp-field"><label htmlFor="own-phone">Ваш номер</label><Input id="own-phone" type="tel" placeholder="+7 (900) 000-00-00" value={phone} onChange={e=>setPhone(e.target.value)}/></div>
-          {phone && !valid && <p role="alert">{taken(phone)?'Этот номер уже занят другим потоком':'Введите номер из 11 цифр с кодом страны +7'}</p>}
-          <p>В личном кабинете оператора включите переадресацию по SIP на этот адрес. Сохраните передачу номера звонящего.</p>
-          {copyBlock('sip:flow'+flow.id+'@calls.fixly.example')}
-        </> : <strong>{available ?? 'Свободных номеров нет. Выберите свой номер.'}</strong>}
-        {number && <p>После проверки разместите номер в объявлении или на сайте.</p>}
-        {actions('Проверить связь',()=>{if(number) save({phoneChecked:true},{phones:[number],phoneTool:own?'Свой номер':'Номер системы'})},!valid)}
+      {step === 1 ? <>{install}{actions('Далее', () => changeStep(2))}</> : <>
+        <SnippetDomainCheck heading={visitHeading} open={domainCheckOpen}
+          onOpenChange={setDomainCheckOpen} onVerifiedDomainChange={setVerifiedDomain}>
+          {visitInstructions}
+        </SnippetDomainCheck>
+        {waitingFooter(domainCheckOpen ? undefined : 'Ждём первый визит…')}
       </>}
     </>)
   }
-  if (tool === 'snippet') {
-    const valid = /^(https?:\/\/)?[\wа-яё-]+(\.[\wа-яё-]+)+\/?$/i.test(site.trim())
-    return <>
-      <p>Передайте код специалисту или вставьте его в настройки сайта перед закрывающим тегом &lt;/head&gt;. Опубликуйте изменения и откройте сайт.</p>
-      {copyBlock('<script defer src="https://fixly.example/site/'+flow.id+'.js"></script>')}
-      <label className="cp-field">Адрес сайта<Input placeholder="site.ru" value={site} onChange={e=>setSite(e.target.value)}/></label>
-      {site && !valid && <p role="alert">Укажите домен, например site.ru</p>}
-      {actions('Проверить установку',()=>save({snippetSite:site.trim()}),!valid)}
-    </>
-  }
-  if (tool === 'tracking') {
-    return <>
-      <p>Для подмены нужны телефония и код на сайте. Один и тот же код помогает отсекать спам и связывать звонки с визитами.</p>
-      {!c.phoneChecked && <Button onClick={()=>setTool('phone')}>Подключить телефонию</Button>}
-      {!c.snippetSite && <Button variant="secondary" onClick={()=>setTool('snippet')}>Установить JS-сниппет</Button>}
-      {c.phoneChecked && c.snippetSite && <>
-        <DropdownMenuSelect fullWidth label="Сколько номеров использовать" options={['3','5','10']} value={pool} onValueChange={setPool}/>
-        <p>Основной номер останется доступен, если все подменные номера заняты.</p>
-        {actions('Включить подмену',()=>save({trackingPool:Number(pool)}))}
-      </>}
-    </>
-  }
   if (tool === 'counter') {
-    return <>
-      {progress(2,step===1?'Доступ к Метрике':'Выбор счётчика')}
-      {step===1 ? <>
-        {c.counter && <strong>Подключён счётчик «{c.counter}»</strong>}
-        <p>Войдите в аккаунт Яндекса, где хранится счётчик сайта. Разрешите редактирование, чтобы Fixly мог создать цели и передавать обращения.</p>
-        {actions('Войти через Яндекс',()=>changeStep(2))}
-      </> : <>
-        <RadioGroup aria-label="Счётчик" variant="filled-cards" value={counter} onValueChange={setCounter}>
-          {counters.map((name,i)=><RadioGroupOption key={name} value={name} description={i?'Доступ на редактирование':'Вы владелец'}>{name}</RadioGroupOption>)}
-          <RadioGroupOption disabled value="view" description="Только просмотр. Для создания целей нужен доступ на редактирование">Другой сайт · 84210652</RadioGroupOption>
-        </RadioGroup>
-        <p>В счётчике появятся цели «Звонок» и «Квал лид» для заявок, которые подтвердил оператор.</p>
-        {actions('Подключить счётчик',()=>save({counter}))}
-      </>}
-      {c.counter && <Button variant="secondary" onClick={()=>save({counter:undefined})}>Отключить Метрику</Button>}
-    </>
+    const titles = optionalToolSteps.counter
+    return stepContent(<>
+      <MetricaSetup step={step} current={c.counter} heading={progress(titles.length, titles[step - 1])}
+        actions={actions} onNext={() => changeStep(2)} onSave={counter => save({counter, counterAccessExpired:undefined})} />
+      {c.counter && !inline && <div><Button variant="secondary" onClick={()=>save({counter:undefined, counterAccessExpired:undefined})}>Отключить Метрику</Button></div>}
+    </>)
   }
-  const examples: Record<string,string> = {'ID клика':'482915003','Статус':selected[0],'Выплата':'1450','Город':'Москва','ID заявки':'1042'}
-  for (const tag of c.customFieldsEnabled === false ? [] : c.customFields ?? []) {
-    examples['Метка · ' + tag.name] = c.testFields?.[tag.source] ?? ''
-  }
-  const data = Object.entries(fields)
-  const validUrl = /^https?:\/\//i.test(url) && URL.canParse(url)
-  const valid = validUrl && selected.length>0 && data.some(([,value])=>value) && data.every(([,value])=>value!=='')
-  function readAddress(value:string) {
-    setUrl(value)
-    if (!URL.canParse(value) || !value.includes('?')) return
-    const address = new URL(value)
-    const known:Record<string,string> = {subid:'ID клика',click_id:'ID клика',status:'Статус',payout:'Выплата',city:'Город',lead_id:'ID заявки'}
-    const params = [...address.searchParams.keys()]
-    if (!params.length) return
-    setFields(Object.fromEntries(params.map(key=>[key,known[key.toLowerCase()] ?? ''])))
-    setUrl(address.origin+address.pathname)
-  }
-  return <>
-    {progress(2,step===1?'Адрес и события':'Проверка отправки')}
-    {step===1 ? <>
-      <label className="cp-field">Адрес из трекера или CRM<Input placeholder="https://tracker.example/status" value={url} onChange={e=>readAddress(e.target.value)}/></label>
-      {url && !validUrl && <p role="alert">Вставьте полный адрес с https:// или http://</p>}
-      <fieldset className="grid gap-2"><legend className="mb-2">Когда отправлять</legend>
-        {events.map(event=><CheckboxOption key={event} checked={selected.includes(event)}
-          onCheckedChange={checked=>setSelected(checked?[...selected,event]:selected.filter(item=>item!==event))}>{event}</CheckboxOption>)}
-      </fieldset>
-      <div className="flow-detail-stack"><strong>Какие данные отправлять</strong>
-        <p>Для каждого параметра трекера выберите значение из заявки.</p>
-        {data.map(([key,value])=><DropdownMenuSelect key={key} fullWidth label={'Параметр «'+key+'»'} options={['Не передавать',...Object.keys(examples)]}
-          placeholder="Выберите данные" value={value} onValueChange={next=>setFields({...fields,[key]:next})}/>)}
-        <DropdownMenuSelect fullWidth label="Способ отправки" options={['GET','POST']} value={method} onValueChange={setMethod}/>
-      </div>
-      {actions('Посмотреть пример',()=>changeStep(2),!valid || data.every(([,value])=>value==='Не передавать'))}
-    </> : <>
-      <p>Пример данных для события «{selected[0]}»</p>
-      <KeyValueTable rows={data.filter(([,value])=>value!=='Не передавать').map(([key,value])=>[key,examples[value]])}/>
-      {actions('Подключить постбэки',()=>save({postbacks:true,postbackMethod:method,postbackUrl:url,postbackEvents:selected,postbackFields:fields}))}
-    </>}
-    {c.postbacks && <Button variant="secondary" onClick={()=>save({postbacks:false,postbackEvents:undefined})}>Отключить постбэки</Button>}
-  </>
+  return stepContent(<PostbackSetup flow={flow} step={step} onStep={changeStep} profileId={profileId}
+    heading={progress(postbackSteps.length, postbackSteps[step - 1])}
+    actions={actions} save={save} onCopy={onCopy} />)
 }

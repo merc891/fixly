@@ -32,7 +32,7 @@ type DropdownMenuSelectProps = {
   'aria-describedby'?: string
   labelAction?: ReactNode
   icon?: ReactNode
-  options: readonly (string | { value: string; label: string; description?: string })[]
+  options: readonly (string | { value: string; label: string; description?: string; disabled?: boolean })[]
   disabled?: boolean
   fullWidth?: boolean
   hideLabel?: boolean
@@ -80,8 +80,8 @@ export function DropdownMenuSelect(props: DropdownMenuSelectProps) {
           collisionAvoidance={{ side: 'flip', align: 'shift', fallbackAxisSide: 'none' }}>
           {props.multiple ? (
             <DropdownMenuGroup aria-label={label}>
-              {items.map(({ value, label, description }) => (
-                <DropdownMenuCheckboxItem key={value} label={label} checked={props.value.includes(value)}
+              {items.map(({ value, label, description, disabled }) => (
+                <DropdownMenuCheckboxItem key={value} disabled={disabled} label={label} checked={props.value.includes(value)}
                   data-with-description={description ? '' : undefined}
                   onCheckedChange={(checked) => props.onValueChange(checked
                     ? [...props.value, value]
@@ -92,8 +92,8 @@ export function DropdownMenuSelect(props: DropdownMenuSelectProps) {
             </DropdownMenuGroup>
           ) : (
             <DropdownMenuRadioGroup aria-label={label} value={props.value} onValueChange={props.onValueChange}>
-              {items.map(({ value, label, description }) => (
-                <DropdownMenuRadioItem key={value} label={label} value={value} closeOnClick
+              {items.map(({ value, label, description, disabled }) => (
+                <DropdownMenuRadioItem key={value} disabled={disabled} label={label} value={value} closeOnClick
                   data-with-description={description ? '' : undefined}>
                   <DropdownOptionText label={label} description={description} />
                 </DropdownMenuRadioItem>

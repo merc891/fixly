@@ -17,7 +17,6 @@
 .cp-tool:first-child{border-top:0}.cp-tool-toggle{padding:4px 0}.cp-tool>p{margin:4px 0 8px 32px}.cp-row>input{flex:1;min-width:130px}
 .cp-success{background:var(--secondary);padding:12px;border-radius:var(--radius-lg)}.cp-actions{justify-content:flex-end}
 @media(max-width:850px){.cp-layout{grid-template-columns:minmax(0,1fr)}.cp-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:12px}.cp-nav h2,.cp-nav>small,.cp-nav svg:last-child{display:none}.cp-nav button{flex-direction:column;align-items:flex-start;font-size:12px}.cp-panel{padding:16px}}
-.cp-offers{display:grid;gap:var(--space-4);min-width:0}
 
 .flow-create-panel {
   display: grid;

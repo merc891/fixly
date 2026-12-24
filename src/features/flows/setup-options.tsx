@@ -11,7 +11,7 @@ import { Progress, ProgressLabel } from '@/components/ui/progress'
 import { StepIndicator } from '@/components/ui/step-indicator'
 import type { FlowSetupVariant } from '@/features/dashboard/dashboard-sections'
 import { ToolForm } from './flow-connections'
-import type { Flow } from './flows-data'
+import { activateFlow, canActivateFlow, connectedChannels, type Flow } from './flows-data'
 import '@/styles/setup-options.css'
 
 const channels = [
@@ -29,7 +29,7 @@ type Props = {
 }
 
 export function SetupOptions({ variant, flow, flows, onSave, parameters }: Props) {
-  const checked = {hook: Boolean(flow.connection?.channelChecked), phone: Boolean(flow.connection?.phoneChecked)}
+  const checked = connectedChannels(flow)
   const [selected, setSelected] = useState<Channel>(checked.hook ? 'phone' : 'hook')
   const [showReview, setShowReview] = useState(checked.hook && checked.phone)
   const [steps, setSteps] = useState({hook: 1, phone: 1})
@@ -37,7 +37,7 @@ export function SetupOptions({ variant, flow, flows, onSave, parameters }: Props
   const [openChannel, setOpenChannel] = useState<Channel | null>(null)
   const [editing, setEditing] = useState({hook:false, phone:false})
   const done = channels.filter(({id}) => checked[id] && !editing[id]).length
-  const ready = done === channels.length
+  const ready = canActivateFlow(flow)
   const tracked = variant === 'route' || variant === 'dual' || variant === 'hub'
 
   function selectChannel(id: Channel) {
@@ -84,8 +84,8 @@ export function SetupOptions({ variant, flow, flows, onSave, parameters }: Props
   }
 
   const launch = ready && <div className="setup-launch">
-    <strong>Оба канала настроены</strong>
-    <Button onClick={()=>onSave({...flow, status:'active', draftProgress:undefined, connectedTool:'Вебхук и телефония'})}>Подключить поток</Button>
+    <strong>Можно активировать поток</strong>
+    <Button onClick={()=>onSave(activateFlow(flow))}>Активировать поток</Button>
   </div>
   const summary = <div className="flow-detail-setup-panel">{parameters}</div>
 
@@ -241,8 +241,8 @@ export function SetupOptions({ variant, flow, flows, onSave, parameters }: Props
         {showReview && ready && <CardContent>
           <div className="setup-review">
             <h2>Проверьте подключение</h2>
-            <div><Check size={18} aria-hidden/>Тестовая заявка получена</div>
-            <div><Check size={18} aria-hidden/>Телефония · {flow.phones?.[0]}</div>
+            {checked.hook && <div><Check size={18} aria-hidden/>Тестовая заявка получена</div>}
+            {checked.phone && <div><Check size={18} aria-hidden/>Телефония · {flow.phones?.[0]}</div>}
             {launch}
           </div>
         </CardContent>}

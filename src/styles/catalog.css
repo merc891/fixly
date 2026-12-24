@@ -476,11 +476,26 @@
   .catalog-button-state-label { margin-bottom: 0; }
 }
 
-.catalog-art-library { display: grid; gap: var(--space-32); }
-.catalog-art-library h2 { margin-bottom: var(--space-12); font: var(--type-16-semibold); }
-.catalog-art-library h3 { margin-block-end: var(--space-4); color: var(--heading); font: var(--type-14-semibold); }
+.catalog-art-library { display: grid; gap: var(--space-48); }
+.catalog-art-group { display: grid; gap: var(--space-24); min-width: 0; }
+.catalog-art-group + .catalog-art-group { border-block-start: 1px solid var(--border); padding-block-start: var(--space-32); }
+.catalog-art-group > h2 { color: var(--heading); font: var(--type-32); }
+.catalog-art-library h3 { margin-block-end: var(--space-12); color: var(--heading); font: var(--type-16-semibold); }
+.catalog-art-library h4 { margin-block-end: var(--space-4); color: var(--heading); font: var(--type-14-semibold); }
 .catalog-art-library p { max-width: 68ch; }
-.catalog-art-library p + h3 { margin-block-start: var(--space-16); }
+.catalog-art-library p + h4 { margin-block-start: var(--space-16); }
+.catalog-art-json {
+  margin-block-start: var(--space-12);
+  max-height: 24rem;
+  overflow: auto;
+  padding: var(--space-16);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.catalog-art-json code { color: var(--foreground); font: var(--type-14); font-family: ui-monospace, monospace; line-height: 1.5; }
 .catalog-art-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(168px, calc((100% - 2 * var(--space-16)) / 3))), 1fr)); gap: var(--space-16); }
 .catalog-art-grid figure { min-width: 0; }
 .catalog-art-original { display: block; aspect-ratio: 3 / 2; background: var(--accent); border-radius: var(--radius-panel); }
@@ -489,5 +504,5 @@
 .catalog-art-original > img { width: 100%; height: 100%; object-fit: contain; }
 .catalog-art-grid figcaption { margin-top: var(--space-8); font: var(--type-14-semibold); }
 
-.catalog-input-password:has(.input-clear) [data-slot="input"] { padding-inline-end: calc(var(--space-40) + var(--space-40)); }
-.catalog-input-password .input-clear { inset-inline-end: calc(var(--space-40) + var(--space-4)); }
+.catalog-input-password:has(.input-clear) [data-slot="input"] { padding-inline-end: calc(2 * var(--field-action-space)); }
+.catalog-input-password .input-clear { inset-inline-end: calc(var(--field-action-space) + var(--field-action-inset)); }

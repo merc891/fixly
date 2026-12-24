@@ -2,6 +2,8 @@ import * as React from "react"
 import { Input as InputPrimitive } from "@base-ui/react/input"
 import { CloseIcon, SearchIcon } from "@/components/fixly-icon"
 import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+import { formatPhoneInput } from "@/lib/phone-format"
 import { cn } from "@/lib/utils"
 
 type NativeInputProps = React.ComponentProps<"input">
@@ -11,7 +13,8 @@ type SearchInputProps = Omit<NativeInputProps, "type" | "value" | "defaultValue"
   onValueChange?: (value: string) => void
   appearance?: "outline" | "white"
 }
-type InputProps = (NativeInputProps & { variant?: "default"; clearable?: boolean; mask?: "phone" | "kpp" }) | (SearchInputProps & { variant: "search" })
+type ClearableInputProps = NativeInputProps & { clearable?: boolean; mask?: "phone" | "kpp"; loadingLabel?: string }
+type InputProps = (ClearableInputProps & { variant?: "default" }) | (SearchInputProps & { variant: "search" })
 
 function Input(props: InputProps) {
   if (props.variant === "search") {
@@ -23,19 +26,12 @@ function Input(props: InputProps) {
 }
 
 function formatMaskedValue(value: string, mask: "phone" | "kpp") {
-  let digits = value.replace(/\D/g, "")
-  if (mask === "phone") {
-    if (value.startsWith("+7") || (digits.length >= 11 && /^[78]/.test(digits))) digits = digits.slice(1)
-    digits = digits.slice(0, 10)
-    if (!digits) return ""
-    return "+7 " + [digits.slice(0, 3), [digits.slice(3, 6), digits.slice(6, 8), digits.slice(8)].filter(Boolean).join("-")].filter(Boolean).join(" ")
-  }
+  if (mask === "phone") return formatPhoneInput(value)
+  const digits = value.replace(/\D/g, "")
   return digits.slice(0, 9).match(/.{1,3}/g)?.join("-") ?? ""
 }
 
-function ClearableInput({ clearable = true, mask, value, defaultValue, onChange, ref, disabled, readOnly, type, ...props }: NativeInputProps & {
-  clearable?: boolean; mask?: "phone" | "kpp"
-}) {
+function ClearableInput({ clearable = true, mask, loadingLabel, value, defaultValue, onChange, ref, disabled, readOnly, type, ...props }: ClearableInputProps) {
   const inputRef = React.useRef<HTMLInputElement>(null)
   const [hasValue, setHasValue] = React.useState(Boolean(value ?? defaultValue))
   React.useImperativeHandle(ref, () => inputRef.current!)
@@ -50,7 +46,7 @@ function ClearableInput({ clearable = true, mask, value, defaultValue, onChange,
   const supportsClear = clearable && !["file", "hidden", "checkbox", "radio", "range", "color", "submit", "reset", "button"].includes(type ?? "text")
   const filled = value !== undefined ? String(value).length > 0 : hasValue
   const showClear = supportsClear && filled && !disabled && !readOnly
-  const input = <InputControl {...props} ref={inputRef} value={value} defaultValue={defaultValue} type={type ?? (mask === "phone" ? "tel" : "text")}
+  const input = <InputControl aria-busy={loadingLabel ? true : undefined} {...props} ref={inputRef} value={value} defaultValue={defaultValue} type={type ?? (mask === "phone" ? "tel" : "text")}
     inputMode={props.inputMode ?? (mask === "phone" ? "tel" : mask === "kpp" ? "numeric" : undefined)}
     disabled={disabled} readOnly={readOnly}
     onChange={(event) => {
@@ -64,10 +60,11 @@ function ClearableInput({ clearable = true, mask, value, defaultValue, onChange,
       onChange?.(event)
       setHasValue(Boolean(target.value))
     }} />
-  if (!supportsClear) return input
-  return <div data-slot="input-control" className="input-control" data-clearable={showClear || undefined}>
+  if (!supportsClear && !loadingLabel) return input
+  return <div data-slot="input-control" className="input-control" data-clearable={showClear || Boolean(loadingLabel) || undefined}>
     {input}
-    {showClear && <Button type="button" variant="ghost" size="icon-sm" className="input-clear" aria-label="Очистить поле" aria-controls={props.id}
+    {loadingLabel ? <span className="search-input-icon"><Spinner aria-label={loadingLabel} className="size-(--size-16)"/></span>
+    : showClear && <Button type="button" variant="ghost" size="icon-sm" className="input-clear" aria-label="Очистить поле" aria-controls={props.id}
       onMouseDown={(event) => event.preventDefault()} onClick={() => {
         const element = inputRef.current
         if (!element) return
@@ -112,7 +109,7 @@ function InputControl({ className, type, ...props }: NativeInputProps) {
       type={type}
       data-slot="input"
       className={cn(
-        "h-(--control-default) w-full min-w-0 rounded-lg border border-input bg-transparent px-3 [font:var(--type-14)] text-foreground outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:[font:var(--type-14)] file:text-foreground placeholder:text-(--text-caption) [@media(hover:hover)]:[&:hover:not(:disabled,:focus,[aria-invalid=true])]:border-(--icon-subtle) focus:border-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50",
+        "h-(--control-default) w-full min-w-0 rounded-lg border border-input bg-transparent px-(--field-padding-inline) [font:var(--type-14)] text-foreground outline-none file:inline-flex file:h-7 file:border-0 file:bg-transparent file:[font:var(--type-14)] file:text-foreground placeholder:text-(--text-caption) [@media(hover:hover)]:[&:hover:not(:disabled,:focus,[aria-invalid=true])]:border-(--icon-subtle) focus:border-ring disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:aria-invalid:border-destructive/50",
         className
       )}
       {...props}

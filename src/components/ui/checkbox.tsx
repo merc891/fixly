@@ -22,8 +22,9 @@ export function CheckboxMark({ checked }: { checked: boolean }) {
   )
 }
 
-export function CheckboxOption({ children, description, id, ...props }: ComponentProps<typeof Checkbox> & {
+export function CheckboxOption({ children, description, appearance, id, ...props }: ComponentProps<typeof Checkbox> & {
   children: ReactNode
+  appearance?: 'white-card'
   description?: string
 }) {
   const generatedId = useId()
@@ -31,8 +32,8 @@ export function CheckboxOption({ children, description, id, ...props }: Componen
   const titleId = inputId + '-title'
   const descriptionId = inputId + '-description'
   return (
-    <div data-slot="checkbox-option" data-variant={description ? 'with-description' : undefined} className="flex items-center gap-(--space-8)">
-      <Checkbox variant="white"
+    <div data-slot="checkbox-option" data-appearance={appearance} data-variant={description ? 'with-description' : undefined} className="flex items-center gap-(--space-8)">
+      <Checkbox variant={appearance === 'white-card' ? undefined : 'white'}
         aria-labelledby={description && !props['aria-label'] ? titleId : undefined}
         {...props}
         aria-describedby={[description && descriptionId, props['aria-describedby']].filter(Boolean).join(' ') || undefined}

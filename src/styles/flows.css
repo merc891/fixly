@@ -52,8 +52,15 @@
 @media (hover: hover) {
   .flow-table > tbody > tr:hover .flow-name-button { color: var(--primary); }
 }
-.flow-id { display: block; margin-block-start: var(--space-4); color: var(--text-caption); font: var(--type-12-long); }
-.flow-date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.flow-id {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  font: var(--type-14);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.flow-date { margin-block-start: var(--space-4); color: var(--text-caption); font: var(--type-12-long); font-variant-numeric: tabular-nums; }
 .flow-phone { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
 .flow-phone > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .flow-signals { display: grid; justify-items: start; gap: var(--space-4); }

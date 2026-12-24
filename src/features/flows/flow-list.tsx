@@ -20,11 +20,10 @@ import { formatCount } from '@/lib/number-format'
 import { useDemoSearch } from '@/lib/use-demo-search'
 import '@/styles/flows.css'
 
-import { applyFlowAction, demoFlowIds, flowActionLabels, flowLink, flowStatuses, flowTools, type Flow, type FlowAction, type FlowStatus } from './flows-data'
+import { applyFlowAction, demoFlowIds, flowActionLabels, flowLink, flowListTabKeys, flowListTabs, flowTools, getFlowListTab, rememberDeletedFlowIds, type Flow, type FlowAction, type FlowListTab } from './flows-data'
 import { FlowTable, flowColumns, type FlowColumn, type FlowSort } from './flow-table'
 
-const defaultStatus: FlowStatus = 'active'
-const statuses = ['active', 'draft', 'archive'] as const
+const defaultTab = 'active'
 const columnKeys = Object.keys(flowColumns) as FlowColumn[]
 const flowCountForms = ['поток', 'потока', 'потоков'] as const
 const defaultSort: FlowSort = { key: 'date', direction: -1 }
@@ -40,7 +39,8 @@ const sortOptions = [
 const collator = new Intl.Collator('ru', { numeric: true })
 
 type FlowListProps = {
-  initialStatus?: FlowStatus
+  tab: FlowListTab
+  onTabChange: (tab: FlowListTab) => void
   flows: Flow[]
   setFlows: Dispatch<SetStateAction<Flow[]>>
   onOpen: (flow: Flow) => void
@@ -54,13 +54,17 @@ export function FlowList(props: FlowListProps) {
   return <Toaster position="center" className="flows-toast-viewport"><FlowListContent {...props} /></Toaster>
 }
 
-function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpen, onCreate, onEdit, hasHistory, flowCreationCount }: FlowListProps) {
+function FlowListContent({ tab, onTabChange, flows, setFlows, onOpen, onCreate, onEdit, hasHistory, flowCreationCount }: FlowListProps) {
   const toast = useToast()
   const selectionToastId = useId()
-  const [status, setStatus] = useState<FlowStatus>(initialStatus)
   const { query, setQuery, isSearching } = useDemoSearch()
   const [flowFilter, setFlowFilter] = useState<string[]>([])
   const [columns, setColumns] = useState(() => new Set(columnKeys))
+  const showLink = tab === 'archive'
+  const availableColumns = columnKeys.filter(key =>
+    !(tab === 'draft' && key === 'phone') && (key !== 'link' || showLink)
+  )
+  const visibleColumns = new Set(availableColumns.filter(key => columns.has(key)))
   const [selected, setSelected] = useState<string[]>([])
   const [sort, setSort] = useState(defaultSort)
   const [page, setPage] = useState(1)
@@ -68,6 +72,7 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
   const [confirmation, setConfirmation] = useState<{ action: FlowAction; ids: string[] } | null>(null)
   const actionFocus = useRef<HTMLElement | null>(null)
   const createButton = useRef<HTMLButtonElement>(null)
+  const cancelButton = useRef<HTMLButtonElement>(null)
   const previousCreationCount = useRef(flowCreationCount)
 
   useEffect(() => {
@@ -75,17 +80,17 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
     previousCreationCount.current = flowCreationCount
     toast.close(selectionToastId)
     setSelected([])
-    setStatus(defaultStatus)
+    onTabChange(defaultTab)
     setQuery('')
     setFlowFilter([])
     setSort(defaultSort)
     setPage(1)
-  }, [flowCreationCount, selectionToastId, setQuery, toast.close])
+  }, [flowCreationCount, onTabChange, selectionToastId, setQuery, toast.close])
 
   const visibleFlows = hasHistory ? flows : flows.filter(({ id }) => !demoFlowIds.has(id))
-  const byStatus = visibleFlows.filter((flow) => flow.status === status)
+  const tabFlows = visibleFlows.filter((flow) => getFlowListTab(flow) === tab)
   const search = query.trim().toLocaleLowerCase('ru').replace(/^#(?=\d)/, '')
-  const results = byStatus.filter((flow) =>
+  const results = tabFlows.filter((flow) =>
     (!flowFilter.length || flowFilter.includes(flow.id)) &&
     (!search || `${flow.name} ${flow.id}`.toLocaleLowerCase('ru').includes(search)))
   const sortValue = (flow: Flow) => sort.key === 'tool' ? flowTools(flow) : flow[sort.key]
@@ -114,11 +119,13 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
     const chosen = visibleFlows.filter(({ id }) => ids.includes(id))
     const archived = chosen.filter(({ status }) => status === 'archive').map(({ id }) => id)
     const unarchived = chosen.filter(({ status }) => status !== 'archive').map(({ id }) => id)
+    const drafts = chosen.filter((flow) => getFlowListTab(flow) === 'draft').map(({ id }) => id)
     const actions: { label: string; onClick: () => void }[] = [
       { label: flowActionLabels.duplicate, onClick: () => ask('duplicate', ids) },
     ]
     if (unarchived.length) actions.push({ label: flowActionLabels.archive, onClick: () => ask('archive', unarchived) })
     if (archived.length) actions.push({ label: flowActionLabels.restore, onClick: () => ask('restore', archived) })
+    if (drafts.length) actions.push({ label: flowActionLabels.delete, onClick: () => ask('delete', drafts) })
 
     toast.add({
       id: selectionToastId, type: 'selection', title: `Выбрано: ${ids.length}`, timeout: 0,
@@ -139,8 +146,8 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
     setPage(1)
   }
 
-  function changeStatus(value: FlowStatus) {
-    setStatus(value)
+  function changeTab(value: FlowListTab) {
+    onTabChange(value)
     setFlowFilter([])
     resetResults()
   }
@@ -157,26 +164,32 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
     setPage(1)
   }
 
-  async function copyFlow(flow: Flow) {
+  async function copyFlow(flow: Flow, field: 'link' | 'id' = 'link') {
+    const value = field === 'id' ? flow.id : flowLink(flow)
     try {
-      await navigator.clipboard.writeText(flowLink(flow))
-      toast.add({ id: 'flows-feedback', type: 'success', title: 'Ссылка скопирована', timeout: 5000 })
+      await navigator.clipboard.writeText(value)
+      toast.add({ id: 'flows-feedback', type: 'success', title: field === 'id' ? 'Номер потока скопирован' : 'Ссылка скопирована', timeout: 5000 })
     } catch {
-      toast.add({ id: 'flows-feedback', type: 'error', title: 'Не удалось скопировать ссылку', description: flowLink(flow) })
+      toast.add({ id: 'flows-feedback', type: 'error', title: field === 'id' ? 'Не удалось скопировать номер потока' : 'Не удалось скопировать ссылку', description: value })
     }
   }
 
   function confirm() {
     if (!confirmation) return
     const { action, ids } = confirmation
+    if (action === 'delete') {
+      rememberDeletedFlowIds(ids)
+      setFlowFilter((previous) => previous.filter((id) => !ids.includes(id)))
+    }
     setFlows((previous) => applyFlowAction(previous, action, ids))
     changeSelection([])
     setPage(currentPage)
     setConfirmation(null)
     const title = {
-      duplicate: ids.length === 1 ? 'Копия сохранена в незавершённых' : 'Копии сохранены в незавершённых',
+      duplicate: ids.length === 1 ? 'Копия потока создана' : 'Копии потоков созданы',
       archive: ids.length === 1 ? 'Поток архивирован' : 'Потоки архивированы',
       restore: 'Возвращено из архива',
+      delete: ids.length === 1 ? 'Черновик удалён' : 'Черновики удалены',
     }[action]
     toast.add({ id: 'flows-feedback', type: 'success', title })
   }
@@ -185,26 +198,38 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
     return actionFocus.current?.isConnected ? actionFocus.current : createButton.current
   }
 
+  const confirmationFlowName = confirmation?.ids.length === 1
+    ? flows.find(({ id }) => id === confirmation.ids[0])?.name
+    : undefined
   const confirmationCopy = confirmation && {
     duplicate: [`Дублировать ${formatCount(confirmation.ids.length, flowCountForms)}?`,
-      'Копии появятся в незавершённых. Номера телефонов можно подключить при настройке', 'Дублировать'],
+      'Номера телефонов в копиях можно подключить при настройке', 'Дублировать'],
     archive: [`Архивировать ${formatCount(confirmation.ids.length, flowCountForms)}?`,
-      'Подключённые потоки перестанут принимать заявки. Их можно будет вернуть из архива', flowActionLabels.archive],
+      'Активные потоки перестанут принимать заявки. Их можно будет вернуть из архива', flowActionLabels.archive],
     restore: ['Вернуть из архива?', 'Потоки вернутся к прежнему статусу.', 'Вернуть'],
+    delete: [
+      confirmation.ids.length === 1 ? 'Удалить поток?' : `Удалить ${formatCount(confirmation.ids.length, flowCountForms)}?`,
+      confirmationFlowName
+        ? `Черновик «${confirmationFlowName}» будет удалён без возможности восстановления.`
+        : confirmation.ids.length === 1
+          ? 'Черновик будет удалён без возможности восстановления.'
+          : 'Выбранные черновики будут удалены без возможности восстановления.',
+      flowActionLabels.delete,
+    ],
   }[confirmation.action]
 
   const flowPicker = (hideLabel = false) => (
     <DropdownMenuSelect label="Потоки" hideLabel={hideLabel} fullWidth multiple
-      allLabel="Все потоки" disabled={!byStatus.length} countForms={flowCountForms} countSingle
-      options={byStatus.map(({ id, name }) => ({ value: id, label: `${name} #${id}` }))}
+      allLabel="Все потоки" disabled={!tabFlows.length} countForms={flowCountForms} countSingle
+      options={tabFlows.map(({ id, name }) => ({ value: id, label: `${name} #${id}` }))}
       value={flowFilter} onValueChange={(ids) => { setFlowFilter(ids); resetResults() }} />
   )
 
   return (
-    <Tabs className="flow-list" value={status} onValueChange={(value) => changeStatus(value as FlowStatus)}>
+    <Tabs className="flow-list" value={tab} onValueChange={(value) => changeTab(value as FlowListTab)}>
       <div className="flow-toolbar mobile-sticky-filters" role="group" aria-label="Фильтры и действия">
         <TabsList className="flow-toolbar-tabs" variant="inverted" aria-label="Статус потока" activateOnFocus={false}>
-          {statuses.map((key) => <TabsTrigger key={key} value={key}>{flowStatuses[key]}</TabsTrigger>)}
+          {flowListTabKeys.map((key) => <TabsTrigger key={key} value={key}>{flowListTabs[key].label}</TabsTrigger>)}
         </TabsList>
         <div className="flow-toolbar-search">
           <Input variant="search" aria-label="Название или ID потока" placeholder="Название или ID" value={query}
@@ -219,16 +244,14 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
           </Button>
           <div className="flow-toolbar-compact">
             <CompactFilterDrawer title="Фильтры таблицы"
-              active={status !== defaultStatus || flowFilter.length > 0 || sort.key !== defaultSort.key || sort.direction !== defaultSort.direction}
+              active={tab !== defaultTab || flowFilter.length > 0 || sort.key !== defaultSort.key || sort.direction !== defaultSort.direction}
               onReset={() => {
-                setStatus(defaultStatus)
-                setFlowFilter([])
+                changeTab(defaultTab)
                 setSort(defaultSort)
-                resetResults()
               }}>
-              <DropdownMenuSelect label="Состояние" fullWidth value={status}
-                options={statuses.map((value) => ({ value, label: flowStatuses[value] }))}
-                onValueChange={(value) => changeStatus(value as FlowStatus)} />
+              <DropdownMenuSelect label="Состояние" fullWidth value={tab}
+                options={flowListTabKeys.map((value) => ({ value, label: flowListTabs[value].label }))}
+                onValueChange={(value) => changeTab(value as FlowListTab)} />
               <DropdownMenuSelect label="Сортировка" fullWidth value={mobileSort?.label ?? ''}
                 options={sortOptions.map(({ label }) => label)} onValueChange={(value) => {
                   const next = sortOptions.find(({ label }) => label === value)
@@ -243,7 +266,7 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
               <DropdownMenuContent className="menu-surface w-max" align="end">
                 <DropdownMenuGroup>
                   <DropdownMenuLabel>Показывать колонки</DropdownMenuLabel>
-                  {columnKeys.map((key) => (
+                  {availableColumns.map((key) => (
                     <DropdownMenuCheckboxItem key={key} label={flowColumns[key]} checked={columns.has(key)}
                       onCheckedChange={(checked) => toggleColumn(key, checked)}>{flowColumns[key]}</DropdownMenuCheckboxItem>
                   ))}
@@ -254,7 +277,7 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
         </div>
       </div>
 
-      <TabsContent value={status} className="flow-results">
+      <TabsContent value={tab} className="flow-results">
       {!isSearching && rows.length ? (
         <section className="preview-analytics flow-table-panel" aria-label="Результаты">
           <div className="flow-compact-controls">
@@ -264,11 +287,13 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
               <span>{allOnPageSelected ? 'Снять всё' : 'Выбрать всё'}</span>
             </label>
           </div>
-          <FlowTable rows={rows} columns={columns} selected={selected} sort={sort} showStatus={false}
+          <FlowTable rows={rows} columns={visibleColumns} selected={selected} sort={sort}
+            showSignals={tab === 'active'}
             onSort={changeSort}
             onSelect={selectRows} onSelectPage={(checked) => selectRows(pageIds, checked)} onCopy={copyFlow}
+            onCopyId={(flow) => copyFlow(flow, 'id')}
             onOpen={(flow, trigger) => {
-              if (flow.status === 'draft' && !flow.basicsComplete) {
+              if (getFlowListTab(flow) === 'draft') {
                 onEdit(flow, trigger)
                 return
               }
@@ -305,9 +330,7 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
             {isSearching && <SearchSpinner />}
             {!isSearching && <div className="flow-empty-message">
               <p className="empty-state-message" role="status">{isFiltered ? 'По заданным фильтрам ничего не найдено' :
-                status === 'archive' ? 'Архив пуст' : status === 'draft' ? 'Незавершённых потоков пока нет' :
-                hasHistory ? (status === 'active' ? 'Подключённых потоков пока нет' : 'Потоков пока нет') :
-                  'Создайте первый поток, чтобы принимать заявки'}</p>
+                tab === defaultTab && !hasHistory ? 'Создайте первый поток, чтобы принимать заявки' : flowListTabs[tab].empty}</p>
               {isFiltered && <Button onClick={() => { setQuery(''); setFlowFilter([]); resetResults() }}>Сбросить фильтры</Button>}
             </div>}
           </CardContent>
@@ -317,16 +340,17 @@ function FlowListContent({ initialStatus = defaultStatus, flows, setFlows, onOpe
       </TabsContent>
 
       <Dialog open={Boolean(confirmation)} onOpenChange={(open) => { if (!open) setConfirmation(null) }}>
-        {confirmation && confirmationCopy && <DialogContent finalFocus={finalFocus}>
+        {confirmation && confirmationCopy && <DialogContent finalFocus={finalFocus}
+          initialFocus={confirmation.action === 'delete' ? cancelButton : undefined}>
           <DialogHeader>
             <DialogTitle>{confirmationCopy[0]}</DialogTitle>
             <DialogDescription>{confirmationCopy[1]}</DialogDescription>
           </DialogHeader>
           {confirmation.action === 'restore' && (
-            <p>{confirmation.ids.length === 1 ? flows.find(({ id }) => id === confirmation.ids[0])?.name : `Выбрано: ${confirmation.ids.length}`}</p>
+            <p>{confirmation.ids.length === 1 ? confirmationFlowName : `Выбрано: ${confirmation.ids.length}`}</p>
           )}
           <DialogFooter>
-            <DialogClose render={<Button variant="secondary" />}>Отмена</DialogClose>
+            <DialogClose ref={cancelButton} render={<Button variant="secondary" />}>Отмена</DialogClose>
             <Button onClick={confirm}>{confirmationCopy[2]}</Button>
           </DialogFooter>
         </DialogContent>}

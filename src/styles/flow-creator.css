@@ -15,6 +15,7 @@
 .creator-offers { padding-inline-end: var(--space-12); }
 
 .creator-name-field { display: grid; gap: var(--space-4); }
+.cp-offers { display: grid; gap: var(--space-4); min-width: 0; }
 .creator-offer-scroll [data-slot="scroll-area-scrollbar"] { border: 0; width: var(--space-4); padding: 0; background: var(--secondary); border-radius: var(--radius-pill); }
 .creator-offer-scroll [data-slot="scroll-area-thumb"] { background: var(--icon-subtle); }
 

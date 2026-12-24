@@ -1,8 +1,13 @@
 const moscowDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' })
 const dayAndMonth = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'long' })
 const month = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', month: 'long' })
+const moscowTime = new Intl.DateTimeFormat('ru-RU', { timeZone: 'Europe/Moscow', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 export const today = () => moscowDate.format(new Date())
+
+export function formatDateTime(timestamp: number) {
+  return `${formatDate(moscowDate.format(timestamp))}, ${moscowTime.format(timestamp)}`
+}
 
 export function formatDate(date: string, mode: 'date' | 'relative' | 'month' = 'date') {
   const current = today()

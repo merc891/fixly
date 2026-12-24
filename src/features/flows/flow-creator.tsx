@@ -20,12 +20,11 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { connectableOffers, directoryOffers, offerOptionDescription } from '@/features/offers/offer-catalog'
 import { today } from '@/lib/date-format'
-import { flowLink, flowSources, flowTools, nextFlowId, type Flow, type FlowConnection } from './flows-data'
+import { occupiedNumbers, phoneDigits, ownNumbers, flowLink, flowSources, flowTools, nextFlowId, type Flow, type FlowConnection } from './flows-data'
 import '@/styles/flow-creator.css'
 
 const offers = connectableOffers.filter(({ id }) => !directoryOffers.some((entry) =>
   entry.offer.id === id && (entry.state.kind === 'private' || entry.state.kind === 'upcoming')))
-const ownNumbers = ['+7 (495) 120-45-68', '+7 (383) 209-77-16']
 const systemNumbers = ['+7 (495) 790-15-62', '+7 (495) 640-22-18', '+7 (499) 350-71-40']
 const noPhone = 'Без номера'
 const phoneKinds = ['Свой номер', 'Номер системы', 'Коллтрекинг Яндекса'] as const
@@ -97,16 +96,14 @@ function FlowCreatorForm({ draftId, offerId, flows, moderation, onSave, onExit, 
   const tracking = flow.phoneTool === 'Коллтрекинг Яндекса'
   const expired = systemPhone && Boolean(c.reservedUntil && now >= c.reservedUntil)
   const number = flow.phones?.[0]
-  const availableNumber = systemNumbers.find((candidate) => !flows.some((item) =>
-    item.id !== flow.id && item.status !== 'archive' && item.phones?.includes(candidate) &&
-    !(item.status === 'draft' && item.connection?.reservedUntil && item.connection.reservedUntil <= now)))
+  const busy = occupiedNumbers(flows, flow.id, flows.find(item => item.id === flow.id)?.phones?.[0])
+  const availableNumber = systemNumbers.find(candidate => !busy.has(phoneDigits(candidate)))
   const availableOffers = [...new Map(offers.map((offer) => [offer.id, offer])).values()]
 
-  function save(changes: Partial<Flow>, connection: Partial<FlowConnection> = {}) {
+  function updateDraft(changes: Partial<Flow>, connection: Partial<FlowConnection> = {}) {
     const settings = { ...c, ...connection }
-    const next = { ...flow, ...changes, connection: settings, draftProgress: settings.review ? 'Проверка и запуск' : 'Настройка' }
+    const next = { ...flow, ...changes, connection: settings }
     setFlow(next)
-    if (!editing) onSave({ ...next, name: next.name.trim() || 'Новый поток ' + next.id })
     setErrors((previous) => Object.values(previous).some(Boolean) ? validation(next) : previous)
   }
 
@@ -119,7 +116,7 @@ function FlowCreatorForm({ draftId, offerId, flows, moderation, onSave, onExit, 
       scenario: !value.scenario ? 'Выберите сценарий' : undefined,
       source: !value.source ? 'Выберите источник трафика' : undefined,
       avito: value.source === 'Авито' && !settings.avitoConnected ? 'Подключите демо-аккаунт' : undefined,
-      phone: value.phoneTool === 'Номер системы' && (moderation || !phone || (settings.reservedUntil !== undefined && Date.now() >= settings.reservedUntil))
+      phone: phone && busy.has(phoneDigits(phone)) ? 'Этот номер уже привязан к другому потоку' : value.phoneTool === 'Номер системы' && (moderation || !phone || (settings.reservedUntil !== undefined && Date.now() >= settings.reservedUntil))
         ? 'Закрепите доступный номер системы или выберите другой вариант телефонии'
         : value.phoneTool === 'Свой номер' && !phone ? 'Выберите свой номер' : undefined,
       counter: value.phoneTool === 'Коллтрекинг Яндекса' && !settings.counter ? 'Выберите счётчик Метрики' : undefined,
@@ -135,7 +132,7 @@ function FlowCreatorForm({ draftId, offerId, flows, moderation, onSave, onExit, 
   function review() {
     const next = validation()
     if (Object.values(next).some(Boolean)) return showErrors(next)
-    save({}, { review: true })
+    updateDraft({}, { review: true })
   }
 
   function commitEdit() {
@@ -148,11 +145,11 @@ function FlowCreatorForm({ draftId, offerId, flows, moderation, onSave, onExit, 
   function launch() {
     const next = validation()
     if (Object.values(next).some(Boolean)) {
-      save({}, { review: false })
+      updateDraft({}, { review: false })
       showErrors(next)
       return
     }
-    if (!c.channelChecked || (flow.phoneTool && !c.phoneChecked)) return
+    if (!c.channelChecked && !c.phoneChecked) return
     const active: Flow = { ...flow, status: 'active', name: flow.name.trim(), draftProgress: undefined,
       connection: { ...c, reservedUntil: undefined } }
     onSave(active)
@@ -168,13 +165,13 @@ function FlowCreatorForm({ draftId, offerId, flows, moderation, onSave, onExit, 
     <DrawerBody ref={body} className="flow-creator">
     {!c.review ? <>
       <Field className="creator-name-field" data-invalid={Boolean(errors.name)} data-validation-error={Boolean(errors.name)}><Label htmlFor="flow-title">Название потока</Label>
-        <Input id="flow-title" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'flow-name-error' : undefined} placeholder="Заполнится при выборе оффера" value={flow.name} onChange={(e) => save({ name: e.target.value }, { customName: Boolean(e.target.value.trim()) })} />
+        <Input id="flow-title" aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'flow-name-error' : undefined} placeholder="Заполнится при выборе оффера" value={flow.name} onChange={(e) => updateDraft({ name: e.target.value }, { customName: Boolean(e.target.value.trim()) })} />
         {errors.name && <FieldError id="flow-name-error">{errors.name}</FieldError>}
       </Field>
       <section className="creator-panel" data-validation-error={Boolean(errors.offer)}><div className="creator-group-heading"><h2 id="creator-offer-heading">Оффер</h2>{errors.offer && <FieldError id="flow-offer-error">{errors.offer}</FieldError>}</div>
         <ScrollArea ref={offerList} className="creator-offer-scroll" style={{ height: offerListHeight }}>
         <RadioGroup className="creator-offers" aria-invalid={Boolean(errors.offer)} aria-describedby={errors.offer ? 'flow-offer-error' : undefined} variant="filled-cards" aria-labelledby="creator-offer-heading" value={flow.offer} onValueChange={(offer: string) => {
-          save({ offer, name: c.customName && flow.name.trim() ? flow.name : offer + ' ' + flow.id })
+          updateDraft({ offer, name: c.customName && flow.name.trim() ? flow.name : offer + ' ' + flow.id })
         }}>
           {flow.offer && flow.offer !== 'Все офферы' && !availableOffers.some((offer) => offer.title === flow.offer) && <RadioGroupOption value={flow.offer}>{flow.offer}</RadioGroupOption>}
           <RadioGroupOption value="Все офферы" description="Контакт-центр определит услугу по заявке">Все офферы</RadioGroupOption>
@@ -186,20 +183,20 @@ function FlowCreatorForm({ draftId, offerId, flows, moderation, onSave, onExit, 
 
 
       <section className="creator-panel" data-validation-error={Boolean(errors.scenario)}><div className="creator-group-heading"><h2>Сценарий</h2>{errors.scenario && <FieldError id="flow-scenario-error">{errors.scenario}</FieldError>}</div>
-        <RadioGroup aria-label="Сценарий разговора" aria-invalid={Boolean(errors.scenario)} aria-describedby={errors.scenario ? 'flow-scenario-error' : undefined} variant="filled-cards" value={flow.scenario ?? ''} onValueChange={(scenario: NonNullable<Flow['scenario']> | '') => save({ scenario: scenario || undefined })} className="creator-scenarios">
+        <RadioGroup aria-label="Сценарий разговора" aria-invalid={Boolean(errors.scenario)} aria-describedby={errors.scenario ? 'flow-scenario-error' : undefined} variant="filled-cards" value={flow.scenario ?? ''} onValueChange={(scenario: NonNullable<Flow['scenario']> | '') => updateDraft({ scenario: scenario || undefined })} className="creator-scenarios">
           <RadioGroupOption value="Компания" description="Оператор представится сервисной компанией">Компания</RadioGroupOption>
           <RadioGroupOption value="Частный мастер" description="Оператор ответит от имени мастера">Частный мастер</RadioGroupOption>
         </RadioGroup>
-        <div><Label htmlFor="flow-comment">Комментарий оператору · Необязательно</Label><Textarea id="flow-comment" value={c.comment ?? ''} onChange={(e) => save({}, { comment: e.target.value })} /></div>
+        <div><Label htmlFor="flow-comment">Комментарий оператору · Необязательно</Label><Textarea id="flow-comment" value={c.comment ?? ''} onChange={(e) => updateDraft({}, { comment: e.target.value })} /></div>
       </section>
       <section className="creator-panel" data-validation-error={Boolean(errors.source || errors.avito || errors.phone || errors.counter)}><div className="creator-group-heading"><h2>Источник и подключение</h2>{(errors.source || errors.avito || errors.phone || errors.counter) && <FieldError id="flow-connection-error">{errors.source || errors.avito || errors.phone || errors.counter}</FieldError>}</div>
         <DropdownMenuSelect fullWidth label="Источник трафика" aria-invalid={Boolean(errors.source)} aria-describedby={errors.source ? 'flow-connection-error' : undefined} placeholder="Выберите источник" options={flowSources} value={flow.source} onValueChange={(source) => {
           if (flow.source === source) return
-          save({ source, ...(tracking && source !== flowSources[0] ? { phoneTool: undefined, phones: [] } : {}) },
+          updateDraft({ source, ...(tracking && source !== flowSources[0] ? { phoneTool: undefined, phones: [] } : {}) },
             { channelChecked: false, received: false, phoneField: '', phoneChecked: false, avitoConnected: false, counter: '' })
         }} />
         {flow.source && <>
-          {avito ? <Button variant="secondary" disabled={c.avitoConnected} onClick={() => save({}, { avitoConnected: true })}>{c.avitoConnected ? 'Демо-аккаунт подключён' : 'Подключить демо-аккаунт'}</Button>
+          {avito ? <Button variant="secondary" disabled={c.avitoConnected} onClick={() => updateDraft({}, { avitoConnected: true })}>{c.avitoConnected ? 'Демо-аккаунт подключён' : 'Подключить демо-аккаунт'}</Button>
             : <Field className="gap-(--space-4)"><Label htmlFor="flow-hook" hint={<FieldHint label="Как подключить вебхук">Укажите ссылку в настройках формы или CRM. В предпросмотре используется демоадрес</FieldHint>}>Вебхук для заявок</Label>
               <div className="creator-webhook"><Input id="flow-hook" readOnly value={flowLink(flow)} /><IconButton aria-label="Скопировать вебхук" onClick={async () => {
                 try { await navigator.clipboard.writeText(flowLink(flow)); toast.add({ id: 'flow-copy', type: 'success', title: 'Ссылка скопирована', timeout: 5000 }) }
@@ -207,25 +204,25 @@ function FlowCreatorForm({ draftId, offerId, flows, moderation, onSave, onExit, 
               }}><Copy aria-hidden="true" data-fixly-icon="copy" data-icon-size="large" /></IconButton></div>
             </Field>}
           <DropdownMenuSelect label="Телефония" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'flow-connection-error' : undefined} fullWidth value={flow.phoneTool ?? noPhone}
-            labelAction={<FieldHint label="Как работает телефония">Выберите свой номер, закрепите номер системы на три часа или принимайте только заявки без номера. Коллтрекинг Яндекса доступен для Директа</FieldHint>}
-            options={[{ value: noPhone, label: noPhone }, ...phoneKinds.filter((kind) => (kind !== 'Коллтрекинг Яндекса' || flow.source === flowSources[0]) && (kind !== 'Номер системы' || !moderation))
+            labelAction={<FieldHint label="Как работает телефония">Выберите свой номер, закрепите номер системы на три часа или принимайте только заявки без номера</FieldHint>}
+            options={[{ value: noPhone, label: noPhone }, ...phoneKinds.filter((kind) => (kind !== 'Коллтрекинг Яндекса' || tracking) && (kind !== 'Номер системы' || !moderation))
               .map((kind) => ({ value: kind, label: kind === 'Номер системы' ? kind + ' · ' + (systemPhone && number && !expired ? number : availableNumber ?? 'Нет свободных номеров') : kind }))]}
-            onValueChange={(value) => save({ phoneTool: phoneKinds.find((kind) => kind === value), phones: [] }, { phoneChecked: false, counter: '', reservedUntil: undefined })} />
-          {flow.phoneTool === 'Свой номер' && <DropdownMenuSelect fullWidth label="Ваш номер" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'flow-connection-error' : undefined} options={[...new Set([...ownNumbers, ...(flow.phones ?? [])])]} value={number ?? ''} onValueChange={(phone) => save({ phones: [phone] }, { phoneChecked: false })} />}
+            onValueChange={(value) => updateDraft({ phoneTool: phoneKinds.find((kind) => kind === value), phones: [] }, { phoneChecked: false, counter: '', reservedUntil: undefined })} />
+          {flow.phoneTool === 'Свой номер' && <DropdownMenuSelect fullWidth label="Ваш номер" aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'flow-connection-error' : undefined} options={[...new Set([...ownNumbers, ...(flow.phones ?? [])])].filter(item => !busy.has(phoneDigits(item)))} value={number ?? ''} onValueChange={(phone) => updateDraft({ phones: [phone] }, { phoneChecked: false })} />}
           {systemPhone && <div className="creator-inset">
             {expired && <p role="alert">Бронь истекла. Закрепите свободный номер</p>}
             {!availableNumber && (!number || expired) && <p>Свободных номеров сейчас нет</p>}
-            <Button variant={number && !expired ? 'secondary' : 'default'} disabled={!availableNumber && (!number || expired)} onClick={() => number && !expired ? save({ phones: [] }, { reservedUntil: undefined, phoneChecked: false }) :
-              availableNumber && save({ phones: [availableNumber] }, { reservedUntil: Date.now() + 3 * 3600000, phoneChecked: false })}>{number && !expired ? 'Освободить номер' : 'Закрепить на 3 часа'}</Button></div>}
-          {tracking && <DropdownMenuSelect fullWidth label="Счётчик Яндекс Метрики" aria-invalid={Boolean(errors.counter)} aria-describedby={errors.counter ? 'flow-connection-error' : undefined} placeholder="Выберите демосчётчик" options={['Сайт услуг · 84210650', 'Лендинг · 84210651']} value={c.counter ?? ''} onValueChange={(counter) => save({}, { counter, phoneChecked: false })} />}
-          <div className="creator-inline"><Switch id="flow-pb" checked={Boolean(c.postbacks)} onCheckedChange={(postbacks) => save({}, { postbacks })} /><Label htmlFor="flow-pb">Отправлять постбэки</Label></div>
-          {c.postbacks && <Field className="gap-(--space-4)" data-invalid={Boolean(errors.postback)} data-validation-error={Boolean(errors.postback)}><Label htmlFor="flow-url">URL для постбэков</Label><Input id="flow-url" aria-invalid={Boolean(errors.postback)} aria-describedby={errors.postback ? 'flow-postback-error' : undefined} type="url" placeholder="https://" value={c.postbackUrl ?? ''} onChange={(e) => save({}, { postbackUrl: e.target.value })} />{errors.postback && <FieldError id="flow-postback-error">{errors.postback}</FieldError>}</Field>}
+            <Button variant={number && !expired ? 'secondary' : 'default'} disabled={!availableNumber && (!number || expired)} onClick={() => number && !expired ? updateDraft({ phones: [] }, { reservedUntil: undefined, phoneChecked: false }) :
+              availableNumber && updateDraft({ phones: [availableNumber] }, { reservedUntil: Date.now() + 3 * 3600000, phoneChecked: false })}>{number && !expired ? 'Освободить номер' : 'Закрепить на 3 часа'}</Button></div>}
+          {tracking && <DropdownMenuSelect fullWidth label="Счётчик Яндекс Метрики" aria-invalid={Boolean(errors.counter)} aria-describedby={errors.counter ? 'flow-connection-error' : undefined} placeholder="Выберите демосчётчик" options={['Сайт услуг · 84210650', 'Лендинг · 84210651']} value={c.counter ?? ''} onValueChange={(counter) => updateDraft({}, { counter, phoneChecked: false })} />}
+          <div className="creator-inline"><Switch id="flow-pb" checked={Boolean(c.postbacks)} onCheckedChange={(postbacks) => updateDraft({}, { postbacks })} /><Label htmlFor="flow-pb">Отправлять постбэки</Label></div>
+          {c.postbacks && <Field className="gap-(--space-4)" data-invalid={Boolean(errors.postback)} data-validation-error={Boolean(errors.postback)}><Label htmlFor="flow-url">URL для постбэков</Label><Input id="flow-url" aria-invalid={Boolean(errors.postback)} aria-describedby={errors.postback ? 'flow-postback-error' : undefined} type="url" placeholder="https://" value={c.postbackUrl ?? ''} onChange={(e) => updateDraft({}, { postbackUrl: e.target.value })} />{errors.postback && <FieldError id="flow-postback-error">{errors.postback}</FieldError>}</Field>}
         </>}
       </section>
 
     </> : <section className="creator-panel" aria-labelledby="flow-finish-title">
       <div className="creator-summary-heading"><h2 id="flow-finish-title">Параметры потока</h2>
-          <Link className="creator-link" href="#creator-offer-heading" onClick={(event) => { event.preventDefault(); save({}, { review: false }) }}>Изменить</Link>
+          <Link className="creator-link" href="#creator-offer-heading" onClick={(event) => { event.preventDefault(); updateDraft({}, { review: false }) }}>Изменить</Link>
       </div>
       <KeyValueTable aria-label="Параметры потока" rows={[
         ['Название потока', flow.name],
@@ -242,22 +239,26 @@ function FlowCreatorForm({ draftId, offerId, flows, moderation, onSave, onExit, 
           <h3><StepIndicator number={1} complete={Boolean(c.channelChecked)} />{avito ? 'Проверьте синхронизацию Авито' : 'Получите тестовую заявку'}</h3>
           <p>{avito ? 'Убедитесь, что заявки из объявлений поступают в поток. В предпросмотре проверка использует демонстрационные данные' : 'Получите заявку и укажите, в каком поле передаётся телефон клиента. В предпросмотре используется демонстрационная заявка'}</p>
           {c.channelChecked ? <Button className="creator-check-action" disabled>Проверено</Button>
-            : avito ? <Button className="creator-check-action" onClick={() => save({}, { channelChecked: true })}>Проверить синхронизацию</Button>
-            : !c.received ? <Button className="creator-check-action" onClick={() => save({}, { received: true })}>Получить тестовую заявку</Button>
-            : <div className="creator-inset" data-validation-error={Boolean(errors.lead)}><DropdownMenuSelect fullWidth hideLabel label="Поле телефона в заявке" placeholder="Выберите поле телефона" aria-invalid={Boolean(errors.lead)} aria-describedby={errors.lead ? 'flow-lead-error' : undefined} value={c.phoneField ?? ''} options={Object.entries(sampleLead).map(([key, value]) => ({ value: key, label: key + ' · ' + value }))} onValueChange={(phoneField) => save({}, { phoneField })} />
+            : avito ? <Button className="creator-check-action" onClick={() => updateDraft({}, { channelChecked: true })}>Проверить синхронизацию</Button>
+            : !c.received ? <Button className="creator-check-action" onClick={() => updateDraft({}, { received: true })}>Получить тестовую заявку</Button>
+            : <div className="creator-inset" data-validation-error={Boolean(errors.lead)}><DropdownMenuSelect fullWidth hideLabel label="Поле телефона в заявке" placeholder="Выберите поле телефона" aria-invalid={Boolean(errors.lead)} aria-describedby={errors.lead ? 'flow-lead-error' : undefined} value={c.phoneField ?? ''} options={Object.entries(sampleLead).map(([key, value]) => ({ value: key, label: key + ' · ' + value }))} onValueChange={(phoneField) => updateDraft({}, { phoneField })} />
               <Button className="creator-check-action" disabled={!c.phoneField} onClick={() => {
                 if (!c.phoneField) return
-                if (c.phoneField === 'phone') save({}, { channelChecked: true })
+                if (c.phoneField === 'phone') updateDraft({}, { channelChecked: true })
                 else showErrors({ lead: 'Выберите поле, содержащее номер телефона' })
               }}>Проверить заявку</Button>{errors.lead && <FieldError id="flow-lead-error">{errors.lead}</FieldError>}</div>}
         </CardContent></Card></li>
         {flow.phoneTool && <li className="creator-check" data-complete={Boolean(c.phoneChecked)}><Card size="sm" className="bg-muted"><CardContent className="creator-inset fields-on-muted"><h3><StepIndicator number={2} complete={Boolean(c.phoneChecked)} />{tracking ? 'Проверьте подмену номера' : 'Совершите тестовый звонок'}</h3>
           <p>{tracking ? 'Убедитесь, что на сайте подменяется номер. Счётчик ' + c.counter : <>Примите звонок на номере <span className="creator-check-phone">{number}</span></>}.<br />В предпросмотре проверка использует демонстрационные данные</p>
-          <Button className="creator-check-action" disabled={Boolean(c.phoneChecked)} onClick={() => save({}, { phoneChecked: true })}>{c.phoneChecked ? 'Проверено' : tracking ? 'Проверить подмену номера' : 'Проверить звонок'}</Button></CardContent></Card></li>}
+          <Button className="creator-check-action" disabled={Boolean(c.phoneChecked)} onClick={() => updateDraft({}, { phoneChecked: true })}>{c.phoneChecked ? 'Проверено' : tracking ? 'Проверить подмену номера' : 'Проверить звонок'}</Button></CardContent></Card></li>}
         </ol>
     </section>}
     </DrawerBody>
-    <DrawerFooter><Button variant="secondary" onClick={() => { if (!editing) save({}); onExit(!editing) }}>{editing ? 'Отмена' : 'Сохранить и выйти'}</Button>
-      <Button disabled={Boolean(c.review && (!c.channelChecked || (flow.phoneTool && !c.phoneChecked)))} onClick={editing ? commitEdit : c.review ? launch : review}>{editing ? 'Сохранить изменения' : c.review ? 'Запустить поток' : 'Перейти к проверке'}</Button></DrawerFooter>
+    <DrawerFooter><Button variant="secondary" onClick={() => {
+      if (!editing) onSave({ ...flow, name: flow.name.trim() || 'Новый поток ' + flow.id,
+        draftProgress: c.review ? 'Проверка и запуск' : 'Настройка' })
+      onExit(!editing)
+    }}>{editing ? 'Отмена' : 'Сохранить и выйти'}</Button>
+      <Button disabled={Boolean(c.review && (!c.channelChecked && !c.phoneChecked))} onClick={editing ? commitEdit : c.review ? launch : review}>{editing ? 'Сохранить изменения' : c.review ? 'Активировать поток' : 'Перейти к проверке'}</Button></DrawerFooter>
   </>
 }

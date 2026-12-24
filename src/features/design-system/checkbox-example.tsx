@@ -56,6 +56,13 @@ export function CheckboxExample() {
           <CheckboxOption disabled description="до 1 450 ₽ · 34 города">Ремонт холодильников</CheckboxOption>
         </div>
       </section>
+      <section className="catalog-example" aria-labelledby="checkbox-white-cards-title">
+        <h2 id="checkbox-white-cards-title">Белые плашки с описанием</h2>
+        <div className="grid gap-(--space-4) rounded-(--radius-panel) bg-muted p-(--space-16)" role="group" aria-labelledby="checkbox-white-cards-title">
+          <CheckboxOption appearance="white-card" defaultChecked description="Оператор подтвердил заявку">Подтверждён</CheckboxOption>
+          <CheckboxOption appearance="white-card" description="Заявка передана оператору">В обработке</CheckboxOption>
+        </div>
+      </section>
       <section className="catalog-example" aria-labelledby="checkbox-interactive-title">
         <h2 id="checkbox-interactive-title">Интерактивный пример</h2>
         <Label className="w-fit" htmlFor="checkbox-disable">

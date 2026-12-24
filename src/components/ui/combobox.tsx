@@ -26,14 +26,14 @@ function ComboboxInput({ countForms, ...props }: ComponentProps<typeof Primitive
               <>
                 <Input {...inputProps} clearable={false} placeholder={selectedLabel ?? props.placeholder}
                   data-selection-summary={selectedLabel ? '' : undefined}
-                  className={cn('pe-(--space-40) text-ellipsis data-[selection-summary]:placeholder:text-foreground', inputProps.className)} />
+                  className={cn('pe-(--field-action-space) text-ellipsis data-[selection-summary]:placeholder:text-foreground', inputProps.className)} />
                 {value && <span className="combobox-value" aria-hidden="true"><span className="truncate">{value}</span></span>}
               </>
             )
           }} />
         )
       }}</Primitive.Value>
-      <Primitive.Trigger data-slot="combobox-trigger" className="absolute inset-y-0 end-0 grid w-(--size-40) place-items-center text-(--text-caption)" aria-label="Открыть список">
+      <Primitive.Trigger data-slot="combobox-trigger" className="grid size-(--control-small) place-items-center" aria-label="Открыть список">
         <Chevron direction="down" data-menu-chevron="" />
       </Primitive.Trigger>
     </Primitive.InputGroup>

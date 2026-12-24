@@ -14,7 +14,7 @@ const inputTypes = [
   { key: 'text', title: 'Текст', label: 'Название потока', type: 'text', placeholder: 'Введите название', sample: 'Директ · Москва', error: 'Введите название потока' },
   { key: 'mask', title: 'С маской', label: 'КПП', type: 'text', placeholder: '000-000-000', sample: '770-101-001', pattern: '[0-9]{3}-[0-9]{3}-[0-9]{3}', error: 'Введите 9 цифр КПП' },
   { key: 'password', title: 'Пароль', label: 'Пароль', type: 'password', placeholder: 'Введите пароль', sample: 'example-28', error: 'Введите пароль' },
-  { key: 'phone', title: 'Телефон', label: 'Телефон', type: 'tel', placeholder: '+7 000 000-00-00', sample: '+7 999 123-45-67', pattern: '\\+7 [0-9]{3} [0-9]{3}-[0-9]{2}-[0-9]{2}', error: 'Введите номер целиком' },
+  { key: 'phone', title: 'Телефон', label: 'Телефон', type: 'tel', placeholder: '+7 (000) 000-00-00', sample: '+7 (999) 123-45-67', pattern: '\\+7 \\([0-9]{3}\\) [0-9]{3}-[0-9]{2}-[0-9]{2}', error: 'Введите номер целиком' },
   { key: 'date', title: 'Дата', label: 'Дата начала', type: 'text', sample: '08.12.2026', error: 'Введите дату целиком или выберите её в календаре' },
   { key: 'search', title: 'Поиск', label: 'Поиск офферов', placeholder: 'Введите название оффера', sample: '', error: 'Введите запрос' },
   { key: 'search-white', title: 'Поиск на белом фоне', label: 'Поиск городов', placeholder: 'Город', sample: '', error: 'Введите запрос' },
@@ -61,7 +61,7 @@ export function InputExample() {
         <h2 id="input-variants-title">Варианты поля</h2>
         <FieldGroup className="catalog-input-variants">
           {inputTypes.map((variant) => (
-            <Field className={variant.key === 'search-white' ? 'gap-1 rounded-(--radius-card) bg-muted p-(--space-8)' : 'gap-1'} key={variant.key}>
+            <Field className={variant.key === 'search-white' ? 'gap-(--space-4) rounded-(--radius-card) bg-muted p-(--space-8)' : 'gap-(--space-4)'} key={variant.key}>
               <FieldLabel htmlFor={`input-sample-${variant.key}`}>{variant.title}</FieldLabel>
               <VariantInput id={`input-sample-${variant.key}`} variant={variant} defaultValue={variant.sample} readOnly />
             </Field>
@@ -114,7 +114,7 @@ function InteractiveInput({ variant, labeled, disabled }: { variant: InputVarian
       if (!valid) input.focus()
     }}>
       <FieldGroup>
-        <Field className="gap-1" data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
+        <Field className="gap-(--space-4)" data-invalid={invalid || undefined} data-disabled={disabled || undefined}>
           {labeled && <FieldLabel htmlFor={id}>{variant.label}</FieldLabel>}
           <div className={canReveal ? 'catalog-input-password' : variant.key === 'search-white' ? 'rounded-(--radius-card) bg-muted p-(--space-8)' : undefined}>
             <VariantInput

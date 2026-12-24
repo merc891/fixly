@@ -1,6 +1,5 @@
-import postbackBellArt from '../../assets/onboarding/step-postback.png'
-import postbackArt from '../../assets/onboarding/step-postback-transfer.png'
-import snippetArt from '../../assets/onboarding/step-js-snippet.png'
+import bannerStyleJson from '../../assets/banners/illustration-style.json?raw'
+import firstLeadJson from '../../assets/onboarding/step-lead.json?raw'
 import { Pencil, Copy, Archive } from 'lucide-react'
 import { createContext, useContext, useLayoutEffect, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react'
 
@@ -53,6 +52,7 @@ import { MetricCardExample } from '@/features/design-system/metric-card-example'
 import { MobileTableExample } from '@/features/design-system/mobile-table-example'
 import { DateExamples, GeographyFiltersExample } from '@/features/design-system/pattern-examples'
 import { TypographySpecimens } from '@/features/design-system/typography'
+import { BannerIllustrations, OfferPageIllustrations, OnboardingIllustrations } from '@/features/design-system/interface-illustrations'
 import tokenSource from '@/styles/tokens.css?raw'
 
 const tokenDeclarations = new Map(Array.from(
@@ -270,6 +270,7 @@ const subsectionPages: Record<string, string> = {
   'arrow-button': 'buttons', 'arrow-button-title': 'buttons', 'icon-button': 'buttons',
   'icons-badge': 'icons', 'icons-inline': 'icons', 'icons-large': 'icons', 'icons-components': 'icons', 'element-sizes': 'dimensions',
   'illustration-style': 'illustrations', 'offer-illustrations': 'illustrations', 'onboarding-illustrations': 'illustrations',
+  'offer-page-illustrations': 'illustrations', 'banner-illustrations': 'illustrations',
   'spacing-guide-title': 'spacing', 'spacing-events-example': 'spacing', 'spacing-finance-title': 'spacing',
   'spacing-offers-title': 'spacing', 'empty-state-rules': 'empty-states',
   'event-cards': 'card', 'offer-card': 'card', 'metric-card': 'card', 'setup-step-card': 'card', 'scroll-area': 'card',
@@ -553,52 +554,65 @@ export function DesignSystem() {
 
         <CatalogSection id="illustrations" title="Иллюстрации">
           <div className="catalog-art-library">
-            <section id="illustration-style" aria-labelledby="illustration-style-title">
-              <h2 id="illustration-style-title">Стиль серии</h2>
-              <h3>Цвет и материал</h3>
-              <p>Все предметы и их детали изображаем из гладкого полуматового пластика. Эталон материала и блеска — распылитель «Дезинфекция помещений». Складки, ленты и узоры передаём формой и рельефом. Основной корпус светло-лавандовый, детали холодного сине-фиолетового оттенка, углубления графитовые. Цвет задаём в исходнике.</p>
-              <p>Лавандовый остаётся основным цветом. Дополнительный цвет допустим как небольшой акцент, если помогает узнать предмет: например, жёлтый кусочек сыра на мышеловке или зелёные листья лаванды на саше.</p>
-              <h3>Свет</h3>
-              <p>Мягкий источник сверху слева. Широкий полуматовый блик и плавная тень подчёркивают объём.</p>
-              <h3>Композиция</h3>
-              <p>Один предмет в три четверти, передняя часть направлена справа налево. В карточке предмет выглядывает из правого нижнего угла. Верх оставляем свободным для бейджей.</p>
-              <p>Проверяйте сочетание цветов в карточке, где нижняя часть предмета может обрезаться. Сверху оставляйте хорошо видимую светло-лавандовую поверхность рядом с тёмно-фиолетовыми деталями. Тёмным может быть целый элемент, например пружина мышеловки или курок пульверизатора. Для точечного акцента подойдёт графитовый или чёрный.</p>
-              <h3>Наведение на карточку</h3>
-              <p>При наведении на любую часть карточки оффера или карточки незавершённого шага в блоке «Первые шаги» фон иллюстрации меняется на Fixly Lavender Strong (#B299FF). Размер и положение иллюстрации сохраняются. Обводка служит для обозначения клавиатурного фокуса.</p>
-              <h3>Кадрирование в Offer Card</h3>
-              <p>В каталоге ширина карточки — 212 px, область иллюстрации — 188 × 140 px. Для одиночного предмета выравниваем верхнюю видимую точку по линии в 57 px от верха фона. При уменьшении кадра сохраняем пропорции и положение линии (57/140 высоты). У сезонной дезинсекции верх крыла располагаем на трети высоты кадра, хоботок и травинку — у нижнего края. Масштаб подбираем для каждого силуэта по образцу.</p>
-              <h3>Офферы для бизнеса</h3>
-              <p>Для бизнес-офферов используем две отдельные иллюстрации. На заднем плане — стопка из трёх крупных монет из светлого полупрозрачного стекла с белыми бликами и лёгкой лавандовой кромкой. Видимый край стопки начинается примерно в четверти ширины кадра слева, верхняя монета — примерно на двух пятых высоты. Предмет услуги перекрывает стопку справа. Нижний и правый края карточки обрезают композицию, верхняя полоса остаётся свободной для бейджей.</p>
-              <h3>Формат иллюстрации</h3>
-              <p>Единый размер прозрачного холста — <strong>576 × 384 px (3:2)</strong>. Центрируем предмет по его видимым границам: левое и правое поля равны между собой, как и верхнее с нижним. Сохраняем пропорции предмета и подбираем сопоставимый масштаб для всей серии. Сохраняем иллюстрацию целиком в <code>assets/offers/</code>. Кадрирование в карточке задаёт компонент Offer Card.</p>
-            </section>
-            <section id="offer-illustrations" aria-labelledby="offer-illustrations-title">
+            <section id="offer-illustrations" className="catalog-art-group" aria-labelledby="offer-illustrations-title">
               <h2 id="offer-illustrations-title">Иллюстрации офферов</h2>
-              <div className="catalog-art-grid">
-                {directoryOffers.filter(({ offer }) => offer.image).map(({ offer }) => (
-                  <figure key={offer.id}>
-                    {offer.businessArt && offer.image ? (
-                      <div className="catalog-art-original catalog-business-art">
-                        <BusinessOfferArt image={offer.image} />
-                      </div>
-                    ) : <a href={offer.image} aria-label={`Открыть исходник — ${offer.title}`} className="catalog-art-original" data-art={offer.id}><img src={offer.image} alt="" loading="lazy" /></a>}
-                    <figcaption>{offer.title}</figcaption>
-                  </figure>
-                ))}
-              </div>
+              <section id="illustration-style" aria-labelledby="illustration-style-title">
+                <h3 id="illustration-style-title">Стиль серии</h3>
+                <h4>Цвет и материал</h4>
+                <p>Все предметы и их детали изображаем из гладкого полуматового пластика. Эталон материала и блеска — распылитель «Дезинфекция помещений». Складки, ленты и узоры передаём формой и рельефом. Основной корпус светло-лавандовый, детали холодного сине-фиолетового оттенка, углубления графитовые. Цвет задаём в исходнике.</p>
+                <p>Лавандовый остаётся основным цветом. Дополнительный цвет допустим как небольшой акцент, если помогает узнать предмет: например, жёлтый кусочек сыра на мышеловке или зелёные листья лаванды на саше.</p>
+                <h4>Свет</h4>
+                <p>Мягкий источник сверху слева. Широкий полуматовый блик и плавная тень подчёркивают объём.</p>
+                <h4>Композиция</h4>
+                <p>Один предмет в три четверти, передняя часть направлена справа налево. В карточке предмет выглядывает из правого нижнего угла. Верх оставляем свободным для бейджей.</p>
+                <p>Проверяйте сочетание цветов в карточке, где нижняя часть предмета может обрезаться. Сверху оставляйте хорошо видимую светло-лавандовую поверхность рядом с тёмно-фиолетовыми деталями. Тёмным может быть целый элемент, например пружина мышеловки или курок пульверизатора. Для точечного акцента подойдёт графитовый или чёрный.</p>
+                <h4>Наведение на карточку</h4>
+                <p>При наведении на любую часть карточки оффера или карточки незавершённого шага в блоке «Первые шаги» фон иллюстрации меняется на Fixly Lavender Strong (#B299FF). Размер и положение иллюстрации сохраняются. Обводка служит для обозначения клавиатурного фокуса.</p>
+                <h4>Кадрирование в Offer Card</h4>
+                <p>В каталоге ширина карточки — 212 px, область иллюстрации — 188 × 140 px. Для одиночного предмета выравниваем верхнюю видимую точку по линии в 57 px от верха фона. При уменьшении кадра сохраняем пропорции и положение линии (57/140 высоты). У сезонной дезинсекции верх крыла располагаем на трети высоты кадра, хоботок и травинку — у нижнего края. Масштаб подбираем для каждого силуэта по образцу.</p>
+                <h4>Офферы для бизнеса</h4>
+                <p>Для бизнес-офферов используем две отдельные иллюстрации. На заднем плане — стопка из трёх крупных монет из светлого полупрозрачного стекла с белыми бликами и лёгкой лавандовой кромкой. Видимый край стопки начинается примерно в четверти ширины кадра слева, верхняя монета — примерно на двух пятых высоты. Предмет услуги перекрывает стопку справа. Нижний и правый края карточки обрезают композицию, верхняя полоса остаётся свободной для бейджей.</p>
+                <h4>Формат иллюстрации</h4>
+                <p>Для карточек офферов используем прозрачный холст <strong>576 × 384 px (3:2)</strong>. Центрируем предмет по его видимым границам: левое и правое поля равны между собой, как и верхнее с нижним. Сохраняем пропорции предмета и подбираем сопоставимый масштаб для всей серии. Сохраняем иллюстрацию целиком в <code>assets/offers/</code>. Кадрирование в карточке задаёт компонент Offer Card.</p>
+                <h4 id="illustration-json-title">Пример JSON</h4>
+                <p>Для иллюстраций офферов, онбординга и потоков используем JSON-разбор «Первого лида» и правила серии выше. Сверяем палитру, материал и свет с образцом. Сюжет и детали выбираем под задачу.</p>
+                <pre className="catalog-art-json" role="region" aria-labelledby="illustration-json-title" tabIndex={0}><code>{firstLeadJson}</code></pre>
+              </section>
+              <section id="offer-page-illustrations" aria-labelledby="offer-page-illustrations-title">
+                <h3 id="offer-page-illustrations-title">Иллюстрации страниц офферов</h3>
+                <h4>Карточки в каталоге</h4>
+                <div className="catalog-art-grid">
+                  {directoryOffers.filter(({ offer }) => offer.image).map(({ offer }) => (
+                    <figure key={offer.id}>
+                      {offer.businessArt && offer.image ? (
+                        <div className="catalog-art-original catalog-business-art">
+                          <BusinessOfferArt image={offer.image} />
+                        </div>
+                      ) : <a href={offer.image} aria-label={`Открыть исходник — ${offer.title}`} className="catalog-art-original" data-art={offer.id}><img src={offer.image} alt="" loading="lazy" /></a>}
+                      <figcaption>{offer.title}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+                <h4>Обложки на страницах офферов</h4>
+                <OfferPageIllustrations />
+              </section>
+              <OnboardingIllustrations />
             </section>
-            <section id="onboarding-illustrations" aria-labelledby="onboarding-illustrations-title">
-              <h2 id="onboarding-illustrations-title">Иллюстрации онбординга</h2>
-              <div className="catalog-art-grid">
-                {[...setupSteps, { title: 'JS-сниппет', image: snippetArt }, { title: 'Постбэки', image: postbackArt }, { title: 'Колокольчик', image: postbackBellArt }].map(({ title, image }) => (
-                  <figure key={image}>
-                    <a href={image} aria-label={`Открыть исходник — ${title}`} className="catalog-art-original">
-                      <img src={image} alt="" loading="lazy" />
-                    </a>
-                    <figcaption>{title}</figcaption>
-                  </figure>
-                ))}
-              </div>
+            <section id="banner-illustrations" className="catalog-art-group" aria-labelledby="banner-illustrations-title">
+              <h2 id="banner-illustrations-title">Баннеры и промокарточки</h2>
+              <section aria-labelledby="banner-illustration-style-title">
+                <h3 id="banner-illustration-style-title">Стиль серии</h3>
+                <h4>Цвет, материалы и свет</h4>
+                <p>Собираем сцену вокруг одного узнаваемого предмета или действия. Фиолетовые и лавандовые акценты сочетаем с тёплыми оттенками дерева, камня и ткани. Стекло, металл и пластик сохраняют свои свойства. Мягкий свет и контактные тени связывают предметы в сцену.</p>
+                <h4>Композиция и кадрирование</h4>
+                <p>В баннере оставляем слева место для текста и кнопки, а сцену ставим справа снизу. В промокарточке сцена занимает верхнюю плашку, текст идёт под ней. Проверяем, что главный предмет читается в кадре на широком и узком экране.</p>
+                <h4>Формат иллюстрации</h4>
+                <p>Экспортируем сцену на прозрачном холсте <strong>3:2</strong> в WebP или PNG. Подложка, текст и кнопка добавляются в интерфейсе.</p>
+                <h4 id="banner-json-title">Пример JSON</h4>
+                <p>При создании баннера или промокарточки используем этот JSON и правила серии. В разборе собраны шесть исходников с размерами, границами сцены и описанием основных деталей.</p>
+                <pre className="catalog-art-json" role="region" aria-labelledby="banner-json-title" tabIndex={0}><code>{bannerStyleJson}</code></pre>
+              </section>
+              <BannerIllustrations />
             </section>
           </div>
         </CatalogSection>
@@ -1000,7 +1014,7 @@ export function DesignSystem() {
         </CatalogSection>
 
         <CatalogSection id="dropdown-menu" title="DropdownMenu">
-          <p>На страницах со списками и в формах Drawer выпадающие списки используют обводку. Перед значением можно добавить иконку размером 20 × 20 px со штрихом 1,5 px.</p>
+          <p>Выпадающие поля используют те же отступы, что и Input. Стрелка справа имеет размер 16 × 16 px и штрих 1 px. Перед значением можно добавить иконку размером 20 × 20 px со штрихом 1,5 px.</p>
           <p>При множественном выборе показывайте название одного выбранного пункта или количество с названием сущности, например «2 города» или «5 потоков».</p>
           <DropdownMenuExample />
         </CatalogSection>
@@ -1014,7 +1028,7 @@ export function DesignSystem() {
         </CatalogSection>
 
         <CatalogSection id="combobox" title="Combobox">
-          <p>Комбобокс использует обводку в фильтрах и формах Drawer.</p>
+          <p>Комбобокс использует обводку, отступы и размер правой иконки как у Input и DropdownMenuSelect.</p>
           <p>Если выбрано несколько пунктов, в закрытом поле показывайте количество с названием сущности, например «2 города». При открытии поля доступен поиск.</p>
           <ComboboxExample />
         </CatalogSection>
@@ -1025,6 +1039,7 @@ export function DesignSystem() {
         </CatalogSection>
 
         <CatalogSection id="label" title="Label">
+          <p>Если лейбл над полем или значением, всегда оставляйте под ним 4 px (<code>--space-4</code>), как в Input.</p>
           <LabelExample />
         </CatalogSection>
 

@@ -18,6 +18,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { sitePath } from '@/lib/site-path'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 
+import { isFlowSnippetMissing, supportsFlowSnippet, type Flow } from '@/features/flows/flows-data'
+import { formatDateTime } from '@/lib/date-format'
 import { DashboardEventCard } from './dashboard-event-card'
 
 type DashboardEvent = {
@@ -76,11 +78,19 @@ function EventList({ items, seen, markRead }: { items: DashboardEvent[]; seen: S
   )
 }
 
-export function useDashboardEvents(persistTickets = false) {
+export function useDashboardEvents(persistTickets = false, flows: Flow[] = []) {
   const [seen, setSeen] = useState<Set<string>>(() => new Set())
   const [tickets, setTickets] = useState<DashboardEvent[]>(() => persistTickets ? readDemoTickets() : [])
   const nextTicket = useRef(firstDemoTicket + tickets.length)
-  const unreadEvents = events.filter((event) => event.unread && !seen.has(event.id))
+  const snippetReminders: DashboardEvent[] = flows.flatMap(flow => {
+    const visits = flow.connection?.snippetVisits
+    if (!visits || flow.status === 'archive' || !supportsFlowSnippet(flow.source) || !isFlowSnippetMissing(flow.connection)) return []
+    return [{id:`snippet-lost-${flow.id}-${visits.last}`, title:'Сниппет пропал с сайта', summary:flow.name,
+      description:`Поток «${flow.name}» · #${flow.id}. Последний визит — ${formatDateTime(visits.last)}. Верните код сниппета на сайт, чтобы восстановить защиту от спама.`,
+      time:'Нет визитов три дня или дольше', image:criticalArt, unread:true}]
+  })
+  const allEvents = [...snippetReminders, ...events]
+  const unreadEvents = allEvents.filter((event) => event.unread && !seen.has(event.id))
   const markRead = (id: string) => setSeen((previous) => previous.has(id) ? previous : new Set(previous).add(id))
 
   useEffect(() => {
@@ -94,11 +104,12 @@ export function useDashboardEvents(persistTickets = false) {
 
   return {
     seen,
+    snippetReminders,
     tickets,
     unread: unreadEvents.length,
     unreadTickets: unreadEvents.filter((event) => getCategory(event) === 'tickets').length,
     markRead,
-    markAllRead: () => setSeen(new Set(events.map((event) => event.id))),
+    markAllRead: () => setSeen(new Set(allEvents.map((event) => event.id))),
     addTicket: (title: string, description: string, offerId?: string) => {
       const number = nextTicket.current++
       const ticket = { id: `ticket-${number}`, offerId, title, description, time: 'только что', image: ticketArt, unread: false }
@@ -192,7 +203,7 @@ export function EventsDialog({ trigger, label, children, controller, moderation 
   initialFilter?: EventFilter
 }) {
   const [filter, setFilter] = useState(initialFilter)
-  const current = moderation ? controller.tickets : [...controller.tickets, ...events]
+  const current = moderation ? controller.tickets : [...controller.snippetReminders, ...controller.tickets, ...events]
   const visible = filter === 'all' ? current : current.filter((event) => getCategory(event) === filter)
   const results = useContentTransition<HTMLDivElement>(visible.map(event => event.id).join())
 
@@ -253,7 +264,7 @@ export function EventsPanel({ id = 'events', moderation = false, controller }: {
             ))}
             <p className="empty-state-message">Здесь будут отображаться важные события</p>
           </div>
-        ) : <EventList items={previewEvents} seen={seen} markRead={markRead} />}
+        ) : <EventList items={[...inbox.snippetReminders, ...previewEvents].slice(0, previewEvents.length)} seen={seen} markRead={markRead} />}
       </ScrollArea>
     </section>
   )

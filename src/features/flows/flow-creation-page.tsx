@@ -4,27 +4,30 @@ import { Badge } from '@/components/ui/badge'
 import { Progress, ProgressLabel } from '@/components/ui/progress'
 import { Button } from '@/components/ui/button'
 import { today } from '@/lib/date-format'
-import { BasicFlowCreator, Workspace } from './connection-preview'
-import { FlowConnections, type Tool } from './flow-connections'
-import { nextFlowId, type Flow } from './flows-data'
+import { BasicFlowCreator } from './connection-preview'
+import { FlowConnections, FlowConnectionSetup, type Tool } from './flow-connections'
+import { activateFlow, canActivateFlow, flowListTabs, getFlowListTab, nextFlowId, type Flow, type FlowListTab } from './flows-data'
 
 type Props = {
   mode: 'inline' | 'steps'
   flows: Flow[]
   listHref: string
+  unfinishedListHref: string
   onNavigate: MouseEventHandler<HTMLAnchorElement>
   saveBasics: (flow: Flow, previous?: Flow) => Flow
   onSave: (flow: Flow) => void
-  onExit: () => void
+  onExit: (tab?: FlowListTab) => void
   onLaunch: (flow: Flow) => void
 }
 
-export function FlowCreationPage({mode, flows, listHref, onNavigate, saveBasics, onSave, onExit, onLaunch}: Props) {
+export function FlowCreationPage({mode, flows, listHref, unfinishedListHref, onNavigate, saveBasics, onSave, onExit, onLaunch}: Props) {
   const [initial] = useState<Flow>(() => ({
     id: nextFlowId(flows), name: '', offer: '', source: '', date: today(), status: 'draft',
   }))
   const [flow, setFlow] = useState<Flow>()
   const [stage, setStage] = useState<'create' | 'connect'>('create')
+  const [openChannel,setOpenChannel] = useState<'hook' | 'phone' | null>('hook')
+  const [editing,setEditing] = useState({hook:false,phone:false})
   const [tool, setTool] = useState<Tool | null>(null)
   const creation = useRef<HTMLDivElement>(null)
   const connection = useRef<HTMLDivElement>(null)
@@ -63,10 +66,10 @@ export function FlowCreationPage({mode, flows, listHref, onNavigate, saveBasics,
   return <section className={stepped ? "flow-detail flow-create-stepped" : "flow-detail"}>
     <header className="flow-detail-header">
       <div className="back-heading">
-        <BackLink href={listHref} label="Назад к потокам" onClick={onNavigate}/>
+        <BackLink href={flow ? unfinishedListHref : listHref} label="Назад к потокам" onClick={onNavigate}/>
         <div className="flow-detail-title-line" data-back-heading-title="">
           <h1>{flow?.name ?? 'Новый поток'}</h1>
-          {flow && <Badge variant="secondary">Не подключён</Badge>}
+          {flow && <Badge variant="secondary">{flowListTabs[getFlowListTab(flow)].statusLabel}</Badge>}
           {stepped && <CreationProgress step={connecting ? 2 : 1}/>}
         </div>
       </div>
@@ -79,10 +82,12 @@ export function FlowCreationPage({mode, flows, listHref, onNavigate, saveBasics,
       <div className="dashboard-setup flow-create-panel">
         {flow.source === 'Авито' ? <>
           <header className="dashboard-setup-header"><h2>Подключение</h2></header>
-          <div className="cp">
-            <Workspace key={flow.id} flow={flow} flows={flows} onStatus={(active, connectedTool) =>
-              saveConnection({...flow, connectedTool, status:active ? 'active' : 'draft',
-                draftProgress:active ? undefined : 'Не подключён'})}/>
+          <div className="flow-setup-workspace">
+            <FlowConnectionSetup flow={flow} flows={flows} onSave={saveConnection} onCopy={value => navigator.clipboard.writeText(value)}
+              editing={editing} setEditing={setEditing} openChannel={openChannel} setOpenChannel={setOpenChannel}
+              onConnectSnippet={() => setTool('snippet')}/>
+            <Button className="justify-self-end" disabled={!canActivateFlow(flow)}
+              onClick={() => saveConnection(activateFlow(flow))}>Активировать поток</Button>
           </div>
         </> : <FlowConnections flow={flow} flows={flows} tool={tool} setTool={setTool} heading="Подключение" onSave={saveConnection}/>}
       </div>

@@ -178,7 +178,7 @@ function DropdownMenuPlayground() {
 export function LabelExample() {
   return (
     <div className="catalog-example">
-      <Field data-disabled>
+      <Field className="gap-(--space-4)" data-disabled>
         <Label htmlFor="catalog-account">ID аккаунта</Label>
         <Input id="catalog-account" disabled value="45348" />
       </Field>
