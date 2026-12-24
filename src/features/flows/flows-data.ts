@@ -459,7 +459,11 @@ export function applyFlowAction(flows: Flow[], action: FlowAction, ids: readonly
     const date = today()
     const copies = flows.filter(({ id }) => ids.includes(id)).map((flow, index): Flow => ({
       ...flow, id: String(firstId + index), name: `${flow.name} (копия)`, date, status: 'draft',
-      connection: { comment: flow.connection?.comment, customName: true, postbacks: flow.connection?.postbacks, postbackUrl: flow.connection?.postbackUrl, postbackProfiles: flow.connection?.postbackProfiles },
+      basicsComplete: flow.status === 'active' || flow.basicsComplete,
+      connectedTool: undefined, phoneTool: undefined,
+      connection: { comment: flow.connection?.comment, customName: true, ...(flow.status === 'active' ? {} : {
+        postbacks: flow.connection?.postbacks, postbackUrl: flow.connection?.postbackUrl, postbackProfiles: flow.connection?.postbackProfiles,
+      }) },
       phones: [], signals: [], archivedFrom: undefined, draftProgress: flow.draftProgress,
     }))
     return [...flows, ...copies]

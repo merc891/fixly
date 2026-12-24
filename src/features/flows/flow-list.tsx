@@ -106,7 +106,8 @@ function FlowListContent({ tab, onTabChange, flows, setFlows, onOpen, onCreate, 
 
   function ask(action: FlowAction, ids: string[], trigger: HTMLElement | null = null) {
     actionFocus.current = trigger
-    setConfirmation({ action, ids })
+    const duplicateSelection = action === 'duplicate' && ids.length === 1 && selected.includes(ids[0])
+    setConfirmation({ action, ids: duplicateSelection ? selected : ids })
   }
 
   function changeSelection(ids: string[]) {
@@ -182,8 +183,14 @@ function FlowListContent({ tab, onTabChange, flows, setFlows, onOpen, onCreate, 
       setFlowFilter((previous) => previous.filter((id) => !ids.includes(id)))
     }
     setFlows((previous) => applyFlowAction(previous, action, ids))
-    changeSelection([])
-    setPage(currentPage)
+    if (action === 'duplicate' && tab === 'active') {
+      changeTab('unfinished')
+      setQuery('')
+      setSort(defaultSort)
+    } else {
+      changeSelection([])
+      setPage(currentPage)
+    }
     setConfirmation(null)
     const title = {
       duplicate: ids.length === 1 ? 'Копия потока создана' : 'Копии потоков созданы',
